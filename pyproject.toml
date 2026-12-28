@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "daiqing-ui"
+version = "1.0.0"
+description = "Host-agnostic glass-inspired PySide UI toolkit"
+requires-python = ">=3.8"
+dependencies = []
+
+[project.optional-dependencies]
+qt6 = ["PySide6"]
+qt5 = ["PySide2"]
+
+[tool.setuptools.packages.find]
+include = ["daiqing_ui*"]
+
+[tool.setuptools.package-data]
+daiqing_ui = ["resources/*"]
