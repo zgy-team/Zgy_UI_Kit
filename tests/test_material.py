@@ -64,6 +64,24 @@ class MaterialTests(unittest.TestCase):
         a.hide();APP.processEvents()
         self.assertIsNone(a._material_pixmap)
 
+    def test_resize_settle_handles_itemview_update_overloads(self):
+        from zgy_ui.liquid import LiquidComboBox
+        combo=LiquidComboBox();combo.addItems(["One","Two"])
+        self.layout.addWidget(combo)
+        class IndexView(w.QListView):
+            def update(self,index):
+                raise AssertionError("item update(index) must not be dispatched")
+        view=IndexView();self.layout.addWidget(view)
+        APP.processEvents()
+        self.assertTrue(view.isVisible())
+        back=self.root._zgy_material_backdrop
+        apply_theme(self.root,"liquid-dark");self.root.grab()
+        self.root.resize(740,480);APP.processEvents()
+        back._resize_settled()
+        wait(160);self.root.grab()
+        self.assertFalse(back.optical_resizing)
+        self.assertFalse(combo.view().isVisible())
+
     def test_navigation_has_no_permanent_overlay(self):
         nav=SidebarPages()
         self.layout.addWidget(nav)

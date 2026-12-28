@@ -142,6 +142,9 @@ class GlassCard(GlassSurface):
 def scroll_page():
     scroll = w.QScrollArea()
     scroll.setFrameShape(w.QFrame.NoFrame)
+    scroll.setLineWidth(0)
+    scroll.viewport().setProperty("dqViewport",True)
+    scroll.viewport().setAutoFillBackground(False)
     scroll.setWidgetResizable(True)
     scroll.setHorizontalScrollBarPolicy(c.Qt.ScrollBarAlwaysOff)
     page = role(w.QWidget(), "page")
@@ -358,19 +361,29 @@ class NavigationTrack(w.QWidget):
 
 
 class PageCue(w.QWidget):
-    """Brief matte reveal, no screenshot, geometry reparent or scroll jump."""
+    """A small top-edge light cue, never a full-page dark matte.
+
+    The native stack stays visible at full contrast on every frame. Only the
+    local highlight and the rail's selected lens animate.
+    """
     def __init__(self,parent):
         super().__init__(parent)
         self.setAttribute(c.Qt.WA_TransparentForMouseEvents,True)
+        self.setProperty("dqRole","pageCue")
+        self.setAutoFillBackground(False)
         self.setFocusPolicy(c.Qt.NoFocus)
         self._motion=MotionValue(self,0.,lambda _:self.update())
         self._motion.settled.connect(self._finish)
         parent.installEventFilter(self)
-        self.setGeometry(parent.rect());self.hide()
+        self._fit();self.hide()
+
+    def _fit(self):
+        parent=self.parentWidget()
+        self.setGeometry(0,0,parent.width(),min(28,parent.height()))
 
     def eventFilter(self,watched,event):
         if watched is self.parentWidget() and event.type()==c.QEvent.Resize:
-            self.setGeometry(watched.rect())
+            self._fit()
         return False
 
     def _finish(self,target):
@@ -380,16 +393,21 @@ class PageCue(w.QWidget):
         if (not self.parentWidget().isVisible() or motion_scale(self)==0
                 or active_motion_count(self)>3):
             self._motion.to(0.,immediate=True);return
-        self.setGeometry(self.parentWidget().rect())
+        self._fit()
         self.show();self.raise_()
-        self._motion.to(.23,immediate=True)
+        self._motion.to(.08,immediate=True)
         self._motion.to(0.,180)
 
     def paintEvent(self,event):
         if self._motion.value<=0:return
-        t=theme_for(self);p=g.QPainter(self)
-        color=g.QColor(t["canvas"]);color.setAlphaF(self._motion.value)
-        p.fillRect(self.rect(),color);p.end()
+        p=g.QPainter(self)
+        # A neutral light veil only at the top edge. Never paint over the
+        # side/bottom gutters or darken the newly selected page.
+        color=g.QColor("#FFFFFF");color.setAlphaF(self._motion.value)
+        clear=g.QColor(color);clear.setAlpha(0)
+        grad=g.QLinearGradient(0,0,0,max(1,self.height()))
+        grad.setColorAt(0,color);grad.setColorAt(1,clear)
+        p.fillRect(self.rect(),grad);p.end()
 
 
 class SidebarPages(w.QWidget):
@@ -407,7 +425,10 @@ class SidebarPages(w.QWidget):
         self.rail_heading=label("工作台","muted",False)
         self.rail_heading.setAlignment(c.Qt.AlignCenter);self.rail_layout.addWidget(self.rail_heading)
         self.rail_scroll=w.QScrollArea()
-        self.rail_scroll.setFrameShape(w.QFrame.NoFrame);self.rail_scroll.setWidgetResizable(True)
+        self.rail_scroll.setFrameShape(w.QFrame.NoFrame);self.rail_scroll.setLineWidth(0)
+        self.rail_scroll.viewport().setProperty("dqViewport",True)
+        self.rail_scroll.viewport().setAutoFillBackground(False)
+        self.rail_scroll.setWidgetResizable(True)
         self.rail_scroll.setHorizontalScrollBarPolicy(c.Qt.ScrollBarAlwaysOff)
         self.rail_scroll.setVerticalScrollBarPolicy(c.Qt.ScrollBarAsNeeded)
         self.rail_scroll.setSizePolicy(w.QSizePolicy.Ignored,w.QSizePolicy.Ignored)
@@ -422,7 +443,11 @@ class SidebarPages(w.QWidget):
         self.brand=label("ZGY  /  UI","subtitle",False);self.brand.setAlignment(c.Qt.AlignCenter)
         self.rail_layout.addWidget(self.brand)
         self._body.addWidget(self.rail)
-        self.stack=w.QStackedWidget();self.stack.setSizePolicy(w.QSizePolicy.Expanding,w.QSizePolicy.Expanding)
+        self.stack=w.QStackedWidget()
+        self.stack.setFrameShape(w.QFrame.NoFrame);self.stack.setLineWidth(0)
+        self.stack.setProperty("dqRole","pageStack")
+        self.stack.setAutoFillBackground(False)
+        self.stack.setSizePolicy(w.QSizePolicy.Expanding,w.QSizePolicy.Expanding)
         self.stack.currentChanged.connect(self._selection)
         self._body.addWidget(self.stack,1)
         self.page_cue=PageCue(self.stack)

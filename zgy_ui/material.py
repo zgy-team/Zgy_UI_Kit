@@ -103,9 +103,12 @@ class MaterialBackdrop(w.QWidget):
 
     def _resize_settled(self):
         self.optical_resizing=False
-        self.root.update()
+        # PySide6 item views expose update(index), which can shadow
+        # QWidget.update(). Use the native base overload and repaint only
+        # visible descendants; hidden pages rebuild on their next show.
+        w.QWidget.update(self.root)
         for widget in self.root.findChildren(w.QWidget):
-            widget.update()
+            if widget.isVisible():w.QWidget.update(widget)
 
     def eventFilter(self,watched,event):
         if watched is self.root and event.type()==c.QEvent.Resize:

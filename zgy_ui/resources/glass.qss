@@ -22,6 +22,7 @@ QFrame[dqRole="accent"] { background:transparent; border:0; }
 QFrame[dqRole="divider"] { background:{{border}}; border:0; }
 QFrame[dqRole="stat"] { background:{{control_bg}}; border:1px solid transparent; border-radius:12px; }
 QWidget[dqRole="block"], QWidget[dqRole="page"], QStackedWidget { background:transparent; }
+QWidget[dqRole="page"], QWidget[dqRole="pageCue"], QStackedWidget[dqRole="pageStack"], QWidget[dqViewport="true"] { background:transparent; border:0; }
 QPushButton, QToolButton { background:{{control_bg}}; color:{{text}}; border:1px solid transparent; border-radius:9px; min-height:25px; padding:3px 10px; }
 QPushButton:focus, QToolButton:focus { border-color:{{accent}}; }
 QPushButton:hover, QToolButton:hover { background:{{control_hover}}; border-color:transparent; }
