@@ -159,11 +159,21 @@ class MaterialBackdrop(w.QWidget):
         ribbon=g.QLinearGradient(.55,.02,1.02,.99)
         colors=("#D9F8FE","#6F9FC0") if self.identifier in ("daiqing-light","liquid-light") else (
             ("#89C2D2","#2A627D") if self.identifier in ("daiqing-dark","liquid-dark") else ("#A48E65","#435F6D"))
-        strength=.53 if self.identifier.startswith("liquid-") else .25 if self.identifier=="daiqing-light" else .16
+        strength=.35 if self.identifier.startswith("liquid-") else .25 if self.identifier=="daiqing-light" else .16
         ribbon.setColorAt(0,_alpha(colors[0],strength))
         ribbon.setColorAt(.49,_alpha(colors[1],strength*.85))
         ribbon.setColorAt(1,_alpha(colors[0],strength*.13))
         p.setPen(c.Qt.NoPen);p.setBrush(ribbon);p.drawPath(sheet)
+        if self.identifier.startswith("liquid-"):
+            # Shape the background like a subdued satin ribbon, not a flat band.
+            # The quiet directional gradient gives optical surfaces something
+            # to bend without adding bright decorative lines behind content.
+            p.save();p.setClipPath(sheet)
+            satin=g.QLinearGradient(.43,.02,1.11,.36)
+            for stop,alpha in ((0.,0.),(.18,0.),(.40,.11),(.64,.045),(1.,0.)):
+                satin.setColorAt(stop,_alpha(colors[0],alpha))
+            p.fillRect(c.QRectF(0,0,1,1),satin)
+            p.restore()
         p.restore()
         if self._content_image is not None:
             p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
@@ -274,6 +284,16 @@ class GlassSurface(w.QFrame):
         edge.setColorAt(1,_alpha(g.QColor(*e["rim"]),.015))
         p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(edge),0.85))
         p.drawPath(shape)
+        if backdrop and backdrop.identifier.startswith("liquid-"):
+            cap=g.QRadialGradient(c.QPointF(r.left()+r.width()*.23,r.top()),max(35.,r.width()*.62))
+            cap.setColorAt(0,g.QColor(227,248,255,75 if backdrop.identifier=="liquid-dark" else 105))
+            cap.setColorAt(.48,g.QColor(227,248,255,25));cap.setColorAt(1,g.QColor(227,248,255,0))
+            p.setPen(g.QPen(g.QBrush(cap),1.05));p.drawPath(shape)
+            inner=r.adjusted(1.5,1.5,-1.5,-1.5)
+            if inner.width()>3 and inner.height()>3:
+                inner_sheen=g.QLinearGradient(inner.topLeft(),inner.bottomLeft())
+                inner_sheen.setColorAt(0,g.QColor(232,251,255,29));inner_sheen.setColorAt(.36,g.QColor(232,251,255,0));inner_sheen.setColorAt(1,g.QColor(0,8,17,16))
+                p.setPen(g.QPen(g.QBrush(inner_sheen),.65));p.drawRoundedRect(inner,max(1,radius-1),max(1,radius-1))
         p.end()
         return g.QPixmap.fromImage(im)
 

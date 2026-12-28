@@ -8,7 +8,7 @@
 
 面向 Maya 工具、动画制作工作流与独立 Python 桌面应用。
 
-[![Version](https://img.shields.io/badge/version-1.4.0%20preview-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.5.0%20preview-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#兼容性)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-618EA5)](#兼容性)
 
@@ -37,6 +37,16 @@ Zgy UI Kit 是一套独立于业务逻辑的 Qt UI 模块。用统一的主题�
 [观看高清 Qt 动效演示（MP4）](docs/motion-preview.mp4)
 
 > 预览由独立 Qt 组件演示实际渲染。黛青山主题基于原始 50–950 色阶；国风藏青同样可在运行时切换。
+
+## 光学质感与微交互
+
+| Liquid · 夜 | Liquid · 昼 |
+| :---: | :---: |
+| <img src="docs/ABC_Liquid_1_9_17_Dark.png" width="310" alt="Liquid dark"> | <img src="docs/ABC_Liquid_1_9_17_Light.png" width="230" alt="Liquid light"> |
+
+[查看真实悬停、按压及回弹（MP4）](docs/ABC_Liquid_1_9_17_Feedback.mp4) · [静止/悬停/按压对照](docs/ABC_Liquid_1_9_17_Interaction.png) · [验证记录](docs/interaction.md)
+
+1.5.0 的 InteractionState 统一按钮、导航、复选框、选择器微交互；玻璃表面和反光跟随实际鼠标，命中区与文字保持稳定。GlassCheckBox 保留原生 QCheckBox API。该预览为 Maya2024 Qt5 独立运行与合成数据。
 
 ## 动态导航与玻璃选择器
 
@@ -110,7 +120,7 @@ window.show()
 
 ### 在线安装与离线加载
 
-当前 1.4.0 为动态导航和玻璃选择器预览版，已通过 Windows Maya2024 / Qt5 与 Maya2025 / Qt6 隔离运行时回归；正式 Release 仍为 v1.1.0。推荐固定 Release 或完整提交 SHA，不要在 Maya 启动时从 main 下载并执行代码。
+当前 1.5.0 为光学微交互预览版，已通过 Windows Maya2024 / Qt5 与 Maya2025 / Qt6 隔离运行时回归；正式 Release 仍为 v1.1.0。推荐固定 Release 或完整提交 SHA，不要在 Maya 启动时从 main 下载并执行代码。
 当前仓库为组织私有仓库，首次下载需拥有访问权限，并通过 Git / GitHub CLI 完成认证；无需把令牌写入脚本。
 
 **方式 A · 常规 Python 环境**

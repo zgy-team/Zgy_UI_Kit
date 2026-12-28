@@ -14,6 +14,7 @@ from .qt import QtCore as c,QtGui as g,QtWidgets as w
 from .material import backdrop_for, GlassSurface
 from .theme import theme_for
 from .motion import MotionValue,motion_scale
+from .interaction import InteractionState,surface_rect,paint_feedback
 
 
 def available():return np is not None
@@ -50,7 +51,7 @@ def lens_map(width,height,radius,pixels_w,pixels_h,strength=20.):
     nx=np.sign(x)*np.where(corner,dx/np.maximum(norm,1e-5),(ax>=ay).astype(np.float32))
     ny=np.sign(y)*np.where(corner,dy/np.maximum(norm,1e-5),(ay>ax).astype(np.float32))
     distance=np.maximum(0.,-sdf)
-    bevel=max(6.,min(19.,radius*.74))
+    bevel=max(6.,min(21.,radius*.82))
     # Strong, bounded displacement only near curved glass edges. Mid-body
     # remains close to the original background; text is never refracted.
     weight=np.exp(-np.square(distance/(bevel*.70)))
@@ -134,11 +135,13 @@ def render_lens(backdrop,rect,radius=21.,readable=False,strength=21.):
     u_norm=x/width;v_norm=y/height
     upper=np.exp(-((u_norm-.19)**2/.055+(v_norm-.04)**2/.29))
     lower=np.exp(-((u_norm-.88)**2/.065+(v_norm-.96)**2/.31))
-    rim=np.exp(-distance/.82)
-    inner=np.exp(-np.square((distance-2.0)/1.85))
-    shine=(rim*(.045+.49*facing**2*upper+.39*opposite**3*lower)
-           +inner*.105*facing*upper)*(.83 if readable else 1.)
-    shadow=np.exp(-distance/1.8)*np.maximum(0.,ny)*(.11 if light else .17)
+    rim=np.exp(-distance/.95)
+    inner=np.exp(-np.square((distance-2.7)/2.05))
+    # A brighter asymmetric meniscus and a softer inner rim suggest thickness.
+    shine=(rim*(.035+.66*facing**2*upper+.48*opposite**3*lower)
+           +inner*(.16*facing*upper+.055*opposite*lower))*(.83 if readable else 1.)
+    shine=np.clip(shine,0.,.82)
+    shadow=np.exp(-distance/2.25)*(np.maximum(0.,ny)+.16*np.maximum(0.,nx))*(.10 if light else .17)
     color=color*(1.-shadow[...,None])
     spec=np.array((255,255,255) if light else (220,246,255),dtype=np.float32)
     color=color*(1.-shine[...,None])+spec*shine[...,None]
@@ -201,22 +204,13 @@ class LiquidButton(w.QAbstractButton):
         self.setMouseTracking(True);self.setMinimumHeight(42)
         self.setSizePolicy(w.QSizePolicy.Expanding,w.QSizePolicy.Fixed)
         self._lens=LensCache(self)
-        self._press=MotionValue(self,0.,lambda _:self.update())
-        self._press._anim.setEasingCurve(c.QEasingCurve.OutBack)
-        self._hover=MotionValue(self,0.,lambda _:self.update())
-        self._pointer=c.QPointF()
-        self.pressed.connect(lambda:self._press.to(1.,"press"))
-        self.released.connect(lambda:self._press.to(0.,"selection"))
+        self._interaction=InteractionState(self)
+        self._press=self._interaction.press
+        self._hover=self._interaction.hover
 
     def sizeHint(self):return c.QSize(max(100,g.QFontMetrics(self.font()).horizontalAdvance(self.text())+36),43)
-    def enterEvent(self,event):self._hover.to(1.,"hover");super().enterEvent(event)
-    def leaveEvent(self,event):self._hover.to(0.,"hover");super().leaveEvent(event)
-    def mouseMoveEvent(self,event):
-        posfn=getattr(event,"position",None)
-        self._pointer=posfn() if posfn else c.QPointF(event.pos())
-        self.update();super().mouseMoveEvent(event)
     def hideEvent(self,event):
-        self._lens.clear();self._hover.to(0.,immediate=True);self._press.to(0.,immediate=True)
+        self._lens.clear();self._interaction.reset()
         super().hideEvent(event)
     def paintEvent(self,event):
         t=theme_for(self)
@@ -224,26 +218,14 @@ class LiquidButton(w.QAbstractButton):
         lens=self._lens.sample(r,r.height()/2,readable=True)
         p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
         p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
-        pressed=max(-.1,min(1.,self._press.value)) if self.isEnabled() else 0.
-        # The visual surface deforms while the widget, hit box and text stay fixed.
-        surface=c.QRectF(r)
-        surface.adjust(r.width()*.023*pressed,r.height()*-.025*pressed,
-                       -r.width()*.023*pressed,r.height()*.025*pressed)
+        surface=surface_rect(r,self._interaction)
         p.setPen(c.Qt.NoPen)
         shadow=g.QColor(0,5,12,45);p.setBrush(shadow);p.drawRoundedRect(surface.translated(0,1.5),surface.height()/2,surface.height()/2)
         if lens is not None:
             p.drawPixmap(surface,lens,c.QRectF(lens.rect()))
         else:
             p.setBrush(g.QColor(t["selected"]));p.drawRoundedRect(surface,surface.height()/2,surface.height()/2)
-        # Local reflection follows the actual pointer location; no global capture.
-        if self._hover.value>0 and self.isEnabled():
-            path=g.QPainterPath();path.addRoundedRect(surface,surface.height()/2,surface.height()/2)
-            p.save();p.setClipPath(path)
-            point=self._pointer if surface.contains(self._pointer) else surface.center()
-            glow=g.QRadialGradient(point,max(22.,surface.height()*1.7))
-            color=g.QColor(255,255,255,max(0,min(90,round(28*self._hover.value+22*pressed))))
-            glow.setColorAt(0,color);color.setAlpha(0);glow.setColorAt(1,color)
-            p.fillRect(surface,glow);p.restore()
+        paint_feedback(p,surface,surface.height()/2,self._interaction)
         if self.hasFocus():
             p.setPen(g.QPen(g.QColor(t["accent"]),1.,c.Qt.DotLine));p.setBrush(c.Qt.NoBrush)
             p.drawRoundedRect(r.adjusted(1,1,-1,-1),r.height()/2,r.height()/2)
@@ -486,7 +468,9 @@ class LiquidComboBox(w.QComboBox):
         self._glass_view=_GlassPopupList(self)
         self.setView(self._glass_view)
         self._open=False;self._keyboard_focus=False
-        self._hover=MotionValue(self,0.,lambda _:self.update())
+        self._interaction=InteractionState(self)
+        self._hover=self._interaction.hover
+        self._press=self._interaction.press
         self._popup_motion=MotionValue(self,0.,lambda _:self.update())
         self.setMouseTracking(True)
         self.setCursor(c.Qt.PointingHandCursor)
@@ -527,10 +511,10 @@ class LiquidComboBox(w.QComboBox):
 
     def hidePopup(self):
         super().hidePopup()
-        self._open=False;self._popup_motion.to(0.,155);self.update()
+        self._open=False;self._interaction.up();self._popup_motion.to(0.,155);self.update()
 
     def hideEvent(self,event):
-        self._lens.clear();self._hover.to(0.,immediate=True)
+        self._lens.clear();self._interaction.reset()
         self._open=False;self._popup_motion.to(0.,immediate=True)
         super().hideEvent(event)
 
@@ -544,14 +528,16 @@ class LiquidComboBox(w.QComboBox):
         radius=min(10.,r.height()/2)
         lens=self._lens.sample(r,radius,readable=True)
         p.setPen(c.Qt.NoPen)
-        if lens is not None:p.drawPixmap(r,lens,c.QRectF(lens.rect()))
+        visual=surface_rect(r,self._interaction)
+        if lens is not None:p.drawPixmap(visual,lens,c.QRectF(lens.rect()))
         else:
-            p.setBrush(g.QColor(t["input"]));p.drawRoundedRect(r,radius,radius)
-        glow=g.QColor(t["accent"]);glow.setAlpha(int(12+24*self._hover.value+16*self._popup_motion.value))
-        p.setBrush(glow);p.drawRoundedRect(r,radius,radius)
+            p.setBrush(g.QColor(t["input"]));p.drawRoundedRect(visual,radius,radius)
+        glow=g.QColor(t["accent"]);glow.setAlpha(int(8+10*self._popup_motion.value))
+        p.setBrush(glow);p.drawRoundedRect(visual,radius,radius)
         edge=g.QColor(t["accent"] if self.hasFocus() and self._keyboard_focus else t["border"])
-        edge.setAlpha(190 if self.hasFocus() and self._keyboard_focus else 75)
-        p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(edge,.8));p.drawRoundedRect(r,radius,radius)
+        edge.setAlpha(190 if self.hasFocus() and self._keyboard_focus else 68)
+        p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(edge,.8));p.drawRoundedRect(visual,radius,radius)
+        paint_feedback(p,visual,radius,self._interaction)
         text_rect=r.adjusted(9,0,-24,0)
         icon=self.itemIcon(self.currentIndex()) if self.currentIndex()>=0 else g.QIcon()
         if not icon.isNull():

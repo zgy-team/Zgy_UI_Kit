@@ -4,6 +4,7 @@ from .qt import QtCore as c, QtGui as g, QtWidgets as w
 from .theme import theme_for
 from .motion import MotionValue, blend, active_motion_count, motion_scale
 from .material import GlassSurface
+from .interaction import InteractionState,surface_rect,paint_feedback
 
 
 def role(widget, value):
@@ -34,46 +35,97 @@ def row(layout, *widgets):
 
 
 class MotionButton(w.QPushButton):
-    """Lightweight state transitions on the button itself, not the window."""
+    """Qt button with an optional optical surface; native hit box and signals."""
     def __init__(self, text="", parent=None):
         super().__init__(text,parent)
-        self._hover = MotionValue(self,0.,lambda _:self.update())
-        self._press = MotionValue(self,0.,lambda _:self.update())
-        self.pressed.connect(lambda:self._press.to(1.,"press"))
-        self.released.connect(lambda:self._press.to(0.,"hover"))
+        from .liquid import LensCache
+        self._optics=LensCache(self)
+        self._interaction=InteractionState(self)
+        self._hover=self._interaction.hover;self._press=self._interaction.press
+        self._keyboard_focus=False
 
-    def enterEvent(self,event):
-        self._hover.to(1.,"hover")
-        super().enterEvent(event)
+    def focusInEvent(self,event):
+        self._keyboard_focus=event.reason()!=c.Qt.MouseFocusReason
+        super().focusInEvent(event);self.update()
 
-    def leaveEvent(self,event):
-        self._hover.to(0.,"hover")
-        super().leaveEvent(event)
+    def focusOutEvent(self,event):
+        self._keyboard_focus=False;super().focusOutEvent(event);self.update()
+
+    def mousePressEvent(self,event):
+        self._keyboard_focus=False;super().mousePressEvent(event)
 
     def hideEvent(self,event):
-        self._hover.to(0.,immediate=True);self._press.to(0.,immediate=True)
-        super().hideEvent(event)
+        self._optics.clear();self._interaction.reset();super().hideEvent(event)
 
-    def changeEvent(self,event):
-        if event.type()==c.QEvent.EnabledChange and not self.isEnabled():
-            self._hover.to(0.,immediate=True);self._press.to(0.,immediate=True)
-        super().changeEvent(event)
+    def paintEvent(self,event):
+        from .material import backdrop_for
+        backdrop=backdrop_for(self)
+        liquid=bool(backdrop and backdrop.identifier.startswith("liquid-"))
+        role_name=self.property("dqRole")
+        # Preserve Qt behavior and specialized rendering for icon, menu,
+        # checkable, disclosure and disabled controls.
+        custom=liquid and self.isEnabled() and self.icon().isNull() and not self.menu() and not self.isCheckable() and role_name!="disclosure"
+        t=theme_for(self);r=c.QRectF(self.rect()).adjusted(1.5,1.5,-1.5,-1.5)
+        if not custom:
+            super().paintEvent(event)
+            if not self.isEnabled():return
+            p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
+            paint_feedback(p,r,9,self._interaction,primary=role_name=="primary",quiet=True)
+            p.end();return
+        lens=self._optics.sample(r,min(10.,r.height()/2),readable=True)
+        visual=surface_rect(r,self._interaction)
+        radius=min(10.,visual.height()/2)
+        p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True);p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
+        p.setPen(c.Qt.NoPen)
+        primary=role_name=="primary"
+        hover=max(0.,min(1.,self._hover.value));press=max(0.,min(1.,self._press.value))
+        ghost=role_name=="ghost"
+        # A ghost stays quiet until interaction; primary stays unmistakable.
+        opacity=(.26+.46*hover+.20*press) if ghost else 1.
+        p.save();p.setOpacity(opacity)
+        shadow=g.QColor(0,8,17,30+int(14*hover));p.setBrush(shadow)
+        p.drawRoundedRect(visual.translated(0,1.2),radius,radius)
+        if lens is not None:p.drawPixmap(visual,lens,c.QRectF(lens.rect()))
+        else:
+            p.setBrush(g.QColor(t["surface"]));p.drawRoundedRect(visual,radius,radius)
+        p.restore()
+        if primary:
+            fill=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
+            upper=g.QColor(t["primary_start"]);upper.setAlpha(228)
+            lower=g.QColor(t["primary_end"]);lower.setAlpha(214)
+            fill.setColorAt(0,upper);fill.setColorAt(1,lower);p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
+        elif role_name=="danger":
+            fill=g.QColor(t["danger_bg"]);fill.setAlpha(150);p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
+        elif not ghost:
+            fill=g.QColor(t["accent"]);fill.setAlpha(15);p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
+        paint_feedback(p,visual,radius,self._interaction,primary=primary)
+        if self.hasFocus() and self._keyboard_focus:
+            edge=g.QColor(t["accent_text"] if primary else t["accent"]);edge.setAlpha(180)
+            p.setPen(g.QPen(edge,1.1));p.setBrush(c.Qt.NoBrush);p.drawRoundedRect(r.adjusted(1,1,-1,-1),radius,radius)
+        color=t["accent_text"] if primary else t["danger"] if role_name=="danger" else t["text"]
+        p.setFont(self.font());p.setPen(g.QColor(color))
+        text=g.QFontMetrics(self.font()).elidedText(self.text(),c.Qt.ElideRight,max(1,int(r.width()-8)))
+        p.drawText(r,c.Qt.AlignCenter,text);p.end()
+
+
+class GlassCheckBox(w.QCheckBox):
+    """Native checkbox and accessible semantics, local glass feedback only."""
+    def __init__(self,text="",parent=None):
+        super().__init__(text,parent)
+        self._interaction=InteractionState(self)
+        self._hover=self._interaction.hover;self._press=self._interaction.press
 
     def paintEvent(self,event):
         super().paintEvent(event)
-        intensity=max(self._hover.value*0.09,self._press.value*0.18)
-        if not self.isEnabled() or intensity<=0:
-            return
-        t=theme_for(self)
-        p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing, True)
-        color=g.QColor(t["accent_text"] if self.property("dqRole")=="primary" else t["accent"])
-        color.setAlphaF(intensity)
-        rect=c.QRectF(self.rect()).adjusted(1.5,1.5,-1.5,-1.5)
-        soft=g.QLinearGradient(rect.topLeft(),rect.bottomLeft())
-        soft.setColorAt(0,color);fade=g.QColor(color);fade.setAlpha(0);soft.setColorAt(1,fade)
-        p.setPen(c.Qt.NoPen);p.setBrush(soft)
-        p.drawRoundedRect(rect,9,9)
-        p.end()
+        if not self.isEnabled():return
+        if self.property("dqRole")=="task":
+            rect=c.QRectF(self.rect()).adjusted(2,2,-2,-2);radius=min(8.,rect.height()/2)
+        else:
+            opt=w.QStyleOptionButton();self.initStyleOption(opt)
+            indicator=self.style().subElementRect(w.QStyle.SE_CheckBoxIndicator,opt,self)
+            rect=c.QRectF(indicator).adjusted(-1,-1,1,1);radius=5.
+        p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
+        paint_feedback(p,rect,radius,self._interaction,quiet=True);p.end()
 
 
 class GlassCard(GlassSurface):
@@ -146,18 +198,14 @@ class NavButton(w.QAbstractButton):
         self.setMouseTracking(True)
         self._keyboard_focus=False
         self._navigate=None;self._reveal=None
-        self._hover=MotionValue(self,0.,lambda _:self.update())
+        self._interaction=InteractionState(self,self._feedback_changed)
+        self._hover=self._interaction.hover;self._press=self._interaction.press
         self.toggled.connect(lambda _:self.update())
         self.setSizePolicy(w.QSizePolicy.Expanding,w.QSizePolicy.Fixed)
 
-    def enterEvent(self,event):
-        self._hover.to(1.,"hover");super().enterEvent(event)
-
-    def leaveEvent(self,event):
-        self._hover.to(0.,"hover");super().leaveEvent(event)
-
-    def hideEvent(self,event):
-        self._hover.to(0.,immediate=True);super().hideEvent(event)
+    def _feedback_changed(self):
+        self.update()
+        if self.isChecked() and self.parentWidget() is not None:self.parentWidget().update()
 
     def focusInEvent(self,event):
         self._keyboard_focus=event.reason()!=c.Qt.MouseFocusReason
@@ -196,11 +244,9 @@ class NavButton(w.QAbstractButton):
         active=self.isChecked()
         r=c.QRectF(self.rect()).adjusted(1.5,1.5,-1.5,-1.5)
         if self._hover.value>0 and not active:
-            fill=g.QColor(t["accent"]);fill.setAlphaF(.10*self._hover.value)
+            fill=g.QColor(t["accent"]);fill.setAlphaF(.08*max(0.,min(1.,self._hover.value)))
             p.setBrush(fill);p.setPen(c.Qt.NoPen);p.drawRoundedRect(r,10,10)
-        if self.isDown():
-            fill=g.QColor(t["accent"]);fill.setAlpha(23)
-            p.setBrush(fill);p.setPen(c.Qt.NoPen);p.drawRoundedRect(r,10,10)
+        paint_feedback(p,surface_rect(r,self._interaction),10,self._interaction,quiet=False)
         if self.hasFocus() and self._keyboard_focus:
             p.setBrush(c.Qt.NoBrush);edge=g.QColor(t["accent"]);edge.setAlphaF(.80)
             p.setPen(g.QPen(edge,1.2));p.drawRoundedRect(r.adjusted(1,1,-1,-1),9,9)
@@ -250,6 +296,13 @@ class NavigationTrack(w.QWidget):
             elastic=3.6*4*t*(1-t)
             if self.horizontal:rect.adjust(-elastic/2,.5*elastic/4,elastic/2,-.5*elastic/4)
             else:rect.adjust(.5*elastic/4,-elastic/2,-.5*elastic/4,elastic/2)
+        if 0<=self.index<len(self.buttons):
+            interaction=self.buttons[self.index]._interaction
+            # Geometry remains exact at idle, and only the selected lens compresses.
+            press=max(0.,min(1.,interaction.press.value))
+            if press>0:
+                dx=min(1.8,rect.width()*.035)*press
+                rect.adjust(dx,1.0*press,-dx,-.65*press)
         return rect
 
     def select(self,index,animate=True):
