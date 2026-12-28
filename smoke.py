@@ -1,12 +1,12 @@
 """Run with QT_QPA_PLATFORM=offscreen python smoke.py."""
-from daiqing_ui.qt import QtWidgets
-from daiqing_ui.theme import THEME_IDS,apply_theme
-from daiqing_ui.widgets import SidebarPages
+from zgy_ui.qt import QtWidgets
+from zgy_ui.theme import THEME_IDS,apply_theme
+from zgy_ui.widgets import SidebarPages
 from demo import build_demo
 app=QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 window=build_demo();window.show()
 nav=window.findChild(SidebarPages)
-assert nav.count()==4
+assert nav.count()==5
 for i,identifier in enumerate(THEME_IDS):
     apply_theme(window,identifier)
     assert window.property("dqTheme")==identifier

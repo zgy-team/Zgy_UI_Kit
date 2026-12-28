@@ -75,3 +75,9 @@ QListWidget[dqDropActive="true"] { border:2px dashed {{accent}}; background:{{se
 QToolTip, QMenu { color:{{text}}; background:{{surface}}; border:1px solid {{border}}; padding:4px; }
 QMenu::item { padding:5px 16px; }
 QMenu::item:selected { background:{{selected}}; }
+
+/* Motion-friendly local components: the animated overlay is painted by Qt. */
+QFrame[dqRole="toast"] { background:{{surface}}; border:1px solid {{border}}; border-radius:8px; }
+QFrame[dqRole="toast"][dqTone="success"] { background:{{good_bg}}; border-color:{{good}}; }
+QFrame[dqRole="toast"][dqTone="warning"] { background:{{warn_bg}}; border-color:{{warn}}; }
+QFrame[dqRole="toast"][dqTone="danger"] { background:{{danger_bg}}; border-color:{{danger_border}}; }

@@ -39,7 +39,7 @@ THEMES = {
 def theme(value="daiqing-dark"):
     if isinstance(value, int) and not isinstance(value, bool):
         value = THEME_IDS[value] if 0 <= value < len(THEME_IDS) else THEME_IDS[0]
-    return THEMES.get(value, THEMES[THEME_IDS[0]])
+    return THEMES.get(value, THEMES[THEME_IDS[0]]) if isinstance(value,str) else THEMES[THEME_IDS[0]]
 
 
 def theme_for(widget):
@@ -79,7 +79,7 @@ def apply_theme(root, value="daiqing-dark"):
     from .qt import QtCore, QtGui
     if isinstance(value, int) and not isinstance(value, bool):
         value = THEME_IDS[value] if 0 <= value < len(THEME_IDS) else THEME_IDS[0]
-    if value not in THEMES:
+    if not isinstance(value,str) or value not in THEMES:
         value = THEME_IDS[0]
     t = THEMES[value]
     root.setProperty("dqRoot", True)

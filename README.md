@@ -1,46 +1,163 @@
-# DaiQing UI Kit · 黛青山
-**v1.0.0 | 面向 Maya / PySide 工具的独立设计系统**
+<div align="center">
 
-源色：用户提供的「黛青山-cdr.xml」，50–950 共 11 档 RGB 色阶精确保留在 `daiqing_ui/resources/daiqing_palette.json`。兼容已有国风色板。
+<img src="docs/logo.svg" width="88" alt="Zgy UI Kit">
 
-## 特性
-- 深色黛青山、浅色黛青山与国风藏青。主题 ID 稳定，业务项目自行持久化 ID 或索引。
-- 玻璃拟态卡片、轻量渐变、透明边框、统一状态语义、输入与按钮；不使用实时背景模糊或 GPU 捕获。
-- 自适应左侧导航：宽屏图标+文字，中等窗口紧凑图标栏，极窄窗口页面菜单。保留页面实例与控件状态。
-- Qt5/PySide2、Qt6/PySide6 适配，优先使用宿主已加载的 Qt 绑定；不自己创建 QApplication、不依赖 Maya、不改全局主题。
+# Zgy UI Kit
 
-## 目录
-```
-daiqing_ui/
-  qt.py                  # 宿主 Qt 绑定选择
-  theme.py               # 主题 tokens、作用域样式、语义状态
-  widgets.py             # SidebarPages、GlassCard、通用按钮与布局
-  resources/             # 色板、QSS、SVG
-demo.py                  # 独立演示（不启动 Maya）
-pyproject.toml           # 可选 Python 包构建
-```
+**轻量、精致、可复用的 PySide 桌面界面组件库**
 
-## 接入
-将 `daiqing_ui/` 完整放入业务项目可导入的目录。Maya 2024 已含 PySide2，无需安装额外 Qt，不要在 Maya 内混装另一套 Qt。独立 Python 环境可选择 `pip install .[qt6]` 后运行 `python demo.py`。
+面向 Maya 工具、动画制作工作流与独立 Python 桌面应用。
+
+[![Version](https://img.shields.io/badge/version-1.1.0-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#兼容性)
+[![Python](https://img.shields.io/badge/Python-3.8%2B-618EA5)](#兼容性)
+
+[界面预览](#界面预览) · [快速开始](#快速开始) · [组件](#组件) · [在线安装](#在线安装与离线加载) · [更新记录](CHANGELOG.md)
+
+</div>
+
+---
+
+## 关于
+
+Zgy UI Kit 是一套独立于业务逻辑的 Qt UI 模块。用统一的主题、组件和轻量交互动效构建现代化桌面工具，不需要为每个 Maya 插件重新设计一套界面。
+
+- **现代视觉**：玻璃拟态层次、精确的黛青山色阶、暗色 / 亮色 / 国风主题。
+- **自适应导航**：宽屏侧栏、紧凑图标栏、窄窗口页面菜单。
+- **细腻动效**：按钮、导航、开关、进度、折叠、通知；支持全窗口缩减动效。
+- **宿主友好**：只使用现有的 Qt 绑定，局部样式不影响 Maya 主窗口，业务控件无需重新创建。
+- **独立依赖**：固定版本安装、本地缓存、断网可用，多个工具可共享组件库。
+
+## 界面预览
+
+| 黛青山 · 夜 | 黛青山 · 昼 |
+| :---: | :---: |
+| ![深色主题](docs/preview-dark.png) | ![浅色主题](docs/preview-light.png) |
+
+![实际 Qt 动效演示](docs/motion-preview.gif)
+
+> 预览由独立 Qt 组件演示实际渲染。黛青山主题基于原始 50–950 色阶；国风藏青同样可在运行时切换。
+
+## 组件
+
+| 组件 | 用途 |
+| :--- | :--- |
+| `SidebarPages` | 左侧导航及页面容器，选中反馈、页面切换细线动效 |
+| `GlassCard` | 玻璃质感分组卡片 |
+| `MotionButton` / `button()` | 悬停、按下、释放的轻量反馈 |
+| `AnimatedSwitch` | 可键盘操作的滑动开关 |
+| `AnimatedProgressBar` | 视觉填充柔和过渡，真实进度值即时更新 |
+| `CollapsiblePanel` | 展开与折叠，保留内部控件及输入 |
+| `ToastBar` | 局部通知淡入淡出、自动关闭 |
+| `MotionValue` | 自定义可取消、可重定向的标量动画 |
+| `apply_theme()` / `set_motion_scale()` | 独立窗口主题和缩减动效配置 |
+
+## 快速开始
+
+在已安装 PySide2 或 PySide6 的 Python 环境中运行：
 
 ```python
-from daiqing_ui.qt import QtWidgets
-from daiqing_ui.theme import apply_theme
-from daiqing_ui.widgets import SidebarPages, GlassCard
+from zgy_ui.qt import QtWidgets
+from zgy_ui.theme import apply_theme
+from zgy_ui.widgets import SidebarPages, GlassCard, button
 
-root = QtWidgets.QWidget()
-layout = QtWidgets.QVBoxLayout(root)
+# Maya 里直接使用已有 QApplication；不要创建第二个实例。
+app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+window = QtWidgets.QWidget()
+window.setWindowTitle("My Tool")
+layout = QtWidgets.QVBoxLayout(window)
+
 pages = SidebarPages()
 page = QtWidgets.QWidget()
-page_layout = QtWidgets.QVBoxLayout(page)
-card = GlassCard("任务")
-card.content.addWidget(QtWidgets.QLabel("就绪"))
-page_layout.addWidget(card)
+content = QtWidgets.QVBoxLayout(page)
+card = GlassCard("导出任务")
+card.content.addWidget(button("开始", lambda: print("开始导出"), "primary"))
+content.addWidget(card)
 pages.addTab(page, "总览", "overview")
 layout.addWidget(pages)
-apply_theme(root, "daiqing-dark")
+apply_theme(window, "daiqing-dark")
+window.resize(760, 600)
+window.show()
+
+# 独立应用需运行自己的事件循环；Maya 中不要调用这一行。
+# (getattr(app, "exec", None) or app.exec_)()
 ```
 
-`SidebarPages` 提供 `addTab(widget, name, icon)`、`setCurrentIndex`、`widget`、`tabText`、`currentIndex`、`currentChanged`。可选图标：overview、mesh、hair、csv、reference、queue、result。没有指定时使用默认图标。
+运行完整组件演示：`python demo.py`。
 
-`apply_theme(root, id)` 仅设置目标 root 的局部样式与调色板；不要对 QApplication 使用。主题索引 0/1/2 固定，未知值回退到深色。业务项目负责配置保存和业务 callbacks。ABC Hair Exporter V1.9.14 使用这一固定版本，随业务包携带相同目录，离线即可使用。
+### 在线安装与离线加载
+
+推荐使用固定发布版本，不要在 Maya 启动时从 main 下载并执行代码。
+当前仓库为组织私有仓库，首次下载需拥有访问权限，并通过 Git / GitHub CLI 完成认证；无需把令牌写入脚本。
+
+**方式 A · 常规 Python 环境**
+
+```bash
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.1.0"
+```
+
+**方式 B · Maya / 不方便使用 pip 的 DCC 工具**
+
+从仓库获取 `tools/cache_install.py`，使用系统 Python 在 Maya 外执行一次：
+
+```powershell
+python tools/cache_install.py --cache "D:/MayaTools/_ui_cache" --version 1.1.0
+```
+
+安装器会下载指定 tag、验证包版本、记录 Git 提交并保存到独立的 `v1.1.0` 目录。需要锁定不可变源码时额外传入 `--commit <完整提交SHA>`。已有版本不重复下载、不覆盖。Maya 中只需要导入本地缓存：
+
+```python
+import sys
+sys.path.insert(0, r"D:/MayaTools/_ui_cache/v1.1.0")
+import zgy_ui
+```
+
+也可参考 `examples/maya_bootstrap.py`，检测已加载版本并拒绝在同一会话混用。升级时安装新的版本目录，再重启宿主切换；旧版本仍可离线回退。无需在每个插件里复制 Qt 本体，也无需在 Maya 主线程执行网络请求。
+
+## 主题与动效
+
+```python
+from zgy_ui.theme import apply_theme
+from zgy_ui.motion import set_motion_scale
+
+apply_theme(window, "daiqing-dark")   # 黛青山 · 夜
+apply_theme(window, "daiqing-light")  # 黛青山 · 昼
+apply_theme(window, "heritage")       # 国风 · 藏青
+
+set_motion_scale(window, 0.0)         # 关闭动效
+set_motion_scale(window, 0.5)         # 更快、更轻
+set_motion_scale(window, 1.0)         # 标准
+```
+
+动效采用 Qt 原生动画与局部绘制，不使用实时背景模糊或全窗透明度动画。动画时长通常 85–190ms，支持中断与反向切换；单窗口同时运行的自定义动画最多 12 个，批量更新时超出预算的状态立即生效。隐藏控件、禁用状态及关闭动效时不保留后台动画。
+
+## 兼容性
+
+| 环境 | 支持 |
+| :--- | :--- |
+| Maya 2024 / Qt 5 | PySide2（宿主提供） |
+| Maya 2025+ / Qt 6 | PySide6（宿主提供） |
+| 独立 Python 桌面应用 | 选择 PySide2 或 PySide6，按其 Python 版本要求安装 |
+| Windows / Linux | Qt 原生组件；无需额外渲染引擎 |
+
+> 兼容目标不等同于所有 Maya 版本的生产场景实机认证。请参阅 [测试与性能](docs/validation.md)；Maya 的 PySide2 与 PySide6 不可在同一进程混用。
+
+## 开发与验证
+
+```bash
+python -m unittest discover -s tests -v
+python smoke.py
+python -m tools.bench_motion
+```
+
+离屏 Qt 测试可设置 `QT_QPA_PLATFORM=offscreen`。性能基准用于观察事件循环稳定性，不代表实际 Maya 视口帧率。
+
+- [版本变化](CHANGELOG.md)
+- [协作规范](AGENTS.md)
+- [问题与建议](https://github.com/zgy-team/Zgy_UI_Kit/issues)
+
+<div align="center">
+
+**ZGY Team · Made for practical animation tools**
+
+</div>

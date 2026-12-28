@@ -3,8 +3,8 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "daiqing-ui"
-version = "1.0.0"
+name = "zgy-ui"
+version = "1.1.0"
 description = "Host-agnostic glass-inspired PySide UI toolkit"
 requires-python = ">=3.8"
 dependencies = []
@@ -14,7 +14,7 @@ qt6 = ["PySide6"]
 qt5 = ["PySide2"]
 
 [tool.setuptools.packages.find]
-include = ["daiqing_ui*"]
+include = ["zgy_ui*"]
 
 [tool.setuptools.package-data]
-daiqing_ui = ["resources/*"]
+zgy_ui = ["resources/*"]
