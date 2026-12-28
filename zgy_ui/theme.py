@@ -36,6 +36,20 @@ THEMES = {
 }
 
 
+# Derived UI material colors. Primary / status colors retain accessible contrast.
+for _id,_tokens in THEMES.items():
+    light=_id=="daiqing-light"
+    _tokens.update(
+        field_bg="rgba(255,255,255,105)" if light else "rgba(4,12,20,62)",
+        control_bg="rgba(255,255,255,113)" if light else "rgba(192,225,242,18)",
+        control_hover="rgba(255,255,255,185)" if light else "rgba(192,225,242,38)",
+        soft_border="rgba(77,113,137,42)" if light else "rgba(191,222,236,24)",
+        focus_halo=_tokens["accent"],
+        primary_start=_tokens["accent_hover"],
+        primary_end=_tokens["accent"],
+    )
+
+
 def theme(value="daiqing-dark"):
     if isinstance(value, int) and not isinstance(value, bool):
         value = THEME_IDS[value] if 0 <= value < len(THEME_IDS) else THEME_IDS[0]
@@ -93,5 +107,7 @@ def apply_theme(root, value="daiqing-dark"):
     root.setPalette(palette)
     root.setAutoFillBackground(True)
     root.setStyleSheet(stylesheet(value))
+    from .material import setup_material
+    setup_material(root,value)
     root.update()
     return value

@@ -1,0 +1,259 @@
+# -*- coding: utf-8 -*-
+"""Cached, coordinate-aligned frosted material — not a desktop capture.
+
+A single procedural backdrop belongs to each tool root. Blur is baked from a
+small image only when the theme/size changes. Glass panels sample that same
+blurred image; they never blur the window or allocate a full-size offscreen
+buffer per frame. No QGraphicsBlurEffect, native acrylic or host screenshot.
+"""
+import random
+from .qt import QtCore as c, QtGui as g, QtWidgets as w
+
+# The light field is intentionally restrained. Contrasting broad light pools
+# make the frosted material perceptible without displaying stripes behind text.
+ENVIRONMENTS={
+    "daiqing-dark": {
+        "base":"#081520","edge":"#050C15",
+        "lights":((.10,.10,.66,"#397F98",.70),(.88,.18,.60,"#596D9A",.46),
+                  (.78,.90,.52,"#1C8090",.58),(.33,.67,.33,"#274D67",.32)),
+        "tint":(39,68,83,34),"frost":(192,228,244,43),"rim":(202,235,249,78),
+        "shadow":(0,6,12,55),"grain":.021,
+    },
+    "daiqing-light": {
+        "base":"#DBE8EF","edge":"#EEF4F8",
+        "lights":((.17,.04,.77,"#91BBDB",.80),(.90,.29,.68,"#8CC8CC",.61),
+                  (.72,.98,.72,"#B7BEDC",.65),(.05,.78,.63,"#B1DCE5",.63)),
+        "tint":(247,252,255,69),"frost":(255,255,255,115),"rim":(255,255,255,195),
+        "shadow":(38,71,91,35),"grain":.019,
+    },
+    "heritage": {
+        "base":"#141E29","edge":"#0C131B",
+        "lights":((.14,.10,.68,"#435C73",.62),(.91,.26,.53,"#83714B",.27),
+                  (.81,.94,.60,"#4A6460",.42),(.26,.66,.64,"#354554",.34)),
+        "tint":(65,69,77,33),"frost":(242,232,213,34),"rim":(242,232,213,69),
+        "shadow":(0,4,9,53),"grain":.020,
+    },
+}
+
+
+def environment(name):
+    return ENVIRONMENTS.get(name,ENVIRONMENTS["daiqing-dark"]) if isinstance(name,str) else ENVIRONMENTS["daiqing-dark"]
+
+
+def _alpha(color,a):
+    color=g.QColor(color);color.setAlphaF(max(0.,min(1.,a)));return color
+
+
+def _grain_pixmap():
+    size=48;im=g.QImage(size,size,g.QImage.Format_ARGB32)
+    rnd=random.Random(712)
+    for y in range(size):
+        for x in range(size):
+            # Fixed, high-frequency grain; no glitter or per-frame generation.
+            v=rnd.randrange(0,256)
+            im.setPixelColor(x,y,g.QColor(v,v,v,rnd.randrange(75,170)))
+    return g.QPixmap.fromImage(im)
+
+
+class MaterialBackdrop(w.QWidget):
+    """Passive underlay; one cache per root, no timers and no input handling."""
+    def __init__(self,root):
+        super().__init__(root)
+        self.root=root
+        self.identifier="daiqing-dark"
+        self.background=None;self.blurred=None
+        self._key=None;self.build_count=0
+        self._grain=None
+        self.setAttribute(c.Qt.WA_TransparentForMouseEvents,True)
+        self.setAttribute(c.Qt.WA_OpaquePaintEvent,True)
+        self.setFocusPolicy(c.Qt.NoFocus)
+        self.setGeometry(root.rect());self.lower();self.show()
+        root.installEventFilter(self)
+
+    def set_theme(self,identifier):
+        if identifier!=self.identifier:
+            self.identifier=identifier;self._key=None
+        self.setGeometry(self.root.rect());self.lower();self.update()
+
+    def eventFilter(self,watched,event):
+        if watched is self.root and event.type()==c.QEvent.Resize:
+            self.setGeometry(self.root.rect())
+            self._key=None
+            self.update()
+        elif watched is self.root and event.type()==c.QEvent.Show:
+            self.lower()
+        return False
+
+    def ensure(self):
+        # Lower resolution than the device surface, with a little supersampling
+        # at small sizes; memory remains bounded on ultrawide screens.
+        width=max(1,self.root.width());height=max(1,self.root.height())
+        key=(width,height,self.identifier)
+        if self._key==key and self.background is not None:return
+        ratio=min(1.,640./max(width,height))
+        iw=max(16,int(width*ratio));ih=max(16,int(height*ratio))
+        e=environment(self.identifier)
+        im=g.QImage(iw,ih,g.QImage.Format_ARGB32_Premultiplied)
+        im.fill(g.QColor(e["base"]))
+        p=g.QPainter(im);p.setRenderHint(g.QPainter.Antialiasing,True)
+        grad=g.QLinearGradient(0,0,iw*.8,ih)
+        grad.setColorAt(0,g.QColor(e["base"]))
+        grad.setColorAt(1,g.QColor(e["edge"]))
+        p.fillRect(im.rect(),grad)
+        # A few spatially separated diffuse light pools, rather than one flat
+        # diagonal gradient. Frosted panes retain the light field underneath.
+        span=max(iw,ih)
+        for x,y,r,color,alpha in e["lights"]:
+            radial=g.QRadialGradient(c.QPointF(iw*x,ih*y),span*r)
+            radial.setColorAt(0,_alpha(color,alpha))
+            radial.setColorAt(.45,_alpha(color,alpha*.42))
+            radial.setColorAt(1,_alpha(color,0))
+            p.fillRect(im.rect(),radial)
+        # Broad, translucent color fields form an actual visual backdrop for
+        # refraction. Their edges are deliberately soft when seen through the
+        # panels, but not an animated ornament or wireframe.
+        p.save();p.scale(iw,ih)
+        sheet=g.QPainterPath(c.QPointF(.66,-.16))
+        sheet.cubicTo(.42,.08,.46,.29,.73,.48)
+        sheet.cubicTo(1.0,.66,1.04,.86,.75,1.16)
+        sheet.lineTo(1.24,1.16)
+        sheet.cubicTo(1.28,.66,.95,.43,.83,.20)
+        sheet.cubicTo(.76,.05,.93,-.08,1.05,-.16)
+        sheet.closeSubpath()
+        ribbon=g.QLinearGradient(.55,.02,1.02,.99)
+        colors=("#D9F8FE","#6F9FC0") if self.identifier=="daiqing-light" else (
+            ("#89C2D2","#2A627D") if self.identifier=="daiqing-dark" else ("#A48E65","#435F6D"))
+        strength=.25 if self.identifier=="daiqing-light" else .16
+        ribbon.setColorAt(0,_alpha(colors[0],strength))
+        ribbon.setColorAt(.49,_alpha(colors[1],strength*.85))
+        ribbon.setColorAt(1,_alpha(colors[0],strength*.13))
+        p.setPen(c.Qt.NoPen);p.setBrush(ribbon);p.drawPath(sheet)
+        p.restore()
+        p.end()
+        # Baked soft focus: low-frequency convolution approximation by
+        # downsample / smooth reconstruction of the static light field.
+        blur=im.scaled(max(6,iw//16),max(6,ih//16),c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
+        blur=blur.scaled(iw,ih,c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
+        self.background=g.QPixmap.fromImage(im)
+        self.blurred=g.QPixmap.fromImage(blur)
+        if self._grain is None:self._grain=_grain_pixmap()
+        self._key=key;self.build_count+=1
+
+    def paintEvent(self,event):
+        self.ensure()
+        p=g.QPainter(self)
+        p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
+        p.drawPixmap(self.rect(),self.background)
+        p.end()
+
+
+def setup_material(root,identifier):
+    backdrop=getattr(root,"_zgy_material_backdrop",None)
+    if backdrop is None:
+        backdrop=MaterialBackdrop(root)
+        root._zgy_material_backdrop=backdrop
+    backdrop.set_theme(identifier)
+    return backdrop
+
+
+def backdrop_for(widget):
+    node=widget
+    while node is not None:
+        b=getattr(node,"_zgy_material_backdrop",None)
+        if b is not None:return b
+        node=node.parentWidget()
+    return None
+
+
+class GlassSurface(w.QFrame):
+    """Acrylic/frosted surface with a cached material texture.
+
+    A pane's stationary background is rendered once per size/position/theme.
+    Child animation repaints only reuse that pixmap. Invisible panes release
+    their texture to keep memory bounded across many pages.
+    """
+    def __init__(self,parent=None,radius=16):
+        super().__init__(parent)
+        self.radius=float(radius)
+        self.setProperty("zgyGlass",True)
+        self.setAutoFillBackground(False)
+        self._material_key=None
+        self._material_pixmap=None
+        self.material_builds=0
+
+    def hideEvent(self,event):
+        self._material_key=None;self._material_pixmap=None
+        super().hideEvent(event)
+
+    def _render_material(self,backdrop,t,e,pos):
+        width=max(1,self.width());height=max(1,self.height())
+        # Frosted color and reflections are inherently low frequency. Cap each
+        # pane's cache to 768px longest edge; text is still native Qt, not cached.
+        scale=min(1.,768./max(width,height))
+        iw=max(1,round(width*scale));ih=max(1,round(height*scale))
+        im=g.QImage(iw,ih,g.QImage.Format_ARGB32_Premultiplied);im.fill(c.Qt.transparent)
+        p=g.QPainter(im);p.setRenderHint(g.QPainter.Antialiasing,True)
+        p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
+        p.scale(iw/width,ih/height)
+        r=c.QRectF(0,0,width,height).adjusted(1.5,1.5,-1.5,-2.5)
+        if r.width()<2 or r.height()<2:
+            p.end();return g.QPixmap.fromImage(im)
+        radius=min(self.radius,r.width()/2,r.height()/2)
+        p.setPen(c.Qt.NoPen)
+        p.setBrush(g.QColor(*e["shadow"]))
+        p.drawRoundedRect(r.translated(0,1.4),radius,radius)
+        shape=g.QPainterPath();shape.addRoundedRect(r,radius,radius)
+        p.save();p.setClipPath(shape)
+        if backdrop:
+            sx=backdrop.blurred.width()/max(1,backdrop.root.width())
+            sy=backdrop.blurred.height()/max(1,backdrop.root.height())
+            src=c.QRectF((pos.x()+r.x())*sx,(pos.y()+r.y())*sy,r.width()*sx,r.height()*sy)
+            p.drawPixmap(r,backdrop.blurred,src)
+        else:
+            p.fillRect(r,g.QColor(t["surface"]))
+        p.fillRect(r,g.QColor(*e["tint"]))
+        reflection=g.QLinearGradient(r.topLeft(),r.bottomRight())
+        reflection.setColorAt(0,g.QColor(*e["frost"]))
+        reflection.setColorAt(.44,_alpha(g.QColor(*e["frost"]),.012))
+        reflection.setColorAt(1,_alpha(g.QColor(*e["frost"]),0))
+        p.fillRect(r,reflection)
+        sheen=g.QRadialGradient(c.QPointF(r.left()+r.width()*.13,r.top()-r.height()*.22),
+                               max(48.,r.width()*.64))
+        sheen.setColorAt(0,_alpha(g.QColor(*e["frost"]),.13 if backdrop and backdrop.identifier=="daiqing-light" else .065))
+        sheen.setColorAt(.48,_alpha(g.QColor(*e["frost"]),.025))
+        sheen.setColorAt(1,_alpha(g.QColor(*e["frost"]),0))
+        p.fillRect(r,sheen)
+        if backdrop and backdrop._grain:
+            p.setOpacity(e["grain"])
+            p.drawTiledPixmap(r,backdrop._grain,c.QPointF(0,0))
+            p.setOpacity(1.)
+        p.restore()
+        edge=g.QLinearGradient(r.topLeft(),r.bottomRight())
+        edge.setColorAt(0,g.QColor(*e["rim"]))
+        edge.setColorAt(.40,_alpha(g.QColor(*e["rim"]),.05))
+        edge.setColorAt(1,_alpha(g.QColor(*e["rim"]),.015))
+        p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(edge),0.85))
+        p.drawPath(shape)
+        p.end()
+        return g.QPixmap.fromImage(im)
+
+    def paintEvent(self,event):
+        from .theme import theme_for
+        backdrop=backdrop_for(self)
+        t=theme_for(self)
+        e=environment(backdrop.identifier if backdrop else "daiqing-dark")
+        if backdrop:
+            backdrop.ensure()
+            pos=self.mapTo(backdrop.root,c.QPoint(0,0))
+            version=(id(backdrop),backdrop.build_count,pos.x(),pos.y())
+        else:
+            pos=c.QPoint(0,0)
+            version=t["surface"]
+        key=(self.width(),self.height(),self.radius,version)
+        if self._material_key!=key or self._material_pixmap is None:
+            self._material_pixmap=self._render_material(backdrop,t,e,pos)
+            self._material_key=key;self.material_builds+=1
+        p=g.QPainter(self)
+        p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
+        p.drawPixmap(self.rect(),self._material_pixmap)
+        p.end()

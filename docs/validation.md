@@ -32,3 +32,17 @@ Windows Maya 真实窗口、生产项目加载、用户实际显卡/视口负载
 - 13 runtime/cache tests x 3 passes (3.945s / 4.032s / 3.959s). Initial test-harness compatibility corrections: Qt5 QEventLoop in place of unavailable QTest.qWait; rename the temporary Git fixture rather than deleting read-only object files on Windows.
 - Standalone demo smoke: passed. Stress benchmark (same 20-control + navigation workload): p95 16.81 / 17.97 / 18.39 ms; max 21.05 / 20.50 / 20.27 ms; zero intervals above 25ms, zero animations left running after completion in all three runs.
 - This is real installed PySide2, isolated from production Maya scenes. Full host UI integration remains a separate check.
+
+## 1.2.0 Frost 视觉候选（未发布）
+
+- 旧 1.1.0 的均匀轮廓线、侧栏选中竖线与切页细线移除。统一光场由程序生成，根节点缓存原图和低分辨率模糊图，面板按自身坐标采样。材质反射、磨砂颗粒与弱边缘只生成在面板静态纹理；不捕获桌面或 Maya 视口。
+- 16 项 Linux Python 3.12 / PySide6 6.8.3 离屏测试连续 3 轮全部通过，含缓存复用、不同位置共享同一光场、主题/尺寸失效、隐藏释放、页面显现层收敛。独立 demo 三主题×三窗宽，三轮通过。
+- 正常交互基准（每180ms 单个开关/进度变化，隔三次切页），16ms 事件循环定时器 p95 16.75 / 16.76 / 16.76ms，最大间隔 17.54 / 22.60 / 18.33ms，三轮 >25ms 均为 0；根光场及侧栏材质各生成一次，停止后活动动画为零。
+- 极端同时更新 16 开关、4 进度条和切页（每65ms）三轮 p95 16.84 / 17.17 / 27.59ms，第三轮有抖动，不能宣称极端负载恒定60fps。预算6、过载即跳过全页显现。
+- 视觉素材为真实 Qt 840×650、30fps、5.8秒无声 H.264 MP4 以及原生 PNG；不使用 GIF 调色板模拟。实际 Maya PySide2 1.2 版生产界面仍待验证，当前发布版保持 1.1.0。
+
+
+### Windows / Maya 2024 verification for Frost v1.2.0
+- Installed Maya 2024 mayapy Python 3.10.8 / Qt 5.15.2 PySide2, offscreen, no production scene. 16 tests x 3 rounds passed (5.075s / 5.048s / 5.192s); 3 themes x 3 window sizes demo passed all three rounds.
+- Normal interaction workload p95 16.71 / 16.71 / 16.70 ms, max intervals 18.62 / 17.27 / 19.09 ms. Stress workload p95 18.21 ms, max 20.87 ms, zero intervals >25 ms, idle_running=0. Backdrop and rail material each built once during each run.
+- These measurements are real installed PySide2 in a standalone offscreen test, not production scene or Maya viewport FPS.

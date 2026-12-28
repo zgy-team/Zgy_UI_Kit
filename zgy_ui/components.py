@@ -3,7 +3,8 @@
 from .qt import QtCore as c, QtGui as g, QtWidgets as w
 from .theme import theme_for
 from .motion import MotionValue,blend,motion_scale
-from .widgets import role, label, button
+from .widgets import role, label, button, MotionButton
+from .material import GlassSurface
 
 
 class AnimatedSwitch(w.QCheckBox):
@@ -29,7 +30,7 @@ class AnimatedSwitch(w.QCheckBox):
         color=blend(t["input"],t["accent"],pos)
         border=blend(t["border"],t["accent"],pos)
         if not self.isEnabled():color=g.QColor(t["surface"]);border=g.QColor(t["border"])
-        p.setPen(g.QPen(border,1));p.setBrush(color);p.drawRoundedRect(track,10,10)
+        p.setPen(c.Qt.NoPen);p.setBrush(color);p.drawRoundedRect(track,10,10)
         knob=blend(t["muted"],t["accent_text"],pos)
         if not self.isEnabled():knob=g.QColor(t["disabled"])
         p.setPen(c.Qt.NoPen);p.setBrush(knob)
@@ -71,19 +72,56 @@ class AnimatedProgressBar(w.QProgressBar):
         elif self.maximum()>self.minimum():
             opt.progress=min(self.value(),max(self.minimum(),round(self._visual.value)))
         p=g.QPainter(self)
-        self.style().drawControl(w.QStyle.CE_ProgressBar,opt,p,self)
+        # Keep the text readable over both the dark track and light fill.
+        if self.orientation()==c.Qt.Horizontal and opt.textVisible and opt.text:
+            text=opt.text;opt.textVisible=False
+            self.style().drawControl(w.QStyle.CE_ProgressBar,opt,p,self)
+            t=theme_for(self)
+            p.setPen(g.QColor(t["text"]))
+            p.drawText(opt.rect,c.Qt.AlignCenter,text)
+            if opt.maximum>opt.minimum:
+                fraction=max(0.,min(1.,(opt.progress-opt.minimum)/(opt.maximum-opt.minimum)))
+                inner=self.style().subElementRect(w.QStyle.SE_ProgressBarContents,opt,self)
+                filled=c.QRectF(inner)
+                width=filled.width()*fraction
+                right=(opt.direction==c.Qt.RightToLeft) != self.invertedAppearance()
+                if right:filled.setLeft(filled.right()-width)
+                else:filled.setWidth(width)
+                p.setClipRect(filled)
+                p.setPen(g.QColor(t["accent_text"]))
+                p.drawText(opt.rect,c.Qt.AlignCenter,text)
+        else:
+            self.style().drawControl(w.QStyle.CE_ProgressBar,opt,p,self)
         p.end()
 
 
-class CollapsiblePanel(w.QFrame):
+class DisclosureButton(MotionButton):
+    def __init__(self,text,parent=None):
+        super().__init__(text,parent);role(self,"disclosure");self.setCheckable(True)
+        self._angle=MotionValue(self,0.,lambda _:self.update())
+        self.toggled.connect(lambda checked:self._angle.to(90. if checked else 0.,"selection"))
+
+    def paintEvent(self,event):
+        super().paintEvent(event)
+        t=theme_for(self);p=g.QPainter(self)
+        p.setRenderHint(g.QPainter.Antialiasing,True)
+        p.translate(self.width()-15,self.height()/2)
+        p.rotate(self._angle.value)
+        p.setPen(g.QPen(g.QColor(t["muted"]),1.7,c.Qt.SolidLine,c.Qt.RoundCap,c.Qt.RoundJoin))
+        path=g.QPainterPath(c.QPointF(-2.5,-4.));path.lineTo(2.5,0);path.lineTo(-2.5,4.)
+        p.drawPath(path);p.end()
+
+
+class CollapsiblePanel(GlassSurface):
     """Stable content widget; a short clipped height transition for small forms."""
     expandedChanged=c.Signal(bool)
 
     def __init__(self,title,content=None,parent=None,expanded=True):
         super().__init__(parent);role(self,"card")
         self._expanded=bool(expanded)
-        outer=w.QVBoxLayout(self);outer.setContentsMargins(10,7,10,7);outer.setSpacing(5)
-        self.header=button("",self.toggle,"ghost");self.header.setCheckable(True)
+        outer=w.QVBoxLayout(self);outer.setContentsMargins(14,11,14,11);outer.setSpacing(7)
+        self.header=DisclosureButton(title)
+        self.header.clicked.connect(lambda checked=False:self.setExpanded(bool(checked)))
         self.header.setAccessibleName(title);self._title=title
         outer.addWidget(self.header)
         self.clip=w.QWidget()
@@ -101,7 +139,7 @@ class CollapsiblePanel(w.QFrame):
         if not self._expanded:self.clip.setMaximumHeight(0)
 
     def _sync_header(self):
-        self.header.setText(("▾  " if self._expanded else "▸  ")+self._title)
+        self.header.setText(self._title)
         self.header.setChecked(self._expanded)
 
     def _apply_height(self,value):

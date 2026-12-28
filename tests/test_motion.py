@@ -107,7 +107,7 @@ class MotionTests(unittest.TestCase):
         switches=[self.add(AnimatedSwitch(str(i))) for i in range(24)]
         for sw in switches:sw.setChecked(True)
         self.assertEqual(sum(sw.isChecked() for sw in switches),24)
-        self.assertLessEqual(sum(x.running for x in self.root.findChildren(MotionValue)),12)
+        self.assertLessEqual(sum(x.running for x in self.root.findChildren(MotionValue)),6)
         wait(250)
         self.assertTrue(all(sw._thumb.value==1 for sw in switches))
         self.assertTrue(all(not x.running for x in self.root.findChildren(MotionValue)))

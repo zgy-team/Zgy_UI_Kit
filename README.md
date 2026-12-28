@@ -8,7 +8,7 @@
 
 面向 Maya 工具、动画制作工作流与独立 Python 桌面应用。
 
-[![Version](https://img.shields.io/badge/version-1.1.0-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.2.0%20preview-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#兼容性)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-618EA5)](#兼容性)
 
@@ -22,7 +22,7 @@
 
 Zgy UI Kit 是一套独立于业务逻辑的 Qt UI 模块。用统一的主题、组件和轻量交互动效构建现代化桌面工具，不需要为每个 Maya 插件重新设计一套界面。
 
-- **现代视觉**：玻璃拟态层次、精确的黛青山色阶、暗色 / 亮色 / 国风主题。
+- **现代视觉**：同一坐标光场的磨砂玻璃、精确的黛青山色阶、暗色 / 亮色 / 国风主题。
 - **自适应导航**：宽屏侧栏、紧凑图标栏、窄窗口页面菜单。
 - **细腻动效**：按钮、导航、开关、进度、折叠、通知；支持全窗口缩减动效。
 - **宿主友好**：只使用现有的 Qt 绑定，局部样式不影响 Maya 主窗口，业务控件无需重新创建。
@@ -34,7 +34,7 @@ Zgy UI Kit 是一套独立于业务逻辑的 Qt UI 模块。用统一的主题�
 | :---: | :---: |
 | ![深色主题](docs/preview-dark.png) | ![浅色主题](docs/preview-light.png) |
 
-![实际 Qt 动效演示](docs/motion-preview.gif)
+[观看高清 Qt 动效演示（MP4）](docs/motion-preview.mp4)
 
 > 预览由独立 Qt 组件演示实际渲染。黛青山主题基于原始 50–950 色阶；国风藏青同样可在运行时切换。
 
@@ -42,8 +42,8 @@ Zgy UI Kit 是一套独立于业务逻辑的 Qt UI 模块。用统一的主题�
 
 | 组件 | 用途 |
 | :--- | :--- |
-| `SidebarPages` | 左侧导航及页面容器，选中反馈、页面切换细线动效 |
-| `GlassCard` | 玻璃质感分组卡片 |
+| `SidebarPages` | 左侧导航及页面容器，柔和选中反馈、轻量页面显现 |
+| `GlassCard` | 缓存式磨砂玻璃材质、柔和反射分组卡片 |
 | `MotionButton` / `button()` | 悬停、按下、释放的轻量反馈 |
 | `AnimatedSwitch` | 可键盘操作的滑动开关 |
 | `AnimatedProgressBar` | 视觉填充柔和过渡，真实进度值即时更新 |
@@ -87,7 +87,7 @@ window.show()
 
 ### 在线安装与离线加载
 
-推荐使用固定发布版本，不要在 Maya 启动时从 main 下载并执行代码。
+本包为 1.2.0 视觉候选，尚未发布。当前远程稳定版仍为 v1.1.0。推荐使用固定发布版本，不要在 Maya 启动时从 main 下载并执行代码。
 当前仓库为组织私有仓库，首次下载需拥有访问权限，并通过 Git / GitHub CLI 完成认证；无需把令牌写入脚本。
 
 **方式 A · 常规 Python 环境**
@@ -129,7 +129,7 @@ set_motion_scale(window, 0.5)         # 更快、更轻
 set_motion_scale(window, 1.0)         # 标准
 ```
 
-动效采用 Qt 原生动画与局部绘制，不使用实时背景模糊或全窗透明度动画。动画时长通常 85–190ms，支持中断与反向切换；单窗口同时运行的自定义动画最多 12 个，批量更新时超出预算的状态立即生效。隐藏控件、禁用状态及关闭动效时不保留后台动画。
+动效采用 Qt 原生动画与局部绘制，使用预生成并缓存的同窗口磨砂光场，不采集桌面、不实时模糊全窗。动画时长通常 85–190ms，支持中断与反向切换；单窗口同时运行的自定义动画最多 6 个，批量更新时超出预算的状态立即生效。隐藏控件、禁用状态及关闭动效时不保留后台动画。
 
 ## 兼容性
 

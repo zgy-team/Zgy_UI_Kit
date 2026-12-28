@@ -6,7 +6,7 @@ from .qt import QtCore as c
 DURATION = {"press": 85, "hover": 125, "selection": 155, "progress": 165,
             "panel": 190, "toast": 150, "page": 170}
 POLICY_PROPERTY = "zgyMotionScale"
-DEFAULT_BUDGET = 12
+DEFAULT_BUDGET = 6
 
 
 def motion_scale(widget):
@@ -27,12 +27,16 @@ def _scope(widget):
     return widget.window()
 
 
+def active_motion_count(widget):
+    root=_scope(widget)
+    return sum(value.running for value in root.findChildren(MotionValue))
+
+
 def _has_budget(widget):
     # No timer or registry: scan only before scheduling a transition, and only
     # within the owning tool. Burst updates snap once the per-window budget
     # is exhausted rather than starting dozens of repainting animations.
-    root=_scope(widget)
-    return sum(value.running for value in root.findChildren(MotionValue)) < DEFAULT_BUDGET
+    return active_motion_count(widget)<DEFAULT_BUDGET
 
 
 def set_motion_scale(root, scale):

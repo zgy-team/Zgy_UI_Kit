@@ -2,7 +2,8 @@
 """Reusable glass cards, responsive sidebar and control primitives."""
 from .qt import QtCore as c, QtGui as g, QtWidgets as w
 from .theme import theme_for
-from .motion import MotionValue, blend
+from .motion import MotionValue, blend, active_motion_count, motion_scale
+from .material import GlassSurface
 
 
 def role(widget, value):
@@ -67,25 +68,23 @@ class MotionButton(w.QPushButton):
         p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing, True)
         color=g.QColor(t["accent_text"] if self.property("dqRole")=="primary" else t["accent"])
         color.setAlphaF(intensity)
-        p.setPen(c.Qt.NoPen);p.setBrush(color)
-        p.drawRoundedRect(c.QRectF(self.rect()).adjusted(2,2,-2,-2),6,6)
+        rect=c.QRectF(self.rect()).adjusted(1.5,1.5,-1.5,-1.5)
+        soft=g.QLinearGradient(rect.topLeft(),rect.bottomLeft())
+        soft.setColorAt(0,color);fade=g.QColor(color);fade.setAlpha(0);soft.setColorAt(1,fade)
+        p.setPen(c.Qt.NoPen);p.setBrush(soft)
+        p.drawRoundedRect(rect,9,9)
         p.end()
 
 
-class GlassCard(w.QFrame):
+class GlassCard(GlassSurface):
     def __init__(self, title, parent=None):
         super().__init__(parent)
         role(self, "card")
         self.content = w.QVBoxLayout(self)
-        self.content.setContentsMargins(12, 9, 12, 9)
-        self.content.setSpacing(5)
-        top = w.QHBoxLayout()
-        top.setSpacing(7)
-        mark = role(w.QFrame(), "accent")
-        mark.setFixedSize(3, 15)
-        top.addWidget(mark, 0, c.Qt.AlignVCenter)
-        top.addWidget(label(title, "heading", False), 1)
-        self.content.addLayout(top)
+        self.content.setContentsMargins(16, 13, 16, 13)
+        self.content.setSpacing(8)
+        # Typography alone defines the group; no colored stripe or divider.
+        self.content.addWidget(label(title, "heading", False))
 
 
 def scroll_page():
@@ -163,31 +162,33 @@ class NavButton(w.QAbstractButton):
 
     def set_expanded(self, expanded):
         self.expanded=bool(expanded)
-        self.setFixedHeight(37 if expanded else 43)
+        self.setFixedHeight(40 if expanded else 44)
         self.updateGeometry();self.update()
 
     def sizeHint(self):
-        return c.QSize(102 if self.expanded else 42,37 if self.expanded else 43)
+        return c.QSize(102 if self.expanded else 42,40 if self.expanded else 44)
 
     def paintEvent(self, event):
         t=theme_for(self)
         p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
         active=self.isChecked()
         r=c.QRectF(self.rect()).adjusted(1.5,1.5,-1.5,-1.5)
-        level=max(self._hover.value*0.65,self._selection.value)
-        if level>0 or self.hasFocus():
-            fill=g.QColor(t["selected"] if active else t["surface"])
-            fill.setAlphaF(min(1.,max(level,0.12 if self.hasFocus() else 0.)))
-            edge=g.QColor(t["accent"] if active else t["border"])
-            edge.setAlphaF(min(1.,max(level,0.5 if self.hasFocus() else 0.)))
-            p.setBrush(fill);p.setPen(g.QPen(edge,1))
-            p.drawRoundedRect(r,7,7)
-        if self._selection.value>0:
-            indicator=g.QColor(t["accent"]);indicator.setAlphaF(self._selection.value)
-            p.setPen(c.Qt.NoPen);p.setBrush(indicator)
-            height=max(2.,(r.height()-14)*self._selection.value)
-            p.drawRoundedRect(c.QRectF(r.left()+2,r.center().y()-height/2,3,height),1.4,1.4)
-        color=blend(t["muted"],t["accent"],max(self._selection.value,0.45 if active else 0.))
+        level=max(self._hover.value*.48,self._selection.value)
+        if level>0:
+            fill=g.QColor(t["selected"])
+            fill.setAlphaF(min(1.,level*.86))
+            p.setBrush(fill);p.setPen(c.Qt.NoPen)
+            p.drawRoundedRect(r,10,10)
+            # A diffuse reflection across the upper half, no indicator stripe.
+            top=g.QLinearGradient(r.topLeft(),r.bottomLeft())
+            light=g.QColor(t["accent"]);light.setAlphaF(.10*level)
+            top.setColorAt(0,light);light.setAlpha(0);top.setColorAt(1,light)
+            p.setBrush(top);p.drawRoundedRect(r,10,10)
+        if self.hasFocus():
+            p.setBrush(c.Qt.NoBrush)
+            edge=g.QColor(t["accent"]);edge.setAlphaF(.72)
+            p.setPen(g.QPen(edge,1.1,c.Qt.DotLine));p.drawRoundedRect(r.adjusted(1,1,-1,-1),9,9)
+        color=blend(t["muted"],t["text"],max(self._selection.value,0.6 if active else 0.))
         if not self.isEnabled():color=t["disabled"]
         if self.expanded:
             paint_icon(p,self.icon_name,c.QRectF(12,(self.height()-19)/2,19,19),color)
@@ -205,21 +206,41 @@ class NavButton(w.QAbstractButton):
 
 
 class PageCue(w.QWidget):
-    """A 2px reveal accent: content swaps immediately; no snapshot or blur."""
-    def __init__(self,parent=None):
-        super().__init__(parent);self.setFixedHeight(2)
-        self._motion=MotionValue(self,1.,lambda _:self.update())
+    """Subtle page tint reveal, no line, screenshot, motion blur or scroll jumps."""
+    def __init__(self,parent):
+        super().__init__(parent)
+        self.setAttribute(c.Qt.WA_TransparentForMouseEvents,True)
+        self.setFocusPolicy(c.Qt.NoFocus)
+        self._motion=MotionValue(self,0.,lambda _:self.update())
+        self._motion.settled.connect(self._finish)
+        parent.installEventFilter(self)
+        self.setGeometry(parent.rect());self.hide()
+
+    def eventFilter(self,watched,event):
+        if watched is self.parentWidget() and event.type()==c.QEvent.Resize:
+            self.setGeometry(watched.rect())
+        return False
+
+    def _finish(self,target):
+        if target<=0:self.hide()
 
     def play(self):
-        self._motion.to(0.,immediate=True);self._motion.to(1.,"page")
+        # A whole-page veil is optional, never competes with a batch of
+        # control updates. Skip before showing, not after a paint is queued.
+        if (not self.parentWidget().isVisible() or motion_scale(self)==0
+                or active_motion_count(self)>2):
+            self._motion.to(0.,immediate=True)
+            return
+        self.setGeometry(self.parentWidget().rect())
+        self.show();self.raise_()
+        self._motion.to(.12,immediate=True)
+        self._motion.to(0.,"page")
 
     def paintEvent(self,event):
-        # At rest the line is hidden visually; the 2px layout slot never moves.
-        value=self._motion.value
-        if value>=1. or value<=0:return
+        if self._motion.value<=0:return
         t=theme_for(self);p=g.QPainter(self)
-        color=g.QColor(t["accent"]);color.setAlphaF(1.-value)
-        p.fillRect(c.QRectF(0,0,self.width()*value,2),color);p.end()
+        color=g.QColor(t["canvas"]);color.setAlphaF(self._motion.value)
+        p.fillRect(self.rect(),color);p.end()
 
 
 class SidebarPages(w.QWidget):
@@ -236,7 +257,7 @@ class SidebarPages(w.QWidget):
         self._mode=None
         wrapper=w.QVBoxLayout(self)
         wrapper.setContentsMargins(0,0,0,0);wrapper.setSpacing(5)
-        self.compact=role(w.QFrame(),"sidebar")
+        self.compact=role(GlassSurface(radius=13),"sidebar")
         compact_row=w.QHBoxLayout(self.compact);compact_row.setContentsMargins(6,3,6,3)
         self.menu_button=w.QToolButton();self.menu_button.setText("页面");self.menu_button.setPopupMode(w.QToolButton.InstantPopup)
         self.menu=w.QMenu(self.menu_button);self.menu_button.setMenu(self.menu)
@@ -246,10 +267,10 @@ class SidebarPages(w.QWidget):
         wrapper.addWidget(self.compact)
         self.compact.hide()
 
-        body=w.QHBoxLayout();body.setSpacing(9)
+        body=w.QHBoxLayout();body.setSpacing(13)
         wrapper.addLayout(body,1)
-        self.rail=role(w.QFrame(),"sidebar")
-        self.rail_layout=w.QVBoxLayout(self.rail);self.rail_layout.setContentsMargins(5,7,5,7);self.rail_layout.setSpacing(4)
+        self.rail=role(GlassSurface(radius=17),"sidebar")
+        self.rail_layout=w.QVBoxLayout(self.rail);self.rail_layout.setContentsMargins(7,12,7,10);self.rail_layout.setSpacing(5)
         self.rail_heading=label("工作台","muted",False)
         self.rail_heading.setAlignment(c.Qt.AlignCenter)
         self.rail_layout.addWidget(self.rail_heading)
@@ -257,7 +278,7 @@ class SidebarPages(w.QWidget):
         self.rail_scroll.setHorizontalScrollBarPolicy(c.Qt.ScrollBarAlwaysOff);self.rail_scroll.setVerticalScrollBarPolicy(c.Qt.ScrollBarAsNeeded)
         self.rail_scroll.setSizePolicy(w.QSizePolicy.Expanding,w.QSizePolicy.Ignored)
         self.nav_host=role(w.QWidget(),"block")
-        self.nav_layout=w.QVBoxLayout(self.nav_host);self.nav_layout.setContentsMargins(0,0,0,0);self.nav_layout.setSpacing(3)
+        self.nav_layout=w.QVBoxLayout(self.nav_host);self.nav_layout.setContentsMargins(0,0,0,0);self.nav_layout.setSpacing(5)
         self.nav_layout.addStretch(1)
         self.rail_scroll.setWidget(self.nav_host);self.rail_layout.addWidget(self.rail_scroll,1)
         self.brand=label("ZGY  /  UI","subtitle",False);self.brand.setAlignment(c.Qt.AlignCenter)
@@ -265,11 +286,8 @@ class SidebarPages(w.QWidget):
         body.addWidget(self.rail)
         self.stack=w.QStackedWidget();self.stack.setSizePolicy(w.QSizePolicy.Expanding,w.QSizePolicy.Expanding)
         self.stack.currentChanged.connect(self._selection)
-        content=w.QVBoxLayout();content.setSpacing(2);content.setContentsMargins(0,0,0,0)
-        self.page_cue=PageCue()
-        content.addWidget(self.page_cue)
-        content.addWidget(self.stack,1)
-        body.addLayout(content,1)
+        body.addWidget(self.stack,1)
+        self.page_cue=PageCue(self.stack)
         self.group=w.QButtonGroup(self);self.group.setExclusive(True)
         self._set_mode(1)
 
@@ -304,7 +322,7 @@ class SidebarPages(w.QWidget):
         self._mode=mode
         self.compact.setVisible(mode==0)
         self.rail.setVisible(mode!=0)
-        self.rail.setFixedWidth(120 if mode==2 else 56)
+        self.rail.setFixedWidth(124 if mode==2 else 56)
         self.rail_heading.setVisible(mode==2)
         self.brand.setVisible(mode==2)
         for b in self._buttons:b.set_expanded(mode==2)
