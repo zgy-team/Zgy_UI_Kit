@@ -8,7 +8,7 @@
 
 面向 Maya 工具、动画制作工作流与独立 Python 桌面应用。
 
-[![Version](https://img.shields.io/badge/version-1.2.0%20preview-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.3.0%20preview-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#兼容性)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-618EA5)](#兼容性)
 
@@ -22,7 +22,7 @@
 
 Zgy UI Kit 是一套独立于业务逻辑的 Qt UI 模块。用统一的主题、组件和轻量交互动效构建现代化桌面工具，不需要为每个 Maya 插件重新设计一套界面。
 
-- **现代视觉**：同一坐标光场的磨砂玻璃、精确的黛青山色阶、暗色 / 亮色 / 国风主题。
+- **现代视觉**：同一坐标光场的磨砂玻璃、精确的黛青山色阶、暗色 / 亮色 / 国风主题，并提供可选 Liquid 深浅光学材质。
 - **自适应导航**：宽屏侧栏、紧凑图标栏、窄窗口页面菜单。
 - **细腻动效**：按钮、导航、开关、进度、折叠、通知；支持全窗口缩减动效。
 - **宿主友好**：只使用现有的 Qt 绑定，局部样式不影响 Maya 主窗口，业务控件无需重新创建。
@@ -38,6 +38,18 @@ Zgy UI Kit 是一套独立于业务逻辑的 Qt UI 模块。用统一的主题�
 
 > 预览由独立 Qt 组件演示实际渲染。黛青山主题基于原始 50–950 色阶；国风藏青同样可在运行时切换。
 
+## Liquid 光学材质（实验候选）
+
+| 深色 | 浅色 |
+| :---: | :---: |
+| ![Liquid dark](docs/liquid-dark.png) | ![Liquid light](docs/liquid-light.png) |
+
+[高清真实动效演示](docs/liquid-motion.mp4) · [像素折射对比](docs/liquid-refraction.png) · [光学渲染与性能](docs/liquid-optics.md)
+
+这是一套独立的跨平台光学模拟，不是 Apple 原生 Liquid Glass API。利用 NumPy 计算圆角透镜边缘法线、像素折射、镜面高光与轻微色散；应用自有背景图作为纹理，不读取桌面或 Maya 视口。冻结尺寸下的端点纹理只生成一次，交互动效复用纹理，拖动调整窗口期间暂时复用原纹理并在停止后重建。无 NumPy 时保留普通玻璃回退。
+
+运行独立原型：`python liquid_demo.py`。按需导入 `LiquidSurface`、`LiquidButton`、`LiquidSwitch`、`LiquidSegments`；主题 ID 为 `liquid-dark`、`liquid-light`，前 3 个旧主题索引不变。
+
 ## 组件
 
 | 组件 | 用途 |
@@ -50,6 +62,7 @@ Zgy UI Kit 是一套独立于业务逻辑的 Qt UI 模块。用统一的主题�
 | `CollapsiblePanel` | 展开与折叠，保留内部控件及输入 |
 | `ToastBar` | 局部通知淡入淡出、自动关闭 |
 | `MotionValue` | 自定义可取消、可重定向的标量动画 |
+| `LiquidSurface` / `LiquidButton` / `LiquidSwitch` / `LiquidSegments` | 可选光学折射与轻量弹性控件 |
 | `apply_theme()` / `set_motion_scale()` | 独立窗口主题和缩减动效配置 |
 
 ## 快速开始
@@ -87,7 +100,7 @@ window.show()
 
 ### 在线安装与离线加载
 
-本包为 1.2.0 视觉候选，尚未发布。当前远程稳定版仍为 v1.1.0。推荐使用固定发布版本，不要在 Maya 启动时从 main 下载并执行代码。
+当前 main 为 1.3.0 Liquid 光学材质预览版，已通过 Windows Maya 2024 / PySide2 离屏回归；最新 Release 仍为 v1.1.0。推荐固定 Release 或完整提交 SHA，不要在 Maya 启动时从 main 下载并执行代码。
 当前仓库为组织私有仓库，首次下载需拥有访问权限，并通过 Git / GitHub CLI 完成认证；无需把令牌写入脚本。
 
 **方式 A · 常规 Python 环境**

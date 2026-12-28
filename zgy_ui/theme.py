@@ -5,7 +5,7 @@ import json
 
 ROOT = Path(__file__).resolve().parent / "resources"
 PALETTE = json.loads((ROOT / "daiqing_palette.json").read_text(encoding="utf-8"))["rgb"]
-THEME_IDS = ("daiqing-dark", "daiqing-light", "heritage")
+THEME_IDS = ("daiqing-dark", "daiqing-light", "heritage", "liquid-dark", "liquid-light")
 # Palette colors are imported verbatim; derived surfaces and semantic warning
 # colors keep text legible against glass layers. Never use app-wide QSS.
 THEMES = {
@@ -36,9 +36,20 @@ THEMES = {
 }
 
 
+# Optical themes are opt-in; legacy material IDs and indices are preserved.
+THEMES["liquid-dark"] = dict(THEMES["daiqing-dark"],label="Liquid · 夜",
+    canvas="#091526",base="#050A14",glow="#2E5A6F",surface="#203344",panel="#1A2A3A",
+    input="#101C2A",border="#436273",highlight="#9FC4D6",text="#F3FAFF",muted="#C5DCE7",
+    subtle="#B2D1DF",accent="#D1F3FF",accent_text="#102637",accent_hover="#EDFCFF",
+    selected="#3B5868")
+THEMES["liquid-light"] = dict(THEMES["daiqing-light"],label="Liquid · 昼",
+    canvas="#DAE6EF",base="#EEF5F9",glow="#AAD9F2",surface="#F2F7FB",panel="#DFEBF3",
+    input="#FAFCFF",border="#A9C0D0",highlight="#7199B0",text="#102E40",muted="#315568",
+    subtle="#2E5A6F",accent="#2E5A6F",accent_text="#FFFFFF",accent_hover="#134155",selected="#CADDEB")
+
 # Derived UI material colors. Primary / status colors retain accessible contrast.
 for _id,_tokens in THEMES.items():
-    light=_id=="daiqing-light"
+    light=_id in ("daiqing-light","liquid-light")
     _tokens.update(
         field_bg="rgba(255,255,255,105)" if light else "rgba(4,12,20,62)",
         control_bg="rgba(255,255,255,113)" if light else "rgba(192,225,242,18)",
@@ -78,8 +89,8 @@ def status_colors(tokens, status):
 
 def stylesheet(value):
     t = theme(value)
-    check = ROOT / ("check-light.svg" if t is THEMES["daiqing-light"] else "check-dark.svg")
-    arrow = ROOT / ("arrow-light.svg" if t is THEMES["daiqing-light"] else "arrow-dark.svg")
+    check = ROOT / ("check-light.svg" if t is THEMES["daiqing-light"] or t is THEMES["liquid-light"] else "check-dark.svg")
+    arrow = ROOT / ("arrow-light.svg" if t is THEMES["daiqing-light"] or t is THEMES["liquid-light"] else "arrow-dark.svg")
     qss = (ROOT / "glass.qss").read_text(encoding="utf-8")
     replacements = dict(t, check=check.as_posix().replace('"', '\\"'), arrow=arrow.as_posix().replace('"', '\\"'))
     for key, val in replacements.items():

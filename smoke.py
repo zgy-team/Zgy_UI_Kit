@@ -17,4 +17,4 @@ for i,identifier in enumerate(THEME_IDS):
         assert nav.currentIndex()==1
         window.grab()
 assert not app.styleSheet()
-print("Standalone UI kit, 3 themes × 3 responsive sizes PASS")
+print("Standalone UI kit, 5 themes × 3 responsive sizes PASS")

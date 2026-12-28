@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zgy-ui"
-version = "1.2.0"
+version = "1.3.0"
 description = "Host-agnostic glass-inspired PySide UI toolkit"
 requires-python = ">=3.8"
 dependencies = []
@@ -12,6 +12,7 @@ dependencies = []
 [project.optional-dependencies]
 qt6 = ["PySide6"]
 qt5 = ["PySide2"]
+liquid = ["numpy>=1.21"]
 
 [tool.setuptools.packages.find]
 include = ["zgy_ui*"]

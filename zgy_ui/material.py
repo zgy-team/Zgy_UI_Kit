@@ -36,6 +36,18 @@ ENVIRONMENTS={
 }
 
 
+ENVIRONMENTS["liquid-dark"] = dict(ENVIRONMENTS["daiqing-dark"],
+    base="#08121F",edge="#171B35",
+    lights=((.12,.14,.62,"#4286A1",.82),(.88,.19,.62,"#655A9B",.68),
+            (.71,.94,.55,"#299E99",.64),(.31,.70,.41,"#395A82",.50)),
+    tint=(40,65,83,33),frost=(206,235,250,39),rim=(222,245,255,40))
+ENVIRONMENTS["liquid-light"] = dict(ENVIRONMENTS["daiqing-light"],
+    base="#DDEAF2",edge="#E4E7F5",
+    lights=((.15,.06,.72,"#86B8D7",.85),(.88,.16,.59,"#AD9FD4",.62),
+            (.77,.94,.69,"#85D4CE",.70),(.09,.76,.61,"#C1ECF0",.67)),
+    tint=(250,254,255,72),frost=(255,255,255,100),rim=(255,255,255,170))
+
+
 def environment(name):
     return ENVIRONMENTS.get(name,ENVIRONMENTS["daiqing-dark"]) if isinstance(name,str) else ENVIRONMENTS["daiqing-dark"]
 
@@ -64,6 +76,13 @@ class MaterialBackdrop(w.QWidget):
         self.background=None;self.blurred=None
         self._key=None;self.build_count=0
         self._grain=None
+        self._content_image=None
+        self._optical_source=None
+        self.optical_resizing=False
+        self._resize_timer=c.QTimer(self)
+        self._resize_timer.setSingleShot(True)
+        self._resize_timer.setInterval(120)
+        self._resize_timer.timeout.connect(self._resize_settled)
         self.setAttribute(c.Qt.WA_TransparentForMouseEvents,True)
         self.setAttribute(c.Qt.WA_OpaquePaintEvent,True)
         self.setFocusPolicy(c.Qt.NoFocus)
@@ -73,13 +92,30 @@ class MaterialBackdrop(w.QWidget):
     def set_theme(self,identifier):
         if identifier!=self.identifier:
             self.identifier=identifier;self._key=None
+            self.optical_resizing=False;self._resize_timer.stop()
         self.setGeometry(self.root.rect());self.lower();self.update()
+
+    def set_content_texture(self,image):
+        # App-owned image only. The caller explicitly supplies a QImage.
+        self._content_image=image.copy() if image is not None and not image.isNull() else None
+        self._key=None;self._optical_source=None
+        self.optical_resizing=False;self._resize_timer.stop();self.update()
+
+    def _resize_settled(self):
+        self.optical_resizing=False
+        self.root.update()
+        for widget in self.root.findChildren(w.QWidget):
+            widget.update()
 
     def eventFilter(self,watched,event):
         if watched is self.root and event.type()==c.QEvent.Resize:
             self.setGeometry(self.root.rect())
             self._key=None
+            if self.identifier.startswith("liquid-") and self.background is not None and self.root.isVisible():
+                self.optical_resizing=True;self._resize_timer.start()
             self.update()
+        elif watched is self.root and event.type()==c.QEvent.Hide:
+            self._resize_timer.stop();self.optical_resizing=False
         elif watched is self.root and event.type()==c.QEvent.Show:
             self.lower()
         return False
@@ -90,7 +126,7 @@ class MaterialBackdrop(w.QWidget):
         width=max(1,self.root.width());height=max(1,self.root.height())
         key=(width,height,self.identifier)
         if self._key==key and self.background is not None:return
-        ratio=min(1.,640./max(width,height))
+        ratio=min(1.,(960. if self.identifier.startswith("liquid-") else 640.)/max(width,height))
         iw=max(16,int(width*ratio));ih=max(16,int(height*ratio))
         e=environment(self.identifier)
         im=g.QImage(iw,ih,g.QImage.Format_ARGB32_Premultiplied)
@@ -121,15 +157,19 @@ class MaterialBackdrop(w.QWidget):
         sheet.cubicTo(.76,.05,.93,-.08,1.05,-.16)
         sheet.closeSubpath()
         ribbon=g.QLinearGradient(.55,.02,1.02,.99)
-        colors=("#D9F8FE","#6F9FC0") if self.identifier=="daiqing-light" else (
-            ("#89C2D2","#2A627D") if self.identifier=="daiqing-dark" else ("#A48E65","#435F6D"))
-        strength=.25 if self.identifier=="daiqing-light" else .16
+        colors=("#D9F8FE","#6F9FC0") if self.identifier in ("daiqing-light","liquid-light") else (
+            ("#89C2D2","#2A627D") if self.identifier in ("daiqing-dark","liquid-dark") else ("#A48E65","#435F6D"))
+        strength=.53 if self.identifier.startswith("liquid-") else .25 if self.identifier=="daiqing-light" else .16
         ribbon.setColorAt(0,_alpha(colors[0],strength))
         ribbon.setColorAt(.49,_alpha(colors[1],strength*.85))
         ribbon.setColorAt(1,_alpha(colors[0],strength*.13))
         p.setPen(c.Qt.NoPen);p.setBrush(ribbon);p.drawPath(sheet)
         p.restore()
+        if self._content_image is not None:
+            p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
+            p.drawImage(c.QRectF(0,0,iw,ih),self._content_image)
         p.end()
+        self._optical_source=None
         # Baked soft focus: low-frequency convolution approximation by
         # downsample / smooth reconstruction of the static light field.
         blur=im.scaled(max(6,iw//16),max(6,ih//16),c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
@@ -250,9 +290,20 @@ class GlassSurface(w.QFrame):
             pos=c.QPoint(0,0)
             version=t["surface"]
         key=(self.width(),self.height(),self.radius,version)
-        if self._material_key!=key or self._material_pixmap is None:
-            self._material_pixmap=self._render_material(backdrop,t,e,pos)
-            self._material_key=key;self.material_builds+=1
+        use_optical=bool(backdrop and backdrop.identifier.startswith("liquid-")
+                     and (self.property("zgyLiquid") or self.property("dqRole")=="sidebar"))
+        resizing=bool(use_optical and backdrop.optical_resizing)
+        if ((self._material_key!=key or self._material_pixmap is None)
+                and not (resizing and self._material_pixmap is not None)):
+            optical=None
+            if use_optical and not resizing:
+                from .liquid import render_lens
+                optical=render_lens(backdrop,c.QRectF(pos.x(),pos.y(),self.width(),self.height()),
+                    self.radius,readable=True)
+            self._material_pixmap=optical if optical is not None else self._render_material(backdrop,t,e,pos)
+            # Force a proper refractive rebuild after a temporary Frost fallback.
+            self._material_key=None if resizing else key
+            self.material_builds+=1
         p=g.QPainter(self)
         p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
         p.drawPixmap(self.rect(),self._material_pixmap)

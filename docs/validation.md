@@ -46,3 +46,9 @@ Windows Maya 真实窗口、生产项目加载、用户实际显卡/视口负载
 - Installed Maya 2024 mayapy Python 3.10.8 / Qt 5.15.2 PySide2, offscreen, no production scene. 16 tests x 3 rounds passed (5.075s / 5.048s / 5.192s); 3 themes x 3 window sizes demo passed all three rounds.
 - Normal interaction workload p95 16.71 / 16.71 / 16.70 ms, max intervals 18.62 / 17.27 / 19.09 ms. Stress workload p95 18.21 ms, max 20.87 ms, zero intervals >25 ms, idle_running=0. Backdrop and rail material each built once during each run.
 - These measurements are real installed PySide2 in a standalone offscreen test, not production scene or Maya viewport FPS.
+
+## 1.3.0 Liquid optical preview
+- Original Linux / Python 3.12 / PySide6 6.8.3 / NumPy 2.3.5 candidate: 22 tests x 3 passed; five themes x three sizes passed three rounds. See liquid-optics.md for original benchmark and capture details.
+- Windows Maya 2024 mayapy Python 3.10.8 / PySide2 5.15.2.1 / NumPy 2.2.6: initial 22 tests and smoke passed, but cold demo benchmark intermittently crashed with native access violation at QImage wrapping a temporary bytes buffer (liquid_demo.py:48). Replaced both artwork and lens render with Qt-owned RGBA storage via writable bits; tested pixel independence after source mutation/deletion.
+- Corrected revision: 23 tests x 3 = 69 passes (6.100s / 6.068s / 6.291s); five themes x three dimensions smoke passed three rounds. Ten independent cold processes rendered both dark/light artwork, 10/10 exit 0. Liquid benchmark p95 16.77 / 16.96 / 16.89 ms; max 17.39 / 19.37 / 20.75 ms; zero intervals >25ms and zero idle animations. Initial complete demo 623.7 / 637.9 / 660.9 ms. No repeated lens regeneration on 11 retargets (one backdrop, track, each switch endpoint and button; three segment endpoints).
+- Scope: real installed Qt5 in standalone offscreen process, not production Maya main window, viewport or export scene. GitHub CI result pending. No runtime network access required.

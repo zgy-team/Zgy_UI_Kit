@@ -1,0 +1,386 @@
+# -*- coding: utf-8 -*-
+"""Pixel-level, cached optical refraction for Qt tools.
+
+This is an independent renderer, not Apple's native material/API. It operates
+only on the app-owned backdrop image. NumPy is optional (Maya commonly ships
+it); when absent callers gracefully retain Frost. No desktop capture, QML GL
+context or continuous full-window shader redraw is required.
+"""
+try:
+    import numpy as np
+except ImportError:
+    np=None
+from .qt import QtCore as c,QtGui as g,QtWidgets as w
+from .material import backdrop_for, GlassSurface
+from .theme import theme_for
+from .motion import MotionValue,motion_scale
+
+
+def available():return np is not None
+
+
+def rgba_image(rgba):
+    """Copy RGBA pixels into Qt-owned storage (safe on PySide2 and PySide6)."""
+    height,width=rgba.shape[:2]
+    image=g.QImage(width,height,g.QImage.Format_RGBA8888)
+    if image.isNull():raise MemoryError("Could not allocate optical image")
+    bits=image.bits()
+    if hasattr(bits,"setsize"):bits.setsize(image.bytesPerLine()*height)
+    target=np.frombuffer(bits,dtype=np.uint8).reshape(height,image.bytesPerLine())
+    target[:,:width*4]=np.ascontiguousarray(rgba,dtype=np.uint8).reshape(height,width*4)
+    return image
+
+
+def lens_map(width,height,radius,pixels_w,pixels_h,strength=20.):
+    """Rounded-rect signed distance, normals and edge-lensing displacement.
+
+    All geometric quantities are in logical pixels, not texture pixels.
+    """
+    if np is None:raise RuntimeError("NumPy unavailable")
+    radius=max(1.,min(float(radius),width/2,height/2))
+    yy,xx=np.mgrid[:pixels_h,:pixels_w].astype(np.float32)
+    x=(xx+.5)*(width/pixels_w)-width/2
+    y=(yy+.5)*(height/pixels_h)-height/2
+    ax=np.abs(x)-(width/2-radius)
+    ay=np.abs(y)-(height/2-radius)
+    dx=np.maximum(ax,0.);dy=np.maximum(ay,0.)
+    norm=np.sqrt(dx*dx+dy*dy)
+    sdf=norm+np.minimum(np.maximum(ax,ay),0.)-radius
+    corner=norm>1e-5
+    nx=np.sign(x)*np.where(corner,dx/np.maximum(norm,1e-5),(ax>=ay).astype(np.float32))
+    ny=np.sign(y)*np.where(corner,dy/np.maximum(norm,1e-5),(ay>ax).astype(np.float32))
+    distance=np.maximum(0.,-sdf)
+    bevel=max(6.,min(19.,radius*.74))
+    # Strong, bounded displacement only near curved glass edges. Mid-body
+    # remains close to the original background; text is never refracted.
+    weight=np.exp(-np.square(distance/(bevel*.70)))
+    offset=weight*min(float(strength),bevel*1.32)
+    return x+width/2,y+height/2,sdf,nx,ny,weight,offset
+
+
+def _source(backdrop):
+    if backdrop._optical_source is not None:return backdrop._optical_source
+    image=backdrop.background.toImage().convertToFormat(g.QImage.Format_RGBA8888)
+    arr=np.frombuffer(bytes(image.bits()),dtype=np.uint8).reshape(image.height(),image.bytesPerLine())
+    rgb=arr[:,:image.width()*4].reshape(image.height(),image.width(),4)[:,:,:3].copy()
+    # Fine mild diffusion, distinct from the heavily softened Frost layer.
+    low=image.scaled(max(8,image.width()//3),max(8,image.height()//3),
+                     c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation).scaled(
+                     image.width(),image.height(),c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
+    arr2=np.frombuffer(bytes(low.bits()),dtype=np.uint8).reshape(low.height(),low.bytesPerLine())
+    softened=arr2[:,:low.width()*4].reshape(low.height(),low.width(),4)[:,:,:3].copy()
+    # Bilinear resampling commutes with a linear sharp/soft blend. Build the
+    # two optical source variants once rather than sampling both every lens.
+    readable=(rgb.astype(np.float32)*np.float32(.71)+softened.astype(np.float32)*np.float32(.29))
+    clear=(rgb.astype(np.float32)*np.float32(.90)+softened.astype(np.float32)*np.float32(.10))
+    backdrop._optical_source=(rgb,readable,clear)
+    return backdrop._optical_source
+
+
+def _sample(image,x,y):
+    """Bilinear RGB sample, clamped to the actual app texture."""
+    h,w=image.shape[:2]
+    x=np.clip(x,0,w-1.001);y=np.clip(y,0,h-1.001)
+    x0=x.astype(np.int32);y0=y.astype(np.int32)
+    a=(x-x0).astype(np.float32)[...,None];b=(y-y0).astype(np.float32)[...,None]
+    return (image[y0,x0]*(1-a)*(1-b)+image[y0,x0+1]*a*(1-b)+
+            image[y0+1,x0]*(1-a)*b+image[y0+1,x0+1]*a*b).astype(np.float32)
+
+
+def _channel(image,index,x,y):
+    h,w=image.shape[:2]
+    x=np.clip(x,0,w-1.001);y=np.clip(y,0,h-1.001)
+    x0=x.astype(np.int32);y0=y.astype(np.int32)
+    a=(x-x0).astype(np.float32);b=(y-y0).astype(np.float32)
+    values=image[:,:,index]
+    return values[y0,x0]*(1-a)*(1-b)+values[y0,x0+1]*a*(1-b)+values[y0+1,x0]*(1-a)*b+values[y0+1,x0+1]*a*b
+
+
+def render_lens(backdrop,rect,radius=21.,readable=False,strength=21.):
+    """Render one cached lens, in app-root coordinates. Returns QPixmap or None."""
+    if np is None:return None
+    # Source and geometry are static during material generation. Interactive
+    # controls reuse this texture and move/illuminate it by compositing.
+    backdrop.ensure()
+    rgb,readable_source,clear_source=_source(backdrop)
+    width=max(2.,float(rect.width()));height=max(2.,float(rect.height()))
+    ratio=min(1.,720./max(width,height), np.sqrt(170000./(width*height)))
+    ow=max(2,round(width*ratio));oh=max(2,round(height*ratio))
+    x,y,sdf,nx,ny,edge,displacement=lens_map(width,height,radius,ow,oh,strength)
+    sx=(rgb.shape[1]-1)/max(1,backdrop.root.width())
+    sy=(rgb.shape[0]-1)/max(1,backdrop.root.height())
+    # Opposite radial refraction across the near perimeter reproduces bending,
+    # with subtle channel separation only in the high-curvature band.
+    u=(rect.x()+x+nx*displacement)*sx
+    v=(rect.y()+y+ny*displacement)*sy
+    color=_sample(readable_source if readable else clear_source,u,v)
+    if not readable and strength>0:
+        # Very small dispersion; no rainbow outlines.
+        red=_channel(rgb,0,u+nx*edge*1.0*sx,v+ny*edge*1.0*sy)
+        blue=_channel(rgb,2,u-nx*edge*.8*sx,v-ny*edge*.8*sy)
+        color[...,0]=color[...,0]*(1-edge*.28)+red*edge*.28
+        color[...,2]=color[...,2]*(1-edge*.28)+blue*edge*.28
+    light=backdrop.identifier=="liquid-light"
+    tint=np.array((240,251,255) if light else (22,38,57),dtype=np.float32)
+    amount=(.23 if light else .20) if readable else (.10 if light else .055)
+    color=color*(1.-amount)+tint*amount
+    distance=np.maximum(0.,-sdf)
+    # Directional Fresnel reflection: bright on top-left / lower right,
+    # weak on opposite sides. Falloff avoids a drawn uniform border.
+    facing=np.maximum(0.,-.46*nx-.89*ny)
+    opposite=np.maximum(0.,.62*nx+.78*ny)
+    # Localised glints, not a uniform white or metallic outline. The brightest
+    # points lie near opposite curved edges; flat edges catch less light.
+    u_norm=x/width;v_norm=y/height
+    upper=np.exp(-((u_norm-.19)**2/.055+(v_norm-.04)**2/.29))
+    lower=np.exp(-((u_norm-.88)**2/.065+(v_norm-.96)**2/.31))
+    rim=np.exp(-distance/.82)
+    inner=np.exp(-np.square((distance-2.0)/1.85))
+    shine=(rim*(.045+.49*facing**2*upper+.39*opposite**3*lower)
+           +inner*.105*facing*upper)*(.83 if readable else 1.)
+    shadow=np.exp(-distance/1.8)*np.maximum(0.,ny)*(.11 if light else .17)
+    color=color*(1.-shadow[...,None])
+    spec=np.array((255,255,255) if light else (220,246,255),dtype=np.float32)
+    color=color*(1.-shine[...,None])+spec*shine[...,None]
+    # AA against rounded silhouette; QImage owns a copy of the byte buffer.
+    alpha=np.clip(.5-sdf*ratio,0,1)
+    rgba=np.empty((oh,ow,4),dtype=np.uint8)
+    rgba[:,:,:3]=np.clip(color,0,255).astype(np.uint8)
+    rgba[:,:,3]=(alpha*255).astype(np.uint8)
+    image=rgba_image(rgba)
+    return g.QPixmap.fromImage(image)
+
+
+class LensCache:
+    """One material sample per geometry and scene revision; no frame rebuild."""
+    def __init__(self,widget):
+        self.widget=widget;self.key=None;self.pixmap=None;self.build_count=0
+
+    def clear(self):
+        self.key=None;self.pixmap=None
+
+    def sample(self,rect,radius,readable=False,force=False):
+        backdrop=backdrop_for(self.widget)
+        if backdrop is None or not available():return None
+        if not force and not backdrop.identifier.startswith("liquid-"):return None
+        if backdrop.optical_resizing:return self.pixmap
+        backdrop.ensure()
+        pos=self.widget.mapTo(backdrop.root,c.QPoint(0,0))
+        absolute=c.QRectF(rect).translated(pos.x(),pos.y())
+        key=(id(backdrop),backdrop.build_count,tuple(round(x,2) for x in
+             (absolute.x(),absolute.y(),absolute.width(),absolute.height(),radius)),bool(readable))
+        if key!=self.key:
+            self.pixmap=render_lens(backdrop,absolute,radius,readable)
+            self.key=key;self.build_count+=1
+        return self.pixmap
+
+
+def set_liquid_backdrop(root,image):
+    """Optional app-owned visual content under the lenses; never captures a host."""
+    backdrop=getattr(root,"_zgy_material_backdrop",None)
+    if backdrop is None:raise RuntimeError("Apply a Zgy UI theme first")
+    backdrop.set_content_texture(image)
+    root.update()
+    # Every visible liquid sample will pick up the new scene revision on paint.
+    for widget in root.findChildren(w.QWidget):
+        widget.update()
+
+
+class LiquidSurface(GlassSurface):
+    """Explicit refractive navigation/control surface in Liquid themes."""
+    def __init__(self,parent=None,radius=22):
+        super().__init__(parent,radius=radius)
+        self.setProperty("zgyLiquid",True)
+
+
+class LiquidButton(w.QAbstractButton):
+    """Clear capsule with pointer reflection and reversible elastic press."""
+    def __init__(self,text,parent=None):
+        super().__init__(parent);self.setText(text);self.setAccessibleName(text)
+        self.setFocusPolicy(c.Qt.StrongFocus);self.setCursor(c.Qt.PointingHandCursor)
+        self.setMouseTracking(True);self.setMinimumHeight(42)
+        self.setSizePolicy(w.QSizePolicy.Expanding,w.QSizePolicy.Fixed)
+        self._lens=LensCache(self)
+        self._press=MotionValue(self,0.,lambda _:self.update())
+        self._press._anim.setEasingCurve(c.QEasingCurve.OutBack)
+        self._hover=MotionValue(self,0.,lambda _:self.update())
+        self._pointer=c.QPointF()
+        self.pressed.connect(lambda:self._press.to(1.,"press"))
+        self.released.connect(lambda:self._press.to(0.,"selection"))
+
+    def sizeHint(self):return c.QSize(max(100,g.QFontMetrics(self.font()).horizontalAdvance(self.text())+36),43)
+    def enterEvent(self,event):self._hover.to(1.,"hover");super().enterEvent(event)
+    def leaveEvent(self,event):self._hover.to(0.,"hover");super().leaveEvent(event)
+    def mouseMoveEvent(self,event):
+        posfn=getattr(event,"position",None)
+        self._pointer=posfn() if posfn else c.QPointF(event.pos())
+        self.update();super().mouseMoveEvent(event)
+    def hideEvent(self,event):
+        self._lens.clear();self._hover.to(0.,immediate=True);self._press.to(0.,immediate=True)
+        super().hideEvent(event)
+    def paintEvent(self,event):
+        t=theme_for(self)
+        r=c.QRectF(self.rect()).adjusted(2,2,-2,-2)
+        lens=self._lens.sample(r,r.height()/2,readable=True)
+        p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
+        p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
+        pressed=max(-.1,min(1.,self._press.value)) if self.isEnabled() else 0.
+        # The visual surface deforms while the widget, hit box and text stay fixed.
+        surface=c.QRectF(r)
+        surface.adjust(r.width()*.023*pressed,r.height()*-.025*pressed,
+                       -r.width()*.023*pressed,r.height()*.025*pressed)
+        p.setPen(c.Qt.NoPen)
+        shadow=g.QColor(0,5,12,45);p.setBrush(shadow);p.drawRoundedRect(surface.translated(0,1.5),surface.height()/2,surface.height()/2)
+        if lens is not None:
+            p.drawPixmap(surface,lens,c.QRectF(lens.rect()))
+        else:
+            p.setBrush(g.QColor(t["selected"]));p.drawRoundedRect(surface,surface.height()/2,surface.height()/2)
+        # Local reflection follows the actual pointer location; no global capture.
+        if self._hover.value>0 and self.isEnabled():
+            path=g.QPainterPath();path.addRoundedRect(surface,surface.height()/2,surface.height()/2)
+            p.save();p.setClipPath(path)
+            point=self._pointer if surface.contains(self._pointer) else surface.center()
+            glow=g.QRadialGradient(point,max(22.,surface.height()*1.7))
+            color=g.QColor(255,255,255,max(0,min(90,round(28*self._hover.value+22*pressed))))
+            glow.setColorAt(0,color);color.setAlpha(0);glow.setColorAt(1,color)
+            p.fillRect(surface,glow);p.restore()
+        if self.hasFocus():
+            p.setPen(g.QPen(g.QColor(t["accent"]),1.,c.Qt.DotLine));p.setBrush(c.Qt.NoBrush)
+            p.drawRoundedRect(r.adjusted(1,1,-1,-1),r.height()/2,r.height()/2)
+        font=g.QFont(self.font());font.setBold(True);p.setFont(font)
+        p.setPen(g.QColor(t["text"] if self.isEnabled() else t["disabled"]))
+        p.drawText(r,c.Qt.AlignCenter,self.text());p.end()
+
+
+class LiquidSwitch(w.QCheckBox):
+    """Native checkbox logic; a translucent track and moving optical thumb."""
+    def __init__(self,text="",parent=None):
+        super().__init__(text,parent);self.setAccessibleName(text)
+        self.setCursor(c.Qt.PointingHandCursor);self.setMinimumHeight(36)
+        self._position=MotionValue(self,float(self.isChecked()),lambda _:self.update())
+        self._track=LensCache(self);self._left=LensCache(self);self._right=LensCache(self)
+        self.toggled.connect(lambda checked:self._position.to(float(checked),"selection"))
+
+    def sizeHint(self):return c.QSize(g.QFontMetrics(self.font()).horizontalAdvance(self.text())+77,36)
+    def hitButton(self,pos):return self.rect().contains(pos)
+    def hideEvent(self,event):
+        self._track.clear();self._left.clear();self._right.clear()
+        super().hideEvent(event)
+
+    def paintEvent(self,event):
+        t=theme_for(self);p=g.QPainter(self)
+        p.setRenderHint(g.QPainter.Antialiasing,True);p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
+        track=c.QRectF(2,(self.height()-26)/2,58,26)
+        pos=max(0.,min(1.,self._position.value))
+        lens=self._track.sample(track,13,readable=True)
+        if lens is not None:p.drawPixmap(track,lens,c.QRectF(lens.rect()))
+        else:
+            p.setPen(c.Qt.NoPen);p.setBrush(g.QColor(t["surface"]));p.drawRoundedRect(track,13,13)
+        if self.isChecked():
+            tint=g.QColor(t["accent"]);tint.setAlpha(50);p.setPen(c.Qt.NoPen);p.setBrush(tint)
+            p.drawRoundedRect(track,13,13)
+        left=c.QRectF(track.x()+2,track.y()+2,24,22)
+        right=left.translated(29,0)
+        # Sample only endpoint textures; a moving thumb composites them with its
+        # current position. No full pixel mapping per animation tick.
+        l=self._left.sample(left,11,readable=False)
+        r=self._right.sample(right,11,readable=False)
+        thumb=left.translated(29*pos,0)
+        # Slight stretch at the midpoint, settles into an exact capsule.
+        stretch=3.4*(4*pos*(1-pos))
+        thumb.adjust(-stretch/2,.7*stretch/3.4,stretch/2,-.7*stretch/3.4)
+        shadow=g.QColor(0,8,18,65);p.setPen(c.Qt.NoPen);p.setBrush(shadow)
+        p.drawRoundedRect(thumb.translated(0,1.5),11,11)
+        if l is not None and r is not None:
+            p.setOpacity(1.);p.drawPixmap(thumb,l,c.QRectF(l.rect()))
+            p.setOpacity(pos);p.drawPixmap(thumb,r,c.QRectF(r.rect()));p.setOpacity(1.)
+            shine=g.QLinearGradient(thumb.topLeft(),thumb.bottomRight())
+            shine.setColorAt(0,g.QColor(255,255,255,91));shine.setColorAt(1,g.QColor(255,255,255,13))
+            p.setBrush(shine);p.drawRoundedRect(thumb,11,11)
+        else:
+            p.setBrush(g.QColor(t["accent"]));p.drawRoundedRect(thumb,11,11)
+        if self.hasFocus():
+            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QColor(t["accent"]),1,c.Qt.DotLine))
+            p.drawRoundedRect(track.adjusted(-1,-1,1,1),14,14)
+        p.setPen(g.QColor(t["text"] if self.isEnabled() else t["disabled"]))
+        p.setFont(self.font());p.drawText(c.QRectF(70,0,max(1,self.width()-70),self.height()),
+                           c.Qt.AlignVCenter|c.Qt.AlignLeft,self.text())
+        p.end()
+
+
+class LiquidSegments(w.QWidget):
+    """Pill navigation, an optical selection lens sliding behind actual buttons."""
+    currentChanged=c.Signal(int)
+
+    def __init__(self,labels,parent=None):
+        super().__init__(parent)
+        self._labels=list(labels)
+        if not self._labels:raise ValueError("segments required")
+        self._index=0;self._buttons=[]
+        self._track=LensCache(self);self._endpoint_caches=[LensCache(self) for _ in self._labels]
+        self._selection=self._endpoint_caches[0]
+        self._offset=MotionValue(self,0.,lambda _:self.update())
+        self._start_offset=0.
+        self._offset._anim.setEasingCurve(c.QEasingCurve.OutBack)
+        self._offset.settled.connect(lambda _:self.update())
+        self.setMinimumHeight(45)
+        self.setSizePolicy(w.QSizePolicy.Expanding,w.QSizePolicy.Fixed)
+        layout=w.QHBoxLayout(self);layout.setContentsMargins(4,4,4,4);layout.setSpacing(1)
+        self.group=w.QButtonGroup(self);self.group.setExclusive(True)
+        for i,text in enumerate(self._labels):
+            b=w.QToolButton();b.setText(text);b.setAccessibleName(text);b.setCheckable(True)
+            b.setSizePolicy(w.QSizePolicy.Expanding,w.QSizePolicy.Expanding)
+            b.setCursor(c.Qt.PointingHandCursor)
+            b.setStyleSheet("QToolButton{background:transparent;border:0;padding:3px 4px;}"
+                            "QToolButton:focus{border:1px dotted rgba(160,205,232,150);border-radius:14px;}")
+            b.clicked.connect(lambda checked=False,i=i:self.setCurrentIndex(i))
+            self.group.addButton(b,i);self._buttons.append(b);layout.addWidget(b,1)
+        self._buttons[0].setChecked(True)
+
+    def currentIndex(self):return self._index
+    def setCurrentIndex(self,index):
+        if not 0<=index<len(self._buttons) or index==self._index:return
+        self._start_offset=self._offset.value
+        self._index=index;self._buttons[index].setChecked(True)
+        self._selection=self._endpoint_caches[index]
+        self._offset.to(float(index),"selection")
+        self.currentChanged.emit(index)
+
+    def hideEvent(self,event):
+        self._track.clear()
+        for cache in self._endpoint_caches:cache.clear()
+        super().hideEvent(event)
+
+    def paintEvent(self,event):
+        t=theme_for(self);p=g.QPainter(self)
+        p.setRenderHint(g.QPainter.Antialiasing,True);p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
+        r=c.QRectF(self.rect()).adjusted(1,1,-1,-1)
+        lens=self._track.sample(r,r.height()/2,readable=True)
+        p.setPen(c.Qt.NoPen)
+        if lens is not None:p.drawPixmap(r,lens,c.QRectF(lens.rect()))
+        else:p.setBrush(g.QColor(t["surface"]));p.drawRoundedRect(r,r.height()/2,r.height()/2)
+        # Bake every segment endpoint once after the layout settles, so
+        # selection never dispatches new NumPy computations in its animation.
+        endpoints=[]
+        for button,cache in zip(self._buttons,self._endpoint_caches):
+            bounds=c.QRectF(button.geometry()).adjusted(1,1,-1,-1)
+            endpoints.append(cache.sample(bounds,bounds.height()/2,readable=False))
+        target=c.QRectF(self._buttons[self._index].geometry()).adjusted(1,1,-1,-1)
+        selected=endpoints[self._index]
+        segment=c.QRectF(target)
+        first=c.QRectF(self._buttons[0].geometry()).adjusted(1,1,-1,-1)
+        last=c.QRectF(self._buttons[-1].geometry()).adjusted(1,1,-1,-1)
+        step=(last.x()-first.x())/max(1,len(self._buttons)-1)
+        offset=max(-.08,min(len(self._buttons)-1+.08,self._offset.value))
+        segment.moveLeft(first.x()+step*offset)
+        total=abs(self._index-self._start_offset)
+        transit=max(0.,min(1.,abs(offset-self._start_offset)/max(.01,total)))
+        stretch=8.*4.*transit*(1.-transit) if self._offset.running else 0.
+        segment.adjust(-stretch/2,.25*stretch/8.,stretch/2,-.25*stretch/8.)
+        clip=g.QPainterPath();clip.addRoundedRect(r,r.height()/2,r.height()/2)
+        p.setClipPath(clip)
+        if selected is not None:p.drawPixmap(segment,selected,c.QRectF(selected.rect()))
+        # Subtle selection color lives under the text; not a physical line.
+        tint=g.QColor(t["accent"]);tint.setAlpha(36 if selected is not None else 85)
+        p.setBrush(tint);p.drawRoundedRect(segment,segment.height()/2,segment.height()/2)
+        p.end()
