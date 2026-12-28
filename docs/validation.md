@@ -52,3 +52,6 @@ Windows Maya 真实窗口、生产项目加载、用户实际显卡/视口负载
 - Windows Maya 2024 mayapy Python 3.10.8 / PySide2 5.15.2.1 / NumPy 2.2.6: initial 22 tests and smoke passed, but cold demo benchmark intermittently crashed with native access violation at QImage wrapping a temporary bytes buffer (liquid_demo.py:48). Replaced both artwork and lens render with Qt-owned RGBA storage via writable bits; tested pixel independence after source mutation/deletion.
 - Corrected revision: 23 tests x 3 = 69 passes (6.100s / 6.068s / 6.291s); five themes x three dimensions smoke passed three rounds. Ten independent cold processes rendered both dark/light artwork, 10/10 exit 0. Liquid benchmark p95 16.77 / 16.96 / 16.89 ms; max 17.39 / 19.37 / 20.75 ms; zero intervals >25ms and zero idle animations. Initial complete demo 623.7 / 637.9 / 660.9 ms. No repeated lens regeneration on 11 retargets (one backdrop, track, each switch endpoint and button; three segment endpoints).
 - Scope: real installed Qt5 in standalone offscreen process, not production Maya main window, viewport or export scene. GitHub CI result pending. No runtime network access required.
+
+## 1.4.0 动态导航与玻璃选择器
+完整实测见 [导航验收](navigation.md)。Maya2024 Qt5 30项×3通过，Maya2025 Qt6 30项通过；ABC Qt5 194项×3与适配器通过，Qt6适配器与布局通过。330/544/760px导航基准p95 16.82/16.80/16.74ms，缓存7→7，零空闲动效。真实Maya主窗口/停靠及生产场景未验。

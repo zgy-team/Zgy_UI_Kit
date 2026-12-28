@@ -40,3 +40,4 @@ jobs:
       - run: python smoke.py
       - run: python -m tools.bench_motion
       - run: python -m tools.bench_liquid
+      - run: python -m tools.bench_navigation 330

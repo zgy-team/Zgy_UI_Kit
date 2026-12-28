@@ -384,3 +384,186 @@ class LiquidSegments(w.QWidget):
         tint=g.QColor(t["accent"]);tint.setAlpha(36 if selected is not None else 85)
         p.setBrush(tint);p.drawRoundedRect(segment,segment.height()/2,segment.height()/2)
         p.end()
+
+class _GlassOptionDelegate(w.QStyledItemDelegate):
+    """Native model roles and selection with a quiet, glass-styled row."""
+    def __init__(self,combo,view):
+        super().__init__(view);self.combo=combo
+    def sizeHint(self,option,index):
+        base=super().sizeHint(option,index)
+        return c.QSize(base.width()+18,max(30,base.height()+10))
+    def paint(self,painter,option,index):
+        opt=option
+        t=theme_for(self.combo);selected=bool(opt.state&w.QStyle.State_Selected)
+        hovered=bool(opt.state&w.QStyle.State_MouseOver)
+        enabled=bool(opt.state&w.QStyle.State_Enabled)
+        painter.save();painter.setRenderHint(g.QPainter.Antialiasing,True)
+        r=c.QRectF(opt.rect).adjusted(4,1,-4,-1)
+        if selected or hovered:
+            fill=g.QColor(t["accent"])
+            fill.setAlpha(65 if selected else 29)
+            painter.setPen(c.Qt.NoPen);painter.setBrush(fill);painter.drawRoundedRect(r,8,8)
+        text_rect=r.adjusted(10,0,-22,0)
+        decoration=index.data(c.Qt.DecorationRole)
+        icon=decoration if isinstance(decoration,g.QIcon) else g.QIcon(decoration) if isinstance(decoration,g.QPixmap) else g.QIcon()
+        if not icon.isNull():
+            square=c.QRect(int(text_rect.left()),int(r.center().y()-8),16,16)
+            icon.paint(painter,square,mode=g.QIcon.Normal if enabled else g.QIcon.Disabled)
+            text_rect.setLeft(text_rect.left()+23)
+        font=index.data(c.Qt.FontRole)
+        if not isinstance(font,g.QFont):font=self.combo.font()
+        painter.setFont(font);painter.setPen(g.QColor(t["text"] if enabled else t["disabled"]))
+        value=index.data(c.Qt.DisplayRole)
+        shown=g.QFontMetrics(font).elidedText(str(value) if value is not None else "",c.Qt.ElideRight,max(1,int(text_rect.width())))
+        painter.drawText(text_rect,c.Qt.AlignVCenter|c.Qt.AlignLeft,shown)
+        if selected and enabled:
+            x=r.right()-15;y=r.center().y()
+            mark=g.QPainterPath(c.QPointF(x-4,y));mark.lineTo(x-1,y+3);mark.lineTo(x+5,y-3)
+            painter.setPen(g.QPen(g.QColor(t["accent"]),1.7,c.Qt.SolidLine,c.Qt.RoundCap,c.Qt.RoundJoin))
+            painter.setBrush(c.Qt.NoBrush);painter.drawPath(mark)
+        painter.restore()
+
+
+class _GlassPopupList(w.QListView):
+    """Popup uses the combo's app-owned backdrop, never desktop capture."""
+    def __init__(self,combo):
+        super().__init__(combo)
+        self.combo=combo
+        self._material=None;self._key=None;self.material_builds=0
+        self.setFrameShape(w.QFrame.NoFrame);self.setMouseTracking(True)
+        self.setAutoFillBackground(False)
+        self.viewport().setAutoFillBackground(False)
+        self.viewport().setAttribute(c.Qt.WA_TranslucentBackground,True)
+        self.setStyleSheet("QListView{background:transparent;border:0;outline:0;} QListView::item{background:transparent;border:0;}")
+        self.setItemDelegate(_GlassOptionDelegate(combo,self))
+        self._reveal=MotionValue(self,1.,lambda _:self.viewport().update())
+
+    def showEvent(self,event):
+        super().showEvent(event)
+        self._reveal.to(0.,immediate=True);self._reveal.to(1.,165)
+
+    def hideEvent(self,event):
+        self._material=None;self._key=None;self._reveal.settle()
+        super().hideEvent(event)
+
+    def _pixmap(self):
+        backdrop=backdrop_for(self.combo)
+        if not backdrop or not available() or not backdrop.identifier.startswith("liquid-"):return None
+        backdrop.ensure()
+        vp=self.viewport();pos=backdrop.root.mapFromGlobal(vp.mapToGlobal(c.QPoint(0,0)))
+        r=c.QRectF(pos.x(),pos.y(),vp.width(),vp.height())
+        key=(id(backdrop),backdrop.build_count,r.x(),r.y(),r.width(),r.height())
+        if key!=self._key:
+            self._material=render_lens(backdrop,r,12,readable=True)
+            self._key=key;self.material_builds+=1
+        return self._material
+
+    def paintEvent(self,event):
+        vp=self.viewport();p=g.QPainter(vp)
+        p.setRenderHint(g.QPainter.Antialiasing,True);p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
+        r=c.QRectF(vp.rect()).adjusted(.5,.5,-.5,-.5)
+        t=theme_for(self.combo);lens=self._pixmap()
+        p.setPen(c.Qt.NoPen);p.setBrush(g.QColor(t["surface"]))
+        p.drawRoundedRect(r,12,12)
+        if lens is not None:p.drawPixmap(r,lens,c.QRectF(lens.rect()))
+        # Soft material highlight, independent of native popup platform opacity.
+        light=g.QColor(t["accent"]);light.setAlpha(int(25*(1-self._reveal.value)))
+        p.setBrush(light);p.drawRoundedRect(r,12,12)
+        p.end()
+        super().paintEvent(event)
+
+
+class LiquidComboBox(w.QComboBox):
+    """QComboBox API and native popup interaction, with cached optical surfaces.
+
+    Editable/custom views keep Qt's native editor and popup; ordinary model
+    items use the app-scoped optical list. NumPy-free and non-Liquid themes
+    stay usable with a frosted semantic-color surface.
+    """
+    def __init__(self,parent=None):
+        super().__init__(parent)
+        self._lens=LensCache(self)
+        self._glass_view=_GlassPopupList(self)
+        self.setView(self._glass_view)
+        self._open=False;self._keyboard_focus=False
+        self._hover=MotionValue(self,0.,lambda _:self.update())
+        self._popup_motion=MotionValue(self,0.,lambda _:self.update())
+        self.setMouseTracking(True)
+        self.setCursor(c.Qt.PointingHandCursor)
+
+    def enterEvent(self,event):
+        self._hover.to(1.,"hover");super().enterEvent(event)
+
+    def leaveEvent(self,event):
+        self._hover.to(0.,"hover");super().leaveEvent(event)
+
+    def focusInEvent(self,event):
+        self._keyboard_focus=event.reason()!=c.Qt.MouseFocusReason
+        super().focusInEvent(event);self.update()
+
+    def focusOutEvent(self,event):
+        self._keyboard_focus=False;super().focusOutEvent(event);self.update()
+
+    def mousePressEvent(self,event):
+        self._keyboard_focus=False;super().mousePressEvent(event)
+
+    def showPopup(self):
+        if self.count()<=0:return
+        self._open=True;self._popup_motion.to(1.,155)
+        # Qt owns selection, ordering, outside-click dismissal, keyboard,
+        # scroll and accessibility. The custom viewport paints only material.
+        if self.view() is self._glass_view:
+            container=self.view().window()
+            if container is not self.window():
+                container.setAutoFillBackground(False)
+                container.setAttribute(c.Qt.WA_TranslucentBackground,True)
+        super().showPopup()
+        if self.view() is self._glass_view:
+            container=self.view().window()
+            if container is not self.window():
+                container.setStyleSheet("QFrame{border:0;background:transparent;}")
+            self.view().viewport().update()
+        self.update()
+
+    def hidePopup(self):
+        super().hidePopup()
+        self._open=False;self._popup_motion.to(0.,155);self.update()
+
+    def hideEvent(self,event):
+        self._lens.clear();self._hover.to(0.,immediate=True)
+        self._open=False;self._popup_motion.to(0.,immediate=True)
+        super().hideEvent(event)
+
+    def paintEvent(self,event):
+        if self.isEditable():
+            super().paintEvent(event);return
+        t=theme_for(self)
+        p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
+        p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
+        r=c.QRectF(self.rect()).adjusted(1,1,-1,-1)
+        radius=min(10.,r.height()/2)
+        lens=self._lens.sample(r,radius,readable=True)
+        p.setPen(c.Qt.NoPen)
+        if lens is not None:p.drawPixmap(r,lens,c.QRectF(lens.rect()))
+        else:
+            p.setBrush(g.QColor(t["input"]));p.drawRoundedRect(r,radius,radius)
+        glow=g.QColor(t["accent"]);glow.setAlpha(int(12+24*self._hover.value+16*self._popup_motion.value))
+        p.setBrush(glow);p.drawRoundedRect(r,radius,radius)
+        edge=g.QColor(t["accent"] if self.hasFocus() and self._keyboard_focus else t["border"])
+        edge.setAlpha(190 if self.hasFocus() and self._keyboard_focus else 75)
+        p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(edge,.8));p.drawRoundedRect(r,radius,radius)
+        text_rect=r.adjusted(9,0,-24,0)
+        icon=self.itemIcon(self.currentIndex()) if self.currentIndex()>=0 else g.QIcon()
+        if not icon.isNull():
+            square=c.QRect(int(text_rect.left()),int(r.center().y()-8),16,16)
+            icon.paint(p,square,mode=g.QIcon.Normal if self.isEnabled() else g.QIcon.Disabled)
+            text_rect.setLeft(text_rect.left()+22)
+        color=g.QColor(t["text"] if self.isEnabled() else t["disabled"])
+        p.setFont(self.font());p.setPen(color)
+        shown=g.QFontMetrics(self.font()).elidedText(self.currentText(),c.Qt.ElideRight,max(1,int(text_rect.width())))
+        p.drawText(text_rect,c.Qt.AlignVCenter|c.Qt.AlignLeft,shown)
+        x=r.right()-12;y=r.center().y()
+        sign=1-2*self._popup_motion.value
+        arrow=g.QPainterPath(c.QPointF(x-3.5,y-2*sign));arrow.lineTo(x,y+2*sign);arrow.lineTo(x+3.5,y-2*sign)
+        p.setPen(g.QPen(color,1.2,c.Qt.SolidLine,c.Qt.RoundCap,c.Qt.RoundJoin));p.setBrush(c.Qt.NoBrush);p.drawPath(arrow)
+        p.end()

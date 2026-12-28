@@ -8,7 +8,7 @@
 
 面向 Maya 工具、动画制作工作流与独立 Python 桌面应用。
 
-[![Version](https://img.shields.io/badge/version-1.3.0%20preview-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.4.0%20preview-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#兼容性)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-618EA5)](#兼容性)
 
@@ -23,7 +23,7 @@
 Zgy UI Kit 是一套独立于业务逻辑的 Qt UI 模块。用统一的主题、组件和轻量交互动效构建现代化桌面工具，不需要为每个 Maya 插件重新设计一套界面。
 
 - **现代视觉**：同一坐标光场的磨砂玻璃、精确的黛青山色阶、暗色 / 亮色 / 国风主题，并提供可选 Liquid 深浅光学材质。
-- **自适应导航**：宽屏侧栏、紧凑图标栏、窄窗口页面菜单。
+- **自适应导航**：宽屏侧栏、紧凑图标栏、窄屏横向标签条，选中胶囊跨页滑动；超长标签组可横移并自动露出当前项。
 - **细腻动效**：按钮、导航、开关、进度、折叠、通知；支持全窗口缩减动效。
 - **宿主友好**：只使用现有的 Qt 绑定，局部样式不影响 Maya 主窗口，业务控件无需重新创建。
 - **独立依赖**：固定版本安装、本地缓存、断网可用，多个工具可共享组件库。
@@ -38,6 +38,16 @@ Zgy UI Kit 是一套独立于业务逻辑的 Qt UI 模块。用统一的主题�
 
 > 预览由独立 Qt 组件演示实际渲染。黛青山主题基于原始 50–950 色阶；国风藏青同样可在运行时切换。
 
+## 动态导航与玻璃选择器
+
+| 330px 横向标签 | 544px 图标侧栏 |
+| :---: | :---: |
+| <img src="docs/ABC_Liquid_Narrow.png" width="230" alt="窄屏标签导航"> | <img src="docs/ABC_Liquid_Rail.png" width="340" alt="图标侧栏导航"> |
+
+[查看真实切换动效（MP4）](docs/ABC_Liquid_Navigation_1_9_16.mp4) · [玻璃选择器](docs/ABC_Liquid_Popup.png) · [技术及验收记录](docs/navigation.md)
+
+截图来自 ABC / Hair Ctrl Exporter 1.9.16 的隔离 Qt5 实际组件，合成业务数据。应用的页面状态与原生 Qt 控件保持独立。
+
 ## Liquid 光学材质（实验候选）
 
 | 深色 | 浅色 |
@@ -48,13 +58,13 @@ Zgy UI Kit 是一套独立于业务逻辑的 Qt UI 模块。用统一的主题�
 
 这是一套独立的跨平台光学模拟，不是 Apple 原生 Liquid Glass API。利用 NumPy 计算圆角透镜边缘法线、像素折射、镜面高光与轻微色散；应用自有背景图作为纹理，不读取桌面或 Maya 视口。冻结尺寸下的端点纹理只生成一次，交互动效复用纹理，拖动调整窗口期间暂时复用原纹理并在停止后重建。无 NumPy 时保留普通玻璃回退。
 
-运行独立原型：`python liquid_demo.py`。按需导入 `LiquidSurface`、`LiquidButton`、`LiquidSwitch`、`LiquidSegments`；主题 ID 为 `liquid-dark`、`liquid-light`，前 3 个旧主题索引不变。
+运行独立原型：`python liquid_demo.py`。按需导入 `LiquidSurface`、`LiquidButton`、`LiquidSwitch`、`LiquidSegments`；主题 ID 为 `liquid-dark`、`liquid-light`，前 3 个旧主题索引不变。1.4.0 新增 LiquidComboBox，兼容 QComboBox 的 model、currentIndexChanged、addItems 等接口；玻璃弹层仅使用应用内部背景，不读取桌面。
 
 ## 组件
 
 | 组件 | 用途 |
 | :--- | :--- |
-| `SidebarPages` | 左侧导航及页面容器，柔和选中反馈、轻量页面显现 |
+| `SidebarPages` | 左侧导航及页面容器，同一组页面和按钮、三种响应式布局、可中途重定向的选中折射胶囊 |
 | `GlassCard` | 缓存式磨砂玻璃材质、柔和反射分组卡片 |
 | `MotionButton` / `button()` | 悬停、按下、释放的轻量反馈 |
 | `AnimatedSwitch` | 可键盘操作的滑动开关 |
@@ -62,7 +72,7 @@ Zgy UI Kit 是一套独立于业务逻辑的 Qt UI 模块。用统一的主题�
 | `CollapsiblePanel` | 展开与折叠，保留内部控件及输入 |
 | `ToastBar` | 局部通知淡入淡出、自动关闭 |
 | `MotionValue` | 自定义可取消、可重定向的标量动画 |
-| `LiquidSurface` / `LiquidButton` / `LiquidSwitch` / `LiquidSegments` | 可选光学折射与轻量弹性控件 |
+| `LiquidSurface` / `LiquidButton` / `LiquidSwitch` / `LiquidSegments` / `LiquidComboBox` | 可选光学折射与轻量弹性控件 |
 | `apply_theme()` / `set_motion_scale()` | 独立窗口主题和缩减动效配置 |
 
 ## 快速开始
@@ -100,7 +110,7 @@ window.show()
 
 ### 在线安装与离线加载
 
-当前 main 为 1.3.0 Liquid 光学材质预览版，已通过 Windows Maya 2024 / PySide2 离屏回归；最新 Release 仍为 v1.1.0。推荐固定 Release 或完整提交 SHA，不要在 Maya 启动时从 main 下载并执行代码。
+当前 1.4.0 为动态导航和玻璃选择器预览版，已通过 Windows Maya2024 / Qt5 与 Maya2025 / Qt6 隔离运行时回归；正式 Release 仍为 v1.1.0。推荐固定 Release 或完整提交 SHA，不要在 Maya 启动时从 main 下载并执行代码。
 当前仓库为组织私有仓库，首次下载需拥有访问权限，并通过 Git / GitHub CLI 完成认证；无需把令牌写入脚本。
 
 **方式 A · 常规 Python 环境**

@@ -134,79 +134,178 @@ def paint_icon(p, icon, rect, color):
 
 
 class NavButton(w.QAbstractButton):
+    """Native focus/check semantics; the shared track draws the moving lens."""
     def __init__(self, text, icon, parent=None):
         super().__init__(parent)
         self.setText(text);self.icon_name=icon
-        self.expanded=False
+        self.expanded=False;self.mode=1
         self.setCheckable(True)
         self.setCursor(c.Qt.PointingHandCursor)
         self.setFocusPolicy(c.Qt.StrongFocus)
         self.setToolTip(text);self.setAccessibleName(text)
         self.setMouseTracking(True)
+        self._keyboard_focus=False
+        self._navigate=None;self._reveal=None
         self._hover=MotionValue(self,0.,lambda _:self.update())
-        self._selection=MotionValue(self,0.,lambda _:self.update())
-        self.toggled.connect(lambda checked:self._selection.to(1. if checked else 0.,"selection"))
+        self.toggled.connect(lambda _:self.update())
         self.setSizePolicy(w.QSizePolicy.Expanding,w.QSizePolicy.Fixed)
 
     def enterEvent(self,event):
-        self._hover.to(1.,"hover")
-        super().enterEvent(event)
+        self._hover.to(1.,"hover");super().enterEvent(event)
 
     def leaveEvent(self,event):
-        self._hover.to(0.,"hover")
-        super().leaveEvent(event)
+        self._hover.to(0.,"hover");super().leaveEvent(event)
 
     def hideEvent(self,event):
-        self._hover.to(0.,immediate=True)
-        super().hideEvent(event)
+        self._hover.to(0.,immediate=True);super().hideEvent(event)
 
-    def set_expanded(self, expanded):
-        self.expanded=bool(expanded)
-        self.setFixedHeight(40 if expanded else 44)
+    def focusInEvent(self,event):
+        self._keyboard_focus=event.reason()!=c.Qt.MouseFocusReason
+        if self._keyboard_focus and self._reveal:self._reveal()
+        self.update();super().focusInEvent(event)
+
+    def focusOutEvent(self,event):
+        self._keyboard_focus=False;self.update();super().focusOutEvent(event)
+
+    def mousePressEvent(self,event):
+        self._keyboard_focus=False
+        super().mousePressEvent(event)
+
+    def keyPressEvent(self,event):
+        if self._navigate and event.key() in (c.Qt.Key_Left,c.Qt.Key_Right,c.Qt.Key_Up,c.Qt.Key_Down,c.Qt.Key_Home,c.Qt.Key_End):
+            self._navigate(event.key());event.accept();return
+        super().keyPressEvent(event)
+
+    def set_mode(self,mode):
+        self.mode=mode;self.expanded=mode==2
+        self.setMinimumWidth(34 if mode==0 else 38)
+        self.setFixedHeight(40 if mode==2 else 44)
         self.updateGeometry();self.update()
+
+    def set_expanded(self,expanded):self.set_mode(2 if expanded else 1)
 
     def sizeHint(self):
         return c.QSize(102 if self.expanded else 42,40 if self.expanded else 44)
 
-    def paintEvent(self, event):
+    def minimumSizeHint(self):
+        return c.QSize(34 if self.mode==0 else 38,40 if self.expanded else 44)
+
+    def paintEvent(self,event):
         t=theme_for(self)
         p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
         active=self.isChecked()
         r=c.QRectF(self.rect()).adjusted(1.5,1.5,-1.5,-1.5)
-        level=max(self._hover.value*.48,self._selection.value)
-        if level>0:
-            fill=g.QColor(t["selected"])
-            fill.setAlphaF(min(1.,level*.86))
-            p.setBrush(fill);p.setPen(c.Qt.NoPen)
-            p.drawRoundedRect(r,10,10)
-            # A diffuse reflection across the upper half, no indicator stripe.
-            top=g.QLinearGradient(r.topLeft(),r.bottomLeft())
-            light=g.QColor(t["accent"]);light.setAlphaF(.10*level)
-            top.setColorAt(0,light);light.setAlpha(0);top.setColorAt(1,light)
-            p.setBrush(top);p.drawRoundedRect(r,10,10)
-        if self.hasFocus():
-            p.setBrush(c.Qt.NoBrush)
-            edge=g.QColor(t["accent"]);edge.setAlphaF(.72)
-            p.setPen(g.QPen(edge,1.1,c.Qt.DotLine));p.drawRoundedRect(r.adjusted(1,1,-1,-1),9,9)
-        color=blend(t["muted"],t["text"],max(self._selection.value,0.6 if active else 0.))
+        if self._hover.value>0 and not active:
+            fill=g.QColor(t["accent"]);fill.setAlphaF(.10*self._hover.value)
+            p.setBrush(fill);p.setPen(c.Qt.NoPen);p.drawRoundedRect(r,10,10)
+        if self.isDown():
+            fill=g.QColor(t["accent"]);fill.setAlpha(23)
+            p.setBrush(fill);p.setPen(c.Qt.NoPen);p.drawRoundedRect(r,10,10)
+        if self.hasFocus() and self._keyboard_focus:
+            p.setBrush(c.Qt.NoBrush);edge=g.QColor(t["accent"]);edge.setAlphaF(.80)
+            p.setPen(g.QPen(edge,1.2));p.drawRoundedRect(r.adjusted(1,1,-1,-1),9,9)
+        color=t["text"] if active else blend(t["muted"],t["text"],.30*self._hover.value)
         if not self.isEnabled():color=t["disabled"]
         if self.expanded:
             paint_icon(p,self.icon_name,c.QRectF(12,(self.height()-19)/2,19,19),color)
             text_rect=c.QRectF(40,0,max(1,self.width()-44),self.height())
             align=c.Qt.AlignLeft|c.Qt.AlignVCenter
         else:
-            paint_icon(p,self.icon_name,c.QRectF((self.width()-20)/2,4,20,20),color)
-            text_rect=c.QRectF(3,24,max(1,self.width()-6),16)
+            size=17 if self.mode==0 else 20
+            paint_icon(p,self.icon_name,c.QRectF((self.width()-size)/2,4,size,size),color)
+            text_rect=c.QRectF(1,23,max(1,self.width()-2),18)
             align=c.Qt.AlignHCenter|c.Qt.AlignVCenter
         font=g.QFont(self.font());font.setPixelSize(13 if self.expanded else 10);font.setBold(active)
         p.setFont(font);p.setPen(g.QColor(color))
-        shown=g.QFontMetrics(font).elidedText(self.text(),c.Qt.ElideRight,int(text_rect.width()))
-        p.drawText(text_rect,align,shown)
+        p.drawText(text_rect,align,g.QFontMetrics(font).elidedText(self.text(),c.Qt.ElideRight,int(text_rect.width())))
+        p.end()
+
+
+class NavigationTrack(w.QWidget):
+    """Single cached lens, retargetable rect interpolation behind native tabs."""
+    def __init__(self,parent=None):
+        super().__init__(parent)
+        self.setProperty("dqRole","block")
+        self.setAutoFillBackground(False)
+        self.buttons=[];self._caches=[];self.index=-1;self.horizontal=False
+        self._from=c.QRectF();self._to=c.QRectF()
+        self._motion=MotionValue(self,1.,lambda _:self.update())
+        self._motion._anim.setEasingCurve(c.QEasingCurve.OutCubic)
+
+    def add(self,button):
+        from .liquid import LensCache
+        self.buttons.append(button);self._caches.append(LensCache(self))
+
+    def bounds(self,index):
+        if not 0<=index<len(self.buttons):return c.QRectF()
+        return c.QRectF(self.buttons[index].geometry()).adjusted(1.5,1.5,-1.5,-1.5)
+
+    def indicatorRect(self):
+        if self._to.isEmpty():return c.QRectF()
+        t=max(0.,min(1.,self._motion.value))
+        a,b=self._from,self._to
+        rect=c.QRectF(a.x()+(b.x()-a.x())*t,a.y()+(b.y()-a.y())*t,
+                      a.width()+(b.width()-a.width())*t,a.height()+(b.height()-a.height())*t)
+        if self._motion.running:
+            elastic=3.6*4*t*(1-t)
+            if self.horizontal:rect.adjust(-elastic/2,.5*elastic/4,elastic/2,-.5*elastic/4)
+            else:rect.adjust(.5*elastic/4,-elastic/2,-.5*elastic/4,elastic/2)
+        return rect
+
+    def select(self,index,animate=True):
+        if not 0<=index<len(self.buttons):return
+        target=self.bounds(index);previous=self.indicatorRect()
+        changed=index!=self.index
+        self.index=index
+        self._from=previous if not previous.isEmpty() else target
+        self._to=target
+        if changed and animate and not previous.isEmpty() and previous!=target:
+            self._motion.to(0.,immediate=True);self._motion.to(1.,270)
+        else:
+            self._from=target;self._motion.to(1.,immediate=True)
+        self.update()
+
+    def resetGeometry(self):
+        if self.index>=0:self.select(self.index,False)
+
+    def hideEvent(self,event):
+        for cache in self._caches:cache.clear()
+        self._motion.settle()
+        super().hideEvent(event)
+
+    def paintEvent(self,event):
+        if self.index<0:return
+        target=self.bounds(self.index)
+        if target!=self._to:self.resetGeometry()
+        if target.isEmpty():return
+        t=theme_for(self);p=g.QPainter(self)
+        p.setRenderHint(g.QPainter.Antialiasing,True);p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
+        # Pre-bake visible endpoints whenever the layout/material changes.
+        # Moving the single selected sample never recomputes optics per animation tick.
+        viewport=self.visibleRegion().boundingRect()
+        selected=None
+        for i,cache in enumerate(self._caches):
+            b=self.bounds(i)
+            if b.isEmpty() or (i!=self.index and not b.intersects(c.QRectF(viewport))):continue
+            radius=min(13.,b.width()/2,b.height()/2)
+            sample=cache.sample(b,radius,readable=False)
+            if i==self.index:selected=sample
+        r=self.indicatorRect();radius=min(13.,r.width()/2,r.height()/2)
+        if selected is not None:
+            p.drawPixmap(r,selected,c.QRectF(selected.rect()))
+            tint=g.QColor(t["accent"]);tint.setAlpha(43)
+        else:
+            tint=g.QColor(t["selected"]);tint.setAlpha(228)
+        p.setPen(c.Qt.NoPen);p.setBrush(tint);p.drawRoundedRect(r,radius,radius)
+        if selected is None:
+            light=g.QColor(t["accent"]);light.setAlpha(36)
+            sheen=g.QLinearGradient(r.topLeft(),r.bottomLeft());sheen.setColorAt(0,light);light.setAlpha(0);sheen.setColorAt(1,light)
+            p.setBrush(sheen);p.drawRoundedRect(r,radius,radius)
         p.end()
 
 
 class PageCue(w.QWidget):
-    """Subtle page tint reveal, no line, screenshot, motion blur or scroll jumps."""
+    """Brief matte reveal, no screenshot, geometry reparent or scroll jump."""
     def __init__(self,parent):
         super().__init__(parent)
         self.setAttribute(c.Qt.WA_TransparentForMouseEvents,True)
@@ -225,16 +324,13 @@ class PageCue(w.QWidget):
         if target<=0:self.hide()
 
     def play(self):
-        # A whole-page veil is optional, never competes with a batch of
-        # control updates. Skip before showing, not after a paint is queued.
         if (not self.parentWidget().isVisible() or motion_scale(self)==0
-                or active_motion_count(self)>2):
-            self._motion.to(0.,immediate=True)
-            return
+                or active_motion_count(self)>3):
+            self._motion.to(0.,immediate=True);return
         self.setGeometry(self.parentWidget().rect())
         self.show();self.raise_()
-        self._motion.to(.12,immediate=True)
-        self._motion.to(0.,"page")
+        self._motion.to(.23,immediate=True)
+        self._motion.to(0.,180)
 
     def paintEvent(self,event):
         if self._motion.value<=0:return
@@ -244,92 +340,123 @@ class PageCue(w.QWidget):
 
 
 class SidebarPages(w.QWidget):
-    """QStackedWidget with left navigation. QTabWidget-like navigation API.
-
-    Wide: labels + icons, medium: compact rail, very narrow: menu with page name.
-    All pages retain their actual widget state; no rebuilding on theme or resize.
-    """
+    """Stable stacked pages: wide sidebar, compact rail, narrow visible tabs."""
     currentChanged=c.Signal(int)
 
     def __init__(self,parent=None):
         super().__init__(parent)
-        self._names=[];self._buttons=[];self._actions=[]
-        self._mode=None
-        wrapper=w.QVBoxLayout(self)
-        wrapper.setContentsMargins(0,0,0,0);wrapper.setSpacing(5)
-        self.compact=role(GlassSurface(radius=13),"sidebar")
-        compact_row=w.QHBoxLayout(self.compact);compact_row.setContentsMargins(6,3,6,3)
-        self.menu_button=w.QToolButton();self.menu_button.setText("页面");self.menu_button.setPopupMode(w.QToolButton.InstantPopup)
-        self.menu=w.QMenu(self.menu_button);self.menu_button.setMenu(self.menu)
-        self.menu_button.setAccessibleName("打开页面导航")
-        compact_row.addWidget(self.menu_button)
-        self.compact_title=label("","heading",False);compact_row.addWidget(self.compact_title,1)
-        wrapper.addWidget(self.compact)
-        self.compact.hide()
-
-        body=w.QHBoxLayout();body.setSpacing(13)
-        wrapper.addLayout(body,1)
+        self._names=[];self._buttons=[];self._mode=None
+        self._body=w.QBoxLayout(w.QBoxLayout.LeftToRight,self)
+        self._body.setContentsMargins(0,0,0,0);self._body.setSpacing(10)
         self.rail=role(GlassSurface(radius=17),"sidebar")
-        self.rail_layout=w.QVBoxLayout(self.rail);self.rail_layout.setContentsMargins(7,12,7,10);self.rail_layout.setSpacing(5)
+        self.rail_layout=w.QVBoxLayout(self.rail)
+        self.rail_layout.setContentsMargins(7,12,7,10);self.rail_layout.setSpacing(5)
         self.rail_heading=label("工作台","muted",False)
-        self.rail_heading.setAlignment(c.Qt.AlignCenter)
-        self.rail_layout.addWidget(self.rail_heading)
-        self.rail_scroll=w.QScrollArea();self.rail_scroll.setFrameShape(w.QFrame.NoFrame);self.rail_scroll.setWidgetResizable(True)
-        self.rail_scroll.setHorizontalScrollBarPolicy(c.Qt.ScrollBarAlwaysOff);self.rail_scroll.setVerticalScrollBarPolicy(c.Qt.ScrollBarAsNeeded)
-        self.rail_scroll.setSizePolicy(w.QSizePolicy.Expanding,w.QSizePolicy.Ignored)
-        self.nav_host=role(w.QWidget(),"block")
-        self.nav_layout=w.QVBoxLayout(self.nav_host);self.nav_layout.setContentsMargins(0,0,0,0);self.nav_layout.setSpacing(5)
+        self.rail_heading.setAlignment(c.Qt.AlignCenter);self.rail_layout.addWidget(self.rail_heading)
+        self.rail_scroll=w.QScrollArea()
+        self.rail_scroll.setFrameShape(w.QFrame.NoFrame);self.rail_scroll.setWidgetResizable(True)
+        self.rail_scroll.setHorizontalScrollBarPolicy(c.Qt.ScrollBarAlwaysOff)
+        self.rail_scroll.setVerticalScrollBarPolicy(c.Qt.ScrollBarAsNeeded)
+        self.rail_scroll.setSizePolicy(w.QSizePolicy.Ignored,w.QSizePolicy.Ignored)
+        self.nav_host=NavigationTrack()
+        self.nav_layout=w.QBoxLayout(w.QBoxLayout.TopToBottom,self.nav_host)
+        self.nav_layout.setContentsMargins(0,0,0,0);self.nav_layout.setSpacing(5)
         self.nav_layout.addStretch(1)
         self.rail_scroll.setWidget(self.nav_host);self.rail_layout.addWidget(self.rail_scroll,1)
+        self.rail_scroll.viewport().installEventFilter(self)
+        self.rail_scroll.horizontalScrollBar().valueChanged.connect(lambda _:self.nav_host.update())
+        self.rail_scroll.verticalScrollBar().valueChanged.connect(lambda _:self.nav_host.update())
         self.brand=label("ZGY  /  UI","subtitle",False);self.brand.setAlignment(c.Qt.AlignCenter)
         self.rail_layout.addWidget(self.brand)
-        body.addWidget(self.rail)
+        self._body.addWidget(self.rail)
         self.stack=w.QStackedWidget();self.stack.setSizePolicy(w.QSizePolicy.Expanding,w.QSizePolicy.Expanding)
         self.stack.currentChanged.connect(self._selection)
-        body.addWidget(self.stack,1)
+        self._body.addWidget(self.stack,1)
         self.page_cue=PageCue(self.stack)
         self.group=w.QButtonGroup(self);self.group.setExclusive(True)
+        self._layout_idle=c.QTimer(self);self._layout_idle.setSingleShot(True);self._layout_idle.timeout.connect(self._layout_ready)
         self._set_mode(1)
 
+    def eventFilter(self,watched,event):
+        if watched is self.rail_scroll.viewport() and self._mode==0 and event.type()==c.QEvent.Wheel:
+            delta=event.pixelDelta().x() or event.pixelDelta().y() or event.angleDelta().x() or event.angleDelta().y()
+            bar=self.rail_scroll.horizontalScrollBar()
+            if delta and bar.maximum()>0:bar.setValue(bar.value()-delta);event.accept();return True
+        return super().eventFilter(watched,event)
+
     def addTab(self,widget,name,icon="overview"):
-        index=len(self._names)
-        self._names.append(name)
-        b=NavButton(name,icon)
-        self.group.addButton(b,index)
-        b.clicked.connect(lambda _checked=False,i=index:self.setCurrentIndex(i))
-        self.nav_layout.insertWidget(self.nav_layout.count()-1,b)
-        self._buttons.append(b)
-        b.set_expanded(self._mode==2)
-        action=self.menu.addAction(name)
-        action.setCheckable(True);action.triggered.connect(lambda _checked=False,i=index:self.setCurrentIndex(i))
-        self._actions.append(action)
+        index=len(self._names);self._names.append(name)
+        b=NavButton(name,icon);self.group.addButton(b,index)
+        b.clicked.connect(lambda checked=False,i=index:self.setCurrentIndex(i))
+        b._navigate=lambda key,i=index:self._key_move(i,key)
+        b._reveal=lambda i=index:self._reveal(i)
+        self.nav_layout.insertWidget(self.nav_layout.count()-1,b,1 if self._mode==0 else 0)
+        self._buttons.append(b);self.nav_host.add(b);b.set_mode(self._mode)
         self.stack.addWidget(widget)
+        self._update_track_minimum()
         self._selection(self.stack.currentIndex(),emit=False)
+        self._schedule_layout()
         return index
 
-    def _selection(self,index,emit=True):
-        if 0 <= index < len(self._buttons):
-            self._buttons[index].setChecked(True)
-            for i, action in enumerate(self._actions):
-                action.setChecked(i == index)
-            self.compact_title.setText(self._names[index])
-            if emit:
-                self.page_cue.play()
-                self.currentChanged.emit(index)
+    def _key_move(self,index,key):
+        if not self._buttons:return
+        count=len(self._buttons)
+        dest=0 if key==c.Qt.Key_Home else count-1 if key==c.Qt.Key_End else (index+(-1 if key in (c.Qt.Key_Left,c.Qt.Key_Up) else 1))%count
+        direction=-1 if key in (c.Qt.Key_Left,c.Qt.Key_Up,c.Qt.Key_End) else 1
+        for _ in range(count):
+            if self._buttons[dest].isEnabled():break
+            dest=(dest+direction)%count
+        else:return
+        self.setCurrentIndex(dest);self._buttons[dest].setFocus(c.Qt.TabFocusReason)
 
-    def _set_mode(self, mode):
+    def _reveal(self,index):
+        if 0<=index<len(self._buttons):
+            self.rail_scroll.ensureWidgetVisible(self._buttons[index],2,2)
+
+    def _selection(self,index,emit=True):
+        if 0<=index<len(self._buttons):
+            self._buttons[index].setChecked(True)
+            self._reveal(index)
+            self.nav_host.select(index,emit)
+            if emit:self.page_cue.play();self.currentChanged.emit(index)
+
+    def _schedule_layout(self):
+        if not self._layout_idle.isActive():self._layout_idle.start(0)
+
+    def _layout_ready(self):
+        self.nav_layout.activate()
+        self._reveal(self.currentIndex());self.nav_host.resetGeometry()
+
+    def _update_track_minimum(self):
+        narrow=self._mode==0
+        self.nav_host.setMinimumWidth(len(self._buttons)*34+max(0,len(self._buttons)-1)*2 if narrow else 0)
+        self.nav_host.setMinimumHeight(44 if narrow else 0)
+
+    def _set_mode(self,mode):
         if mode==self._mode:return
-        self._mode=mode
-        self.compact.setVisible(mode==0)
-        self.rail.setVisible(mode!=0)
-        self.rail.setFixedWidth(124 if mode==2 else 56)
-        self.rail_heading.setVisible(mode==2)
-        self.brand.setVisible(mode==2)
-        for b in self._buttons:b.set_expanded(mode==2)
+        self._mode=mode;narrow=mode==0
+        self._body.setDirection(w.QBoxLayout.TopToBottom if narrow else w.QBoxLayout.LeftToRight)
+        self._body.setSpacing(7 if narrow else 13)
+        self.rail.setMinimumSize(0,0);self.rail.setMaximumSize(16777215,16777215)
+        if narrow:
+            self.rail.setFixedHeight(58)
+            self.rail_layout.setContentsMargins(4,3,4,3)
+        else:
+            self.rail.setFixedWidth(124 if mode==2 else 56)
+            self.rail_layout.setContentsMargins(7,12,7,10)
+        self.rail_heading.setVisible(mode==2);self.brand.setVisible(mode==2)
+        self.rail_scroll.setHorizontalScrollBarPolicy(c.Qt.ScrollBarAsNeeded if narrow else c.Qt.ScrollBarAlwaysOff)
+        self.rail_scroll.setVerticalScrollBarPolicy(c.Qt.ScrollBarAlwaysOff if narrow else c.Qt.ScrollBarAsNeeded)
+        self.nav_layout.setDirection(w.QBoxLayout.LeftToRight if narrow else w.QBoxLayout.TopToBottom)
+        self.nav_layout.setSpacing(2 if narrow else 5);self.nav_host.horizontal=narrow
+        for i,b in enumerate(self._buttons):b.set_mode(mode);self.nav_layout.setStretch(i,1 if narrow else 0)
+        self.nav_layout.setStretch(len(self._buttons),0 if narrow else 1)
+        self._update_track_minimum();self._schedule_layout()
 
     def resizeEvent(self,event):
         width=event.size().width()
         self._set_mode(0 if width<418 else 2 if width>=660 else 1)
+        self._schedule_layout()
         super().resizeEvent(event)
 
     def count(self):return self.stack.count()

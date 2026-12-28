@@ -4,6 +4,7 @@ from pathlib import Path
 from zgy_ui.qt import QtCore as c, QtGui as g, QtWidgets as w
 from zgy_ui.theme import THEME_IDS, THEMES, apply_theme
 from zgy_ui.motion import set_motion_scale
+from zgy_ui.liquid import LiquidComboBox
 from zgy_ui.widgets import SidebarPages, GlassCard, label, button, row, scroll_page, role
 from zgy_ui.components import AnimatedSwitch, AnimatedProgressBar, CollapsiblePanel, ToastBar
 from zgy_ui.material import GlassSurface
@@ -46,7 +47,7 @@ def build_demo():
     identity.addWidget(label("INTERFACE STUDIO  ·  组件工作台","subtitle",False))
     brand_layout.addLayout(identity,1)
     header.groups.addWidget(brand,1)
-    theme=w.QComboBox();theme.setMinimumWidth(116);theme.setAccessibleName("界面主题")
+    theme=LiquidComboBox();theme.setMinimumWidth(116);theme.setAccessibleName("界面主题")
     for x in THEME_IDS:theme.addItem(THEMES[x]["label"])
     settings_layout.addStretch(1);settings_layout.addWidget(theme,0,c.Qt.AlignVCenter)
     reduce=AnimatedSwitch("动效");reduce.setChecked(True)
