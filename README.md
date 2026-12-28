@@ -8,7 +8,7 @@
 
 面向 Maya 工具、动画制作工作流与独立 Python 桌面应用。
 
-[![Version](https://img.shields.io/badge/version-1.5.0%20preview-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.5.0-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#兼容性)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-618EA5)](#兼容性)
 
@@ -120,13 +120,14 @@ window.show()
 
 ### 在线安装与离线加载
 
-当前 1.5.0 为光学微交互预览版，已通过 Windows Maya2024 / Qt5 与 Maya2025 / Qt6 隔离运行时回归；正式 Release 仍为 v1.1.0。推荐固定 Release 或完整提交 SHA，不要在 Maya 启动时从 main 下载并执行代码。
-当前仓库为组织私有仓库，首次下载需拥有访问权限，并通过 Git / GitHub CLI 完成认证；无需把令牌写入脚本。
+1.5.0 已通过 Windows Maya2024 / Qt5 与 Maya2025 / Qt6 隔离运行时回归。仓库已公开，可从 [正式 Release](https://github.com/zgy-team/Zgy_UI_Kit/releases) 获取固定版本，无需登录或令牌。请勿在 Maya 启动时从 main 下载并执行代码。
+
+嵌入式插件优先使用 Release 的独立组件 ZIP 和 SHA256 清单；无需 Git 或 pip。兼容性、离线缓存、回退及发布约定见 [独立组件更新契约](docs/release-contract.md)。
 
 **方式 A · 常规 Python 环境**
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.1.0"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.5.0"
 ```
 
 **方式 B · Maya / 不方便使用 pip 的 DCC 工具**
@@ -134,14 +135,14 @@ python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@
 从仓库获取 `tools/cache_install.py`，使用系统 Python 在 Maya 外执行一次：
 
 ```powershell
-python tools/cache_install.py --cache "D:/MayaTools/_ui_cache" --version 1.1.0
+python tools/cache_install.py --cache "D:/MayaTools/_ui_cache" --version 1.5.0
 ```
 
-安装器会下载指定 tag、验证包版本、记录 Git 提交并保存到独立的 `v1.1.0` 目录。需要锁定不可变源码时额外传入 `--commit <完整提交SHA>`。已有版本不重复下载、不覆盖。Maya 中只需要导入本地缓存：
+安装器会下载指定 tag、验证包版本、记录 Git 提交并保存到独立的 `v1.5.0` 目录。需要锁定不可变源码时额外传入 `--commit <完整提交SHA>`。已有版本不重复下载、不覆盖。Maya 中只需要导入本地缓存：
 
 ```python
 import sys
-sys.path.insert(0, r"D:/MayaTools/_ui_cache/v1.1.0")
+sys.path.insert(0, r"D:/MayaTools/_ui_cache/v1.5.0")
 import zgy_ui
 ```
 

@@ -1,0 +1,81 @@
+"""Build the standalone, version-pinned UI Kit release assets from one Git commit.
+
+Run outside Maya. Does not import or execute the component package.
+"""
+import argparse
+import ast
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import re
+import subprocess
+import zipfile
+
+MAX_ARCHIVE = 10 * 1024 * 1024
+MAX_EXPANDED = 32 * 1024 * 1024
+
+
+def git(repo, *args):
+    return subprocess.check_output(["git", "-c", "core.autocrlf=false", "-c", "core.eol=lf", "-C", str(repo), *args])
+
+
+def build(repo, output, ref="HEAD"):
+    repo = Path(repo).resolve()
+    output = Path(output).resolve()
+    revision = git(repo, "rev-parse", "--verify", ref + "^{commit}").decode().strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("invalid commit SHA")
+    source = git(repo, "show", revision + ":zgy_ui/__init__.py").decode("utf-8")
+    version = next((ast.literal_eval(n.value) for n in ast.parse(source).body
+                    if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name)
+                    and t.id == "__version__" for t in n.targets)), None)
+    if not isinstance(version, str) or not re.fullmatch(r"1\.[0-9]+\.[0-9]+", version):
+        raise ValueError("release schema 1 expects a 1.x version")
+    tree = git(repo, "ls-tree", "-rz", revision, "--", "zgy_ui").split(b"\0")
+    expected = set()
+    for row in filter(None, tree):
+        mode, kind, rest = row.split(b" ", 2)
+        _, path = rest.split(b"\t", 1)
+        path = path.decode("utf-8")
+        if mode not in (b"100644", b"100755") or kind != b"blob":
+            raise ValueError("package contains nonregular entries")
+        if not path.startswith("zgy_ui/") or "__pycache__" in PurePosixPath(path).parts or path.endswith(".pyc"):
+            raise ValueError("unexpected package member")
+        expected.add(path)
+    if not expected:
+        raise ValueError("empty package")
+    archive_name = "zgy_ui-" + version + ".zip"
+    payload = git(repo, "archive", "--format=zip", revision, "zgy_ui")
+    if not 0 < len(payload) <= MAX_ARCHIVE:
+        raise ValueError("archive size exceeds schema 1 limit")
+    from io import BytesIO
+    with zipfile.ZipFile(BytesIO(payload)) as z:
+        files = [i for i in z.infolist() if not i.is_dir()]
+        if set(i.filename for i in files) != expected or len(files) != len(expected):
+            raise ValueError("archive membership differs from Git tree")
+        if sum(i.file_size for i in files) > MAX_EXPANDED or z.testzip() is not None:
+            raise ValueError("invalid or oversized archive")
+        if z.read("zgy_ui/__init__.py") != source.encode("utf-8"):
+            raise ValueError("archive version differs from commit")
+    manifest = {"schema": 1, "version": version, "commit": revision,
+                "archive": archive_name, "sha256": hashlib.sha256(payload).hexdigest(),
+                "size": len(payload), "python_min": "3.8",
+                "qt": ["PySide2", "PySide6"], "api": 1}
+    output.mkdir(parents=True, exist_ok=True)
+    # Refuse to overwrite a prior build; release assets are immutable by policy.
+    archive = output / archive_name
+    metadata = output / "zgy-ui-manifest.json"
+    if archive.exists() or metadata.exists():
+        raise FileExistsError("release output already exists")
+    archive.write_bytes(payload)
+    metadata.write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    return manifest
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--repo", default=str(Path(__file__).resolve().parents[1]))
+    p.add_argument("--ref", default="HEAD")
+    p.add_argument("--output", required=True)
+    args = p.parse_args()
+    print(json.dumps(build(args.repo, args.output, args.ref), indent=2))

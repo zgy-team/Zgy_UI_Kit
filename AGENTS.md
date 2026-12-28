@@ -7,7 +7,7 @@
 - Windows 与 Linux、Qt5/PySide2 与 Qt6/PySide6；优先宿主已选择的绑定，不创建额外 QApplication。
 - 路径使用 pathlib，资源随 Python 包发布。不得把特定工作盘、用户名、令牌或本地配置写入源码。
 - 多设备开发从 main 最新提交开始，保留协作者改动；禁止 force-push；功能提交及版本号、CHANGELOG 同步。
-- 私有 GitHub 认证仅由 Git/CLI 的凭据管理器负责。安装为显式、固定版本、本地缓存；导入不能发起网络请求。
+- 公开 GitHub Release 通过固定版本和 SHA256 清单提供独立组件 ZIP；禁止运行时自动联网执行、覆盖正式资产或写入令牌。发布契约见 docs/release-contract.md。
 
 ## UI 与动效
 - 主题与状态色来自 tokens，局部根节点样式，禁止 QApplication 全局 QSS。
