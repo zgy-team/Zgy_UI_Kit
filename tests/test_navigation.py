@@ -112,6 +112,47 @@ class ComboTests(unittest.TestCase):
         self.assertEqual(x.currentIndex(),2)
         x.showPopup();APP.processEvents();QTest.keyClick(x.view(),c.Qt.Key_Escape);APP.processEvents()
         self.assertFalse(x.view().isVisible());self.assertEqual(events,[1,2])
+    def test_popup_native_silhouette_removes_rectangular_corners(self):
+        x=self.combo
+        x.addItems(["Choice "+str(i) for i in range(21)])
+        x.setMaxVisibleItems(6)
+        for theme,width in (("liquid-dark",120),("liquid-light",184),("heritage",140),("liquid-dark",120)):
+            apply_theme(self.root,theme)
+            x.setFixedWidth(width)
+            x.showPopup();APP.processEvents();wait(80)
+            popup=x.view().window();region=popup.mask()
+            self.assertFalse(region.isEmpty())
+            bounds=region.boundingRect()
+            # NoDropShadow is a best-effort hint (Qt6 offscreen drops it).
+            # The required guarantee is the shaped native region itself.
+            for point in (bounds.topLeft(),bounds.topRight(),bounds.bottomLeft(),bounds.bottomRight()):
+                self.assertFalse(region.contains(point),point)
+            self.assertTrue(region.contains(bounds.center()))
+            # Every visible item centre remains within Qt's native hit region.
+            view=x.view();vp=view.viewport()
+            for i in range(x.count()):
+                r=view.visualRect(x.model().index(i,0))
+                if vp.rect().contains(r.center()):
+                    self.assertTrue(region.contains(vp.mapTo(popup,r.center())),i)
+            x.hidePopup();APP.processEvents()
+        x.showPopup();APP.processEvents();wait(80)
+        QTest.keyClick(x.view(),c.Qt.Key_End);QTest.keyClick(x.view(),c.Qt.Key_Return)
+        APP.processEvents()
+        self.assertEqual(x.currentIndex(),x.count()-1)
+        self.assertFalse(x.view().isVisible())
+
+    def test_popup_clip_released_for_custom_view(self):
+        x=self.combo;x.showPopup();APP.processEvents();wait(60)
+        self.assertFalse(x.view().window().mask().isEmpty())
+        x.hidePopup();APP.processEvents()
+        custom=w.QListView()
+        x.setView(custom)
+        APP.processEvents();wait(30)
+        x.showPopup();APP.processEvents();wait(60)
+        self.assertTrue(custom.window().mask().isEmpty())
+        self.assertIsNone(x._popup_clip.container)
+        x.hidePopup()
+
     @unittest.skipUnless(available(),"NumPy unavailable")
     def test_popup_cache_theme_and_fallback(self):
         x=self.combo;x.showPopup();APP.processEvents();wait(200);x.view().grab()

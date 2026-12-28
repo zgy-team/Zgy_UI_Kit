@@ -455,6 +455,114 @@ class _GlassPopupList(w.QListView):
         super().paintEvent(event)
 
 
+class _PopupWindowClip(c.QObject):
+    """Make the *native* popup input/paint window rounded, not just its list.
+
+    On Windows/Maya, the popup may have a rectangular native backing surface
+    even when the child viewport paints transparent pixels. A native region
+    removes those pixels altogether; it also avoids a square native shadow.
+    Qt still owns the actual popup, model, keyboard and mouse interactions.
+    """
+    RADIUS=12.
+
+    def __init__(self,combo):
+        super().__init__(combo)
+        self.combo=combo
+        self.container=None
+        self.view=None
+        self._key=None
+        self._region=None
+        self._original=None
+        self._resync=c.QTimer(self)
+        self._resync.setSingleShot(True)
+        self._resync.timeout.connect(self.sync)
+
+    def prepare(self,view):
+        container=view.window()
+        if container is self.combo.window():
+            return
+        if container is not self.container or view is not self.view:
+            self.release()
+            self.container=container;self.view=view
+            self._original=(container.styleSheet(),container.autoFillBackground(),
+                            container.testAttribute(c.Qt.WA_TranslucentBackground),
+                            container.testAttribute(c.Qt.WA_NoSystemBackground),
+                            bool(container.windowFlags() & c.Qt.NoDropShadowWindowHint),
+                            container.mask())
+            container.installEventFilter(self);view.installEventFilter(self)
+        # Do not toggle window flags on a visible popup (Qt would hide it).
+        if not container.isVisible() and not (container.windowFlags() & c.Qt.NoDropShadowWindowHint):
+            container.setWindowFlag(c.Qt.NoDropShadowWindowHint,True)
+        container.setAutoFillBackground(False)
+        container.setAttribute(c.Qt.WA_TranslucentBackground,True)
+        container.setStyleSheet("QFrame{border:0;background:transparent;}")
+        self.sync()
+
+    def sync(self):
+        popup=self.container;view=self.view
+        if popup is None or view is None:return
+        # setView() can delete the previous QListView before the coalesced
+        # geometry check executes. Never touch such a stale native wrapper.
+        try:
+            if self.combo.view() is not view:
+                self.release();return
+            if popup.width()<3 or popup.height()<3:return
+        except RuntimeError:
+            self.release();return
+        rect=c.QRectF(popup.rect())
+        # Qt6 can add a 2px private-container gap above/below the list.
+        # Remove only tiny layout gaps; keep native scroll buttons/scrollbars.
+        origin=view.mapTo(popup,c.QPoint(0,0))
+        vr=c.QRectF(origin.x(),origin.y(),view.width(),view.height())
+        if vr.width()>2 and vr.height()>2:
+            dx=vr.left()-rect.left();dy=vr.top()-rect.top()
+            dr=rect.right()-vr.right();db=rect.bottom()-vr.bottom()
+            rect.adjust(dx if 0<=dx<=3 else 0,dy if 0<=dy<=3 else 0,
+                        -dr if 0<=dr<=3 else 0,-db if 0<=db<=3 else 0)
+        rect.adjust(.5,.5,-.5,-.5)
+        if rect.width()<2 or rect.height()<2:return
+        key=(rect.x(),rect.y(),rect.width(),rect.height())
+        if key!=self._key or self._region is None:
+            radius=min(self.RADIUS,rect.width()/2,rect.height()/2)
+            path=g.QPainterPath();path.addRoundedRect(rect,radius,radius)
+            self._region=g.QRegion(path.toFillPolygon().toPolygon())
+            self._key=key
+        # Some Windows styles reset the native region during showPopup.
+        # Compare the actual widget region, not merely the cached dimensions.
+        if not self._region.isEmpty() and popup.mask()!=self._region:
+            popup.setMask(self._region)
+
+    def eventFilter(self,obj,event):
+        if (obj is self.container or obj is self.view) and event.type() in (c.QEvent.Resize,c.QEvent.Move,c.QEvent.Show,c.QEvent.LayoutRequest):
+            self.sync()
+            # Event filters run before the private container handles geometry.
+            # Coalesce one following check in case the native style resets it.
+            if not self._resync.isActive():self._resync.start(0)
+        return False
+
+    def release(self):
+        popup=self.container;view=self.view;original=self._original
+        self._resync.stop()
+        self.container=None;self.view=None;self._original=None;self._key=None;self._region=None
+        if popup is None:return
+        # A custom view may have replaced/deleted the old native container.
+        try:
+            if view is not None:view.removeEventFilter(self)
+        except RuntimeError:
+            pass
+        try:
+            popup.removeEventFilter(self)
+            style,fill,translucent,no_system,shadow,mask=original
+            popup.setStyleSheet(style);popup.setAutoFillBackground(fill)
+            popup.setAttribute(c.Qt.WA_TranslucentBackground,translucent)
+            popup.setAttribute(c.Qt.WA_NoSystemBackground,no_system)
+            if not popup.isVisible():popup.setWindowFlag(c.Qt.NoDropShadowWindowHint,shadow)
+            if mask.isEmpty():popup.clearMask()
+            else:popup.setMask(mask)
+        except RuntimeError:
+            pass
+
+
 class LiquidComboBox(w.QComboBox):
     """QComboBox API and native popup interaction, with cached optical surfaces.
 
@@ -467,6 +575,7 @@ class LiquidComboBox(w.QComboBox):
         self._lens=LensCache(self)
         self._glass_view=_GlassPopupList(self)
         self.setView(self._glass_view)
+        self._popup_clip=_PopupWindowClip(self)
         self._open=False;self._keyboard_focus=False
         self._interaction=InteractionState(self)
         self._hover=self._interaction.hover
@@ -497,15 +606,12 @@ class LiquidComboBox(w.QComboBox):
         # Qt owns selection, ordering, outside-click dismissal, keyboard,
         # scroll and accessibility. The custom viewport paints only material.
         if self.view() is self._glass_view:
-            container=self.view().window()
-            if container is not self.window():
-                container.setAutoFillBackground(False)
-                container.setAttribute(c.Qt.WA_TranslucentBackground,True)
+            self._popup_clip.prepare(self.view())
+        else:
+            self._popup_clip.release()
         super().showPopup()
         if self.view() is self._glass_view:
-            container=self.view().window()
-            if container is not self.window():
-                container.setStyleSheet("QFrame{border:0;background:transparent;}")
+            self._popup_clip.sync()
             self.view().viewport().update()
         self.update()
 
