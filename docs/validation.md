@@ -1,3 +1,34 @@
+# 1.12.5 石墨灰 Liquid Glass 折射边重构与低饱和护眼配色验证
+
+环境：Windows 11（win32）· `QT_QPA_PLATFORM=offscreen`，覆盖 4 套真实 Qt 运行时：
+
+| 运行时 | 单元测试 | `smoke.py` | 备注 |
+| --- | --- | --- | --- |
+| 独立 Python 3.13.15 · PySide6 6.8.3 | **109 / 109**（50.117s） | PASS | 含 `blender_companion --probe`（`1.12.5`） |
+| Maya 2024 `mayapy`（Python 3.10.8 · **PySide2 5.15.2.1**） | **109 / 109**（76.435s） | PASS | 零失败 |
+| Maya 2025 `mayapy`（Python 3.11.4 · **PySide6 6.5.3**） | **109 / 109**（65.817s） | PASS | 零失败 |
+| Maya 2026 `mayapy`（Python 3.11.9 · **PySide6 6.5.3**） | **109 / 109**（57.206s） | PASS | 零失败 |
+
+注：首次 4 进程并行执行时出现 2 例并发争用抖动（`test_cache_atomic_stage_then_activate_rollback` Windows `os.rename` WinError 5 及 `test_navigation_has_no_permanent_overlay` CPU 饱和超时），改为顺序重跑后全部 109/109 一次通过；4 套运行时均未设置 `QApplication` 全局 QSS。
+
+## 性能回归基准（PySide6 6.8.3）
+
+- `bench_motion`（压力）：136 ticks / 28 retarget，median 15.85ms，p95 22.07ms，max 23.41ms，>25ms **0 次**，idle 0。
+- `bench_liquid`：148 ticks / 11 retarget，median 15.82ms，p95 17.39ms，max 19.20ms，>25ms **0 次**，缓存 `1/1/1/1/1/3`，idle 0。
+- `bench_navigation 330`：149 ticks / 15 次切换，p95 17.32ms，max 19.21ms，>25ms **0 次**，缓存 `7 → 7`，idle 0。
+- `bench_scroll`：40 步滚动 median 22.41ms，p95 29.74ms，滚动构建 4 次，停稳后 21 次。
+- `bench_large_model 20000`（1.0×）：加载 97.5ms，默认滚动 med 13.12ms / p95 18.25ms，轻量委托 med 16.77ms / p95 18.57ms，筛选 max 336.90ms，主题切换 max 50.07ms，RSS 37.6 → 51.5 → 55.0 MiB，idle 0。
+
+## 目视检查
+
+- 逐张复核 `docs/component-studio.png`、`docs/component-overlays-data.png`、`docs/liquid-interaction.png`、`docs/liquid-dark.png`、`docs/component-flat.png` 与 `docs/component-heritage.png`：
+  - 中性石墨灰背景零蓝紫偏色，柔和球体与斜向缎带轮廓清晰可辨；
+  - 卡片 12px 折射边通过 5 环无重叠羽化无缝过渡至磨砂内部，斜向缎带在边缘明显弯曲且中心文字零畸变；
+  - 全部三套主题强调色与语义色均已降饱和，柔和不刺眼；`Secondary` / `Clear action` 为清透中性玻璃。
+- 尚未实测边界：完整交互式 `maya.exe` GUI `workspaceControl` 停靠窗口、真实 Blender Operator 拉起、物理多屏高 DPI 及 Linux X11 / Wayland 桌面。
+
+---
+
 # 1.12.4 模糊环境光场与晶莹剔透 Liquid Glass 控件材质验证
 
 环境：Windows 11（win32）· `QT_QPA_PLATFORM=offscreen`，覆盖 3 套真实 Qt 运行时：

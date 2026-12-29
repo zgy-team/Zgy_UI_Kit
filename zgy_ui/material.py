@@ -204,7 +204,7 @@ class GlassSurface(w.QFrame):
         self._material_key=None;self._material_pixmap=None;self._scroll_preview=False
         super().hideEvent(event)
 
-    def _render_material(self,backdrop,t,e,pos):
+    def _render_material(self,backdrop,t,e,pos,rim_lens=None):
         width=max(1,self.width());height=max(1,self.height())
         # Frosted color and reflections are inherently low frequency. Cap each
         # pane's cache to 768px longest edge; text is still native Qt, not cached.
@@ -260,11 +260,15 @@ class GlassSurface(w.QFrame):
 
             p.end()
             return g.QPixmap.fromImage(im)
+        # 1. Dual contact shadow
         p.setPen(c.Qt.NoPen)
-        p.setBrush(g.QColor(0,0,0,104))
-        p.drawRoundedRect(r.translated(0,2.2),radius,radius)
+        p.setBrush(g.QColor(0,0,0,64))
+        p.drawRoundedRect(r.translated(0,1.4),radius,radius)
+        p.setBrush(g.QColor(0,0,0,46))
+        p.drawRoundedRect(r.adjusted(-1.0,1.2,1.0,4.5),radius+1.0,radius+1.0)
         shape=g.QPainterPath();shape.addRoundedRect(r,radius,radius)
         p.save();p.setClipPath(shape)
+        # 2. Frosted body: cached blurred backdrop
         if backdrop:
             sx=backdrop.blurred.width()/max(1,backdrop.root.width())
             sy=backdrop.blurred.height()/max(1,backdrop.root.height())
@@ -272,25 +276,50 @@ class GlassSurface(w.QFrame):
             p.drawPixmap(r,backdrop.blurred,src)
         else:
             p.fillRect(r,g.QColor(t["surface"]))
-        # Contrast-preserving crystal smoked glass: silky blurred backdrop shines
-        # through cleanly with a delicate dark depth tint for effortless contrast.
+        # 3. Luminance lift via Screen blend
+        p.setCompositionMode(g.QPainter.CompositionMode_Screen)
+        p.fillRect(r,g.QColor(255,255,255,20))
+        p.setCompositionMode(g.QPainter.CompositionMode_SourceOver)
+        # 4. Neutral dark smoke for effortless text contrast (zero blue cast)
         smoked=g.QLinearGradient(r.topLeft(),r.bottomLeft())
-        smoked.setColorAt(0.0,g.QColor(14,20,32,68))
-        smoked.setColorAt(0.45,g.QColor(8,12,22,84))
-        smoked.setColorAt(1.0,g.QColor(6,10,18,102))
+        smoked.setColorAt(0.0,g.QColor(0,0,0,60))
+        smoked.setColorAt(1.0,g.QColor(0,0,0,86))
         p.fillRect(r,smoked)
-        # Subtle inner crystal rim brilliance near top edge (zero cloudy haze)
-        inner_glow=g.QLinearGradient(r.topLeft(),c.QPointF(r.left(),r.top()+min(26.,r.height()*.16)))
-        inner_glow.setColorAt(0.0,g.QColor(255,255,255,22))
+        # 5. Clear ~12px refractive rim band with smooth 5-ring non-overlapping feather
+        if rim_lens is not None:
+            rim_w=min(16.0,r.width()/5.0,r.height()/3.0)
+            if rim_w>2.0:
+                def _inner_path(inset):
+                    ir=r.adjusted(inset,inset,-inset,-inset)
+                    if ir.width()<=2.0 or ir.height()<=2.0:
+                        return None
+                    path=g.QPainterPath()
+                    irad=max(1.0,radius-inset)
+                    path.addRoundedRect(ir,irad,irad)
+                    return path
+                stops=((0.00,0.22,1.00),(0.22,0.42,0.78),(0.42,0.62,0.52),(0.62,0.82,0.28),(0.82,1.00,0.12))
+                for f_out,f_in,opacity in stops:
+                    outer=_inner_path(rim_w*f_out) if f_out>0. else shape
+                    inner=_inner_path(rim_w*f_in)
+                    if outer is None:continue
+                    band=outer.subtracted(inner) if inner is not None else outer
+                    p.save()
+                    p.setClipPath(band,c.Qt.IntersectClip)
+                    p.setOpacity(opacity)
+                    p.drawPixmap(r,rim_lens,c.QRectF(rim_lens.rect()))
+                    p.restore()
+        # 6a. Subtle top inner crystal catch (zero cloudy haze)
+        inner_glow=g.QLinearGradient(r.topLeft(),c.QPointF(r.left(),r.top()+min(24.,r.height()*.15)))
+        inner_glow.setColorAt(0.0,g.QColor(255,255,255,28))
         inner_glow.setColorAt(1.0,g.QColor(255,255,255,0))
         p.fillRect(r,inner_glow)
         p.restore()
-        # Single razor-clean 1px directional Fresnel rim (matches refracted lenses).
+        # 6b. Directional 1px Fresnel specular rim & top horizontal catchline
         edge=g.QLinearGradient(r.topLeft(),r.bottomRight())
-        edge.setColorAt(0.0,g.QColor(255,255,255,146))
-        edge.setColorAt(0.24,g.QColor(255,255,255,46))
-        edge.setColorAt(0.68,g.QColor(255,255,255,26))
-        edge.setColorAt(1.0,g.QColor(255,255,255,96))
+        edge.setColorAt(0.0,g.QColor(255,255,255,150))
+        edge.setColorAt(0.26,g.QColor(255,255,255,44))
+        edge.setColorAt(0.68,g.QColor(255,255,255,24))
+        edge.setColorAt(1.0,g.QColor(255,255,255,70))
         p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(edge),1.0))
         p.drawPath(shape)
         if r.width()>radius*2+8:
@@ -343,11 +372,19 @@ class GlassSurface(w.QFrame):
         if ((old!=key or self._material_pixmap is None or (self._scroll_preview and not scrolling))
                 and not reuse_scroll and not (resizing and self._material_pixmap is not None)):
             optical=None
+            rim_lens=None
             if use_optical and not resizing and not scrolling:
                 from .liquid import render_lens
                 optical=render_lens(backdrop,c.QRectF(pos.x(),pos.y(),self.width(),self.height()),
                     self.radius,readable=True,quality=tier)
-            self._material_pixmap=optical if optical is not None else self._render_material(backdrop,t,e,pos)
+            elif (backdrop._content_image is not None and not use_optical
+                    and not resizing and not scrolling and tier!="minimal"):
+                from .liquid import render_lens
+                rim_lens=render_lens(
+                    backdrop,
+                    c.QRectF(pos.x()+1.5,pos.y()+1.5,max(2.,self.width()-3.),max(2.,self.height()-4.)),
+                    self.radius,readable=False,strength=18.,quality=tier)
+            self._material_pixmap=optical if optical is not None else self._render_material(backdrop,t,e,pos,rim_lens=rim_lens)
             # Force a proper refractive rebuild after a temporary Frost fallback.
             self._material_key=None if resizing else key
             self._scroll_preview=bool(scrolling)

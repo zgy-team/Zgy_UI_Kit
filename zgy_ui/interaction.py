@@ -149,10 +149,10 @@ def paint_feedback(painter,rect,radius,feedback,primary=False,quiet=False,point=
     painter.setPen(g.QPen(g.QBrush(rim),1.05));painter.setBrush(c.Qt.NoBrush)
     painter.drawRoundedRect(r.adjusted(.55,.55,-.55,-.55),max(1.,radius-.55),max(1.,radius-.55))
 
-    # 4. Opposing-rim refracted counter-caustic (subtle sapphire-ice glint, full tier).
+    # 4. Opposing-rim refracted counter-caustic (crisp neutral-silver glint, full tier).
     if tier=="full" and not quiet:
         opp_rim=g.QRadialGradient(opp,max(14.,falloff*.68))
-        opp_c=g.QColor(135,195,255,int(68*hover+28*press))
+        opp_c=g.QColor(235,240,248,int(62*hover+24*press))
         opp_rim.setColorAt(0,opp_c);opp_c.setAlpha(0);opp_rim.setColorAt(1,opp_c)
         painter.setPen(g.QPen(g.QBrush(opp_rim),.95))
         painter.drawRoundedRect(r.adjusted(1.05,1.05,-1.05,-1.05),max(1.,radius-1.05),max(1.,radius-1.05))

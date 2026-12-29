@@ -1,5 +1,15 @@
 # 更新记录
 
+## 1.12.5 · 石墨灰 Liquid Glass 真实折射边重构与全主题低饱和护眼配色
+- **中性石墨灰背景与六层玻璃卡片折射边**（`zgy_ui/liquid.py`、`zgy_ui/material.py`）：
+  - 重写 `ambient_backdrop()` 为中性石墨灰柔焦摄影感背景（`#3A3C41 → #232528` 垂直基底、3 颗柔焦浅灰球体、1 条左下至右上斜向缎带、2 处暗灰景深池与顶部 12% 标题安全暗化区，1/3 温和散焦保留可辨轮廓），彻底移除蓝紫发光氛围。
+  - `GlassSurface` 在有背景图/环境光场时升级为六层玻璃材质栈：双层接触阴影 → 模糊磨砂主体 → `Screen` 微提亮 → 纯中性黑烟雾 → **5 环无重叠羽化 12px 清透折射边**（背景形体在边缘真实弯曲放大，中心文字零畸变）→ 左上 1px 强高光 / 右下弱高光与顶部内光棱。
+  - 移除 `LiquidButton`、`LiquidSegments`、`LiquidComboBox`、`MotionButton` 次按钮与 `paint_feedback` 对侧焦散上的蓝色色偏，统一为中性清透晶棱；`render_lens` 默认饱和度下调至 `1.18`。
+- **全主题低饱和、低刺眼护眼配色**（`zgy_ui/theme.py`、`zgy_ui/widgets.py`）：
+  - `liquid-dark`：中性石墨灰底色（`#141518`）+ 柔和雾霾钢蓝强调色（`#4D78A8`）+ 灰绿/暖赭/烟玫语义色，`field_bg` 调整为中性暗玻璃井 `rgba(10,11,13,118)`。
+  - `daiqing-dark` 与 `heritage` 同步下调强调色与语义色饱和度（黛青瓷灰青 `#3B7E8C`、藏青沉金 `#B89352`），避免刺眼高饱和色块。
+- **跨运行时验证**：刷新全部真实 Qt 截图并在独立 PySide6 6.8.3、本机 Maya 2024（PySide2 5.15.2.1）、Maya 2025 / 2026（PySide6 6.5.3）通过 109/109 单测与 `smoke.py`。
+
 ## 1.12.4 · 柔和模糊环境光场与晶莹剔透 Liquid Glass 控件材质
 - **新增内置柔和模糊环境光场 `ambient_backdrop(width, height)`**（`zgy_ui.liquid`，并从 `zgy_ui` 顶层惰性导出）：
   - 纯代码合成深黑曜石上的柔焦散景环境光场（两段平滑光学散焦，无外部图片、无杂乱线条），配合 `set_liquid_backdrop(root, ambient_backdrop())` 一行即可为 Liquid Glass 提供真实纵深与折射光源，同时保持默认纯色画布零改动、且扁平主题自动忽略背景图。

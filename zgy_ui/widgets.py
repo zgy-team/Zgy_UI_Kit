@@ -97,30 +97,30 @@ class MotionButton(w.QPushButton):
             fill=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
             c0=g.QColor(t["primary_start"]);c1=g.QColor(t["primary_end"])
             if has_img:
-                # Translucent backlit sapphire crystal gem over refracted lens
-                c0.setAlpha(196);c1.setAlpha(212)
+                # Translucent muted steel-sapphire crystal over refracted lens
+                c0.setAlpha(182);c1.setAlpha(202)
             fill.setColorAt(0,c0);fill.setColorAt(1,c1)
             p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
             if has_img:
                 caustic=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
-                caustic.setColorAt(0,g.QColor(255,255,255,58));caustic.setColorAt(.45,g.QColor(255,255,255,0));caustic.setColorAt(1,g.QColor(140,215,255,42))
+                caustic.setColorAt(0,g.QColor(255,255,255,48));caustic.setColorAt(.45,g.QColor(255,255,255,0));caustic.setColorAt(1,g.QColor(255,255,255,32))
                 p.setBrush(caustic);p.drawRoundedRect(visual,radius,radius)
             # Crisp 1px top inner specular highlight + refined jewel outer rim
             top_rim=g.QLinearGradient(visual.topLeft(),visual.bottomRight())
-            top_rim.setColorAt(0,g.QColor(255,255,255,155 if has_img else 92));top_rim.setColorAt(.40,g.QColor(255,255,255,28 if has_img else 14));top_rim.setColorAt(1,g.QColor(255,255,255,88) if has_img else g.QColor(0,0,0,36))
+            top_rim.setColorAt(0,g.QColor(255,255,255,148 if has_img else 92));top_rim.setColorAt(.40,g.QColor(255,255,255,26 if has_img else 14));top_rim.setColorAt(1,g.QColor(255,255,255,82) if has_img else g.QColor(0,0,0,36))
             p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(top_rim),1.0))
             p.drawRoundedRect(visual.adjusted(.5,.5,-.5,-.5),max(1.,radius-.5),max(1.,radius-.5))
             p.setPen(c.Qt.NoPen)
         elif role_name=="danger":
             fill=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
             if has_img:
-                fill.setColorAt(0,g.QColor(175,34,58,108));fill.setColorAt(1,g.QColor(96,18,34,136))
+                fill.setColorAt(0,g.QColor(138,54,64,98));fill.setColorAt(1,g.QColor(84,32,40,126))
             else:
-                fill.setColorAt(0,g.QColor("#3A1720"));fill.setColorAt(1,g.QColor(t["danger_bg"]))
+                fill.setColorAt(0,g.QColor("#3A2125"));fill.setColorAt(1,g.QColor(t["danger_bg"]))
             p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
             if has_img:
                 drim=g.QLinearGradient(visual.topLeft(),visual.bottomRight())
-                drim.setColorAt(0,g.QColor(255,168,182,145));drim.setColorAt(.5,g.QColor(215,72,96,64));drim.setColorAt(1,g.QColor(255,130,150,95))
+                drim.setColorAt(0,g.QColor(215,148,156,120));drim.setColorAt(.5,g.QColor(168,96,106,58));drim.setColorAt(1,g.QColor(215,148,156,80))
                 p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(drim),1.0))
             else:
                 p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QColor(t["danger_border"]),1.0))
@@ -134,8 +134,8 @@ class MotionButton(w.QPushButton):
         else:
             fill=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
             if has_img:
-                # Crystal-clear luminous glass tile over refracted backdrop
-                fill.setColorAt(0,g.QColor(255,255,255,34));fill.setColorAt(.5,g.QColor(255,255,255,6));fill.setColorAt(1,g.QColor(175,220,255,22))
+                # Pure neutral clear crystal glass tile over refracted backdrop
+                fill.setColorAt(0,g.QColor(255,255,255,24));fill.setColorAt(.5,g.QColor(255,255,255,3));fill.setColorAt(1,g.QColor(255,255,255,14))
             else:
                 fill.setColorAt(0,g.QColor(t["btn_top"]));fill.setColorAt(1,g.QColor(t["btn_bottom"]))
             p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)

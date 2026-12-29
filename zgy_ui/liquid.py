@@ -122,7 +122,7 @@ def _saturate(color, factor):
 
 
 def render_lens(backdrop,rect,radius=21.,readable=False,strength=21.,quality="full",
-                saturation=1.42,aberration=1.0):
+                saturation=1.18,aberration=1.0):
     """Render one cached crystal lens in app-root coordinates.
 
     Physical convex-squircle Snell refraction + Cauchy RGB chromatic dispersion
@@ -255,47 +255,84 @@ class LensCache:
 
 
 def ambient_backdrop(width=960,height=720):
-    """Synthesize a deeply blurred, low-key atmospheric light-field for Liquid Glass.
+    """Synthesize a neutral graphite-grey defocused studio backdrop for Liquid Glass.
 
-    Pure defocused studio light pools over deep obsidian — zero sharp noise or
-    decorative clutter — so frosted cards and refractive controls read as
-    crystal-clear glass with genuine depth while keeping text effortless to read.
+    Recognizable softly-defocused light-grey spheres and a sweeping satin ribbon
+    sit over a neutral graphite gradient so thick refractive rims visibly bend
+    background forms while keeping text clear and avoiding blue/purple glare.
     """
     w_px=max(64,int(width));h_px=max(64,int(height))
     img=g.QImage(w_px,h_px,g.QImage.Format_ARGB32_Premultiplied)
-    img.fill(g.QColor("#060911"))
+    img.fill(g.QColor("#2A2C30"))
     p=g.QPainter(img);p.setRenderHint(g.QPainter.Antialiasing,True)
     p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
     p.setPen(c.Qt.NoPen)
-    # Deep ambient vertical base
-    base=g.QLinearGradient(0,0,w_px,h_px)
-    base.setColorAt(0.0,g.QColor("#08101E"))
-    base.setColorAt(0.5,g.QColor("#060A13"))
-    base.setColorAt(1.0,g.QColor("#08131E"))
+
+    # Neutral graphite base gradient (#3A3C41 top -> #232528 bottom)
+    base=g.QLinearGradient(0,0,0,h_px)
+    base.setColorAt(0.0,g.QColor("#3A3C41"))
+    base.setColorAt(1.0,g.QColor("#232528"))
     p.fillRect(c.QRectF(0,0,w_px,h_px),base)
-    # Soft defocused studio light orbs (balanced so Primary sapphire stands out
-    # cleanly while transparent crystal Secondary/LiquidButton catch luminous depth)
-    orbs=(
-        (0.14, 0.16, 0.50, (24, 68, 128, 122), (14, 42, 88, 52)),
-        (0.46, 0.22, 0.52, (24, 118, 178, 138), (12, 66, 116, 52)),
-        (0.84, 0.26, 0.48, (20, 146, 172, 142), (10, 74, 108, 52)),
-        (0.24, 0.72, 0.52, (42, 72, 156, 134), (18, 36, 92, 46)),
-        (0.76, 0.80, 0.50, (18, 126, 158, 138), (10, 62, 92, 48)),
-        (0.54, 0.08, 0.34, (130, 198, 255, 56), (62, 132, 210, 16)),
-    )
-    scale_r=max(w_px,h_px)
-    for cx,cy,rad,c0,c1 in orbs:
+
+    # Two dark-grey depth pools (#1A1B1E ~60% alpha) for contrast separation
+    for cx,cy,rx_f,ry_f,alpha in (
+        (0.10, 0.88, 0.40, 0.34, 155),
+        (0.92, 0.14, 0.36, 0.30, 148),
+    ):
         center=c.QPointF(w_px*cx,h_px*cy)
-        r=scale_r*rad
-        grad=g.QRadialGradient(center,r)
-        grad.setColorAt(0.0,g.QColor(*c0))
-        grad.setColorAt(0.46,g.QColor(*c1))
-        grad.setColorAt(1.0,g.QColor(0,0,0,0))
+        rad=max(w_px*rx_f,h_px*ry_f)
+        pool=g.QRadialGradient(center,rad)
+        pool.setColorAt(0.0,g.QColor(26,27,30,alpha))
+        pool.setColorAt(0.60,g.QColor(26,27,30,int(alpha*0.55)))
+        pool.setColorAt(1.0,g.QColor(26,27,30,0))
+        p.setBrush(pool)
+        p.drawEllipse(center,w_px*rx_f,h_px*ry_f)
+
+    # Broad diagonal satin light-grey ribbon (lower-left -> upper-right)
+    ribbon=g.QPainterPath()
+    ribbon.moveTo(-w_px*0.08,h_px*0.86)
+    ribbon.cubicTo(w_px*0.24,h_px*0.64,w_px*0.52,h_px*0.30,w_px*1.08,h_px*0.14)
+    ribbon.lineTo(w_px*1.08,h_px*0.32)
+    ribbon.cubicTo(w_px*0.58,h_px*0.46,w_px*0.32,h_px*0.80,w_px*0.04,h_px*1.02)
+    ribbon.closeSubpath()
+    rgrad=g.QLinearGradient(0,h_px*0.92,w_px,h_px*0.16)
+    rgrad.setColorAt(0.0,g.QColor(122,126,132,38))
+    rgrad.setColorAt(0.28,g.QColor(126,130,136,142))
+    rgrad.setColorAt(0.68,g.QColor(118,122,128,128))
+    rgrad.setColorAt(1.0,g.QColor(112,116,122,42))
+    p.setBrush(rgrad)
+    p.drawPath(ribbon)
+
+    # Three recognizable softly-defocused light-grey spheres (#8C9096 -> #6A6E74)
+    # holding tone out to ~0.78-0.88 radius so rims visibly refract their arcs.
+    scale_dim=min(w_px,h_px)
+    spheres=(
+        (0.23, 0.27, 0.23, 198),  # behind card 1 buttons / search
+        (0.79, 0.44, 0.26, 178),  # behind card 2 right & card 3 upper edge
+        (0.62, 0.80, 0.22, 190),  # behind card 3 empty state
+    )
+    for cx,cy,rf,alpha in spheres:
+        r=scale_dim*rf
+        center=c.QPointF(w_px*cx,h_px*cy)
+        focal=c.QPointF(center.x()-r*0.24,center.y()-r*0.26)
+        grad=g.QRadialGradient(center,r,focal)
+        grad.setColorAt(0.0,g.QColor(140,144,150,alpha))
+        grad.setColorAt(0.72,g.QColor(116,120,126,int(alpha*0.88)))
+        grad.setColorAt(0.86,g.QColor(106,110,116,int(alpha*0.58)))
+        grad.setColorAt(1.0,g.QColor(106,110,116,0))
         p.setBrush(grad)
         p.drawEllipse(center,r,r)
+
+    # Top header safety veil (top 12% darkened so luminance <= #34363A)
+    header_veil=g.QLinearGradient(0,0,0,h_px*0.14)
+    header_veil.setColorAt(0.0,g.QColor(22,23,26,118))
+    header_veil.setColorAt(0.68,g.QColor(26,27,30,52))
+    header_veil.setColorAt(1.0,g.QColor(26,27,30,0))
+    p.fillRect(c.QRectF(0,0,w_px,h_px*0.14),header_veil)
     p.end()
-    # Two-pass smooth optical defocus guarantees velvety bokeh with zero banding.
-    s1=img.scaled(max(24,w_px//6),max(24,h_px//6),c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
+
+    # Gentle 1/3 optical defocus keeps shapes recognisable yet soft.
+    s1=img.scaled(max(24,w_px//3),max(24,h_px//3),c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
     s2=s1.scaled(w_px,h_px,c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
     return s2
 
@@ -368,7 +405,7 @@ class LiquidButton(w.QAbstractButton):
                 if has_img:
                     # Crystal-clear liquid lens: subtle top specular + crisp bottom caustic bounce.
                     glaze=g.QLinearGradient(surface.topLeft(),surface.bottomLeft())
-                    glaze.setColorAt(0,g.QColor(255,255,255,34));glaze.setColorAt(.48,g.QColor(255,255,255,4));glaze.setColorAt(.86,g.QColor(255,255,255,2));glaze.setColorAt(1,g.QColor(170,220,255,26))
+                    glaze.setColorAt(0,g.QColor(255,255,255,24));glaze.setColorAt(.48,g.QColor(255,255,255,3));glaze.setColorAt(.86,g.QColor(255,255,255,2));glaze.setColorAt(1,g.QColor(255,255,255,14))
                     p.setBrush(glaze);p.drawRoundedRect(surface,srad,srad)
                     rim=g.QLinearGradient(surface.topLeft(),surface.bottomRight())
                     rim.setColorAt(0,g.QColor(255,255,255,148));rim.setColorAt(.36,g.QColor(255,255,255,36));rim.setColorAt(.72,g.QColor(255,255,255,26));rim.setColorAt(1,g.QColor(255,255,255,96))
@@ -570,7 +607,7 @@ class LiquidSegments(w.QWidget):
             p.drawPixmap(r,lens,c.QRectF(lens.rect()))
             # Over imagery keep the trough genuinely translucent smoked glass;
             # on solid dark canvas keep deep crisp contrast.
-            trough=g.QColor(5,9,16,88 if has_img else 215)
+            trough=g.QColor(10,11,13,92 if has_img else 215)
             p.setBrush(trough);p.drawRoundedRect(r,tray_rad,tray_rad)
             if not has_img:
                 p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QColor(255,255,255,26),1.0))
@@ -904,8 +941,8 @@ class LiquidComboBox(w.QComboBox):
             body=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
             if has_img:
                 body.setColorAt(0,g.QColor(255,255,255,22))
-                body.setColorAt(.55,g.QColor(10,16,28,62))
-                body.setColorAt(1,g.QColor(10,16,28,88))
+                body.setColorAt(.55,g.QColor(12,13,15,62))
+                body.setColorAt(1,g.QColor(12,13,15,88))
             else:
                 body.setColorAt(0,g.QColor(18,24,36,195))
                 body.setColorAt(1,g.QColor(10,14,22,215))

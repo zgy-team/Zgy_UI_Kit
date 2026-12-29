@@ -9,7 +9,7 @@
 统一设计令牌、Liquid Glass 光学材质与克制动效，让 DCC 工具保持清晰、一致、可访问的界面。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.12.4-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.12.5-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#兼容性)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-618EA5)](#兼容性)
 
@@ -45,7 +45,7 @@
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.12.4"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.12.5"
 ```
 
 ```python
@@ -113,14 +113,15 @@ Liquid 主题为应用内光学模拟，不采集桌面或宿主视口，也不�
 
 ## 真实效果与验证
 
-- Windows 11 · 多运行时实测（Qt offscreen）：独立 Python 3.13.15（PySide6 6.8.3）、**Maya 2024 `mayapy`（PySide2 5.15.2.1）** 与 **Maya 2025 `mayapy`（PySide6 6.5.3）** 均通过 **109 / 109** 单元测试与 `smoke.py`（此前 `1.12.2` 亦覆盖 Maya 2026 108/108 与 Maya 2027 smoke）；未设置 `QApplication` 全局 QSS。
-- 20,000 行虚拟模型（PySide6 6.8.3）：`QTableView` 默认滚动 p95 14.09ms，`CompactItemDelegate` p95 16.43ms，进程 RSS 55.1 MiB，停止后 0 个活动动画。
-- 光学与导航基准（PySide6 6.8.3）：`bench_motion` max 22.81ms（>25ms 0 次）；`bench_liquid` p95 17.00ms（>25ms 0 次，缓存 1/1/1/1/1/3）；`bench_navigation 330` p95 16.75ms（>25ms 0 次，缓存 7 → 7）；详见 [验证记录](docs/validation.md)。
+- Windows 11 · 多运行时实测（Qt offscreen）：独立 Python 3.13.15（PySide6 6.8.3）、**Maya 2024 `mayapy`（PySide2 5.15.2.1）**、**Maya 2025 `mayapy`（PySide6 6.5.3）** 与 **Maya 2026 `mayapy`（PySide6 6.5.3）** 均通过 **109 / 109** 单元测试与 `smoke.py`（未设置 `QApplication` 全局 QSS）。
+- 20,000 行虚拟模型（PySide6 6.8.3）：`QTableView` 默认滚动 p95 18.25ms，`CompactItemDelegate` p95 18.57ms，进程 RSS 55.0 MiB，停止后 0 个活动动画。
+- 光学与导航基准（PySide6 6.8.3）：`bench_motion` max 23.41ms（>25ms 0 次）；`bench_liquid` p95 17.39ms（>25ms 0 次，缓存 1/1/1/1/1/3）；`bench_navigation 330` p95 17.32ms（>25ms 0 次，缓存 7 → 7）；`bench_scroll` p95 29.74ms；详见 [验证记录](docs/validation.md)。
 
 ## 最近更新
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **1.12.5** | 石墨灰 Liquid Glass 重构：中性柔焦形体背景 + 六层玻璃卡片栈与 5 环羽化 12px 真实折射边；全主题强调色与语义色全面降饱和护眼；独立 PySide6 与 Maya 2024–2026 全通过 109/109 单测 |
 | **1.12.4** | 新增内置柔和模糊环境光场 `ambient_backdrop()`，并将按钮、下拉框与卡片升级为晶莹剔透的半透折射玻璃质感（`demo.py` 与 Studio 同步接入）；109 项单测在 PySide6 与 Maya 2024 / 2025 全通过 |
 | **1.12.3** | 修正暗色背景图上的 Liquid Glass 光学：用保对比度乘性透射提亮替代常白雾底、两段平滑模糊、消除折射控件双边框与过暗凹槽、输入框改为半透暗晶，让暗背景下的玻璃真正清透自然 |
 | **1.12.2** | 全面去灰雾与按钮质感重制：修复 `min-height` `pxpx` 失效缺陷并统一 `33px` 等高建筑级圆角（`7px`），重塑宝石主按钮 / 顶光键帽次按钮 / 暗晶 `LiquidButton` / 纯白珠感开关 / 纤细 `8px` 进度条，并完成 Maya 2024–2027 `mayapy` 跨版本实测 |
