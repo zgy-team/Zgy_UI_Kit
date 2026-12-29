@@ -121,39 +121,36 @@ def paint_feedback(painter,rect,radius,feedback,primary=False,quiet=False,point=
     falloff=max(16.,min(r.width()*.60,r.height()*1.95))
     scale=.62 if quiet else 1.
 
-    # 1. Restrained pointer-tracking specular: crisp, tight highlight without
-    # smearing foggy gray wash across button text; attenuates cleanly on press.
+    # 1. Restrained matte pointer sheen (never glossy or foggy).
     hover_vis=hover*(1.-.68*press)
     if hover_vis>.001:
         glint=g.QRadialGradient(p,max(14.,falloff*.72))
-        peak=((14 if primary else 22)*hover_vis)*scale
-        light=g.QColor(255,255,255,int(min(28,peak)))
-        glint.setColorAt(0,light);light.setAlpha(int(light.alpha()*.22));glint.setColorAt(.42,light)
+        peak=((10 if primary else 16)*hover_vis)*scale
+        light=g.QColor(255,255,255,int(min(18,peak)))
+        glint.setColorAt(0,light);light.setAlpha(int(light.alpha()*.25));glint.setColorAt(.48,light)
         light.setAlpha(0);glint.setColorAt(1,light)
         painter.fillRect(r,glint)
 
-    # 2. Internal press occlusion + crisp bottom rebound glint when depressed.
+    # 2. Subtle internal press occlusion.
     if press>.001:
         shade=g.QLinearGradient(r.left(),r.top(),r.left(),r.bottom())
-        darkness=g.QColor(0,0,0,int((34 if primary else 48)*press))
-        shade.setColorAt(0,darkness);darkness.setAlpha(0);shade.setColorAt(.55,darkness)
-        bounce=g.QColor(255,255,255,int(16*press))
-        shade.setColorAt(1,bounce)
+        darkness=g.QColor(0,0,0,int((24 if primary else 34)*press))
+        shade.setColorAt(0,darkness);darkness.setAlpha(0);shade.setColorAt(.65,darkness)
         painter.fillRect(r,shade)
 
-    # 3. Direct pointer-side knife-edge 1px Fresnel rim catchlight.
+    # 3. Ultra-quiet pointer-side hairline lift.
     rim=g.QRadialGradient(p,max(16.,falloff*.88))
-    edge=g.QColor(255,255,255,int((145 if not quiet else 72)*hover_vis+24*press))
-    rim.setColorAt(0,edge);edge.setAlpha(int(edge.alpha()*.28));rim.setColorAt(.48,edge)
+    edge=g.QColor(255,255,255,int((52 if not quiet else 30)*hover_vis+16*press))
+    rim.setColorAt(0,edge);edge.setAlpha(int(edge.alpha()*.3));rim.setColorAt(.52,edge)
     edge.setAlpha(0);rim.setColorAt(1,edge)
-    painter.setPen(g.QPen(g.QBrush(rim),1.05));painter.setBrush(c.Qt.NoBrush)
-    painter.drawRoundedRect(r.adjusted(.55,.55,-.55,-.55),max(1.,radius-.55),max(1.,radius-.55))
+    painter.setPen(g.QPen(g.QBrush(rim),.9));painter.setBrush(c.Qt.NoBrush)
+    painter.drawRoundedRect(r.adjusted(.5,.5,-.5,-.5),max(1.,radius-.5),max(1.,radius-.5))
 
-    # 4. Opposing-rim refracted counter-caustic (crisp neutral-silver glint, full tier).
+    # 4. Very gentle opposing-rim balance (full tier, zero glare).
     if tier=="full" and not quiet:
         opp_rim=g.QRadialGradient(opp,max(14.,falloff*.68))
-        opp_c=g.QColor(235,240,248,int(62*hover+24*press))
+        opp_c=g.QColor(255,255,255,int(24*hover+10*press))
         opp_rim.setColorAt(0,opp_c);opp_c.setAlpha(0);opp_rim.setColorAt(1,opp_c)
-        painter.setPen(g.QPen(g.QBrush(opp_rim),.95))
-        painter.drawRoundedRect(r.adjusted(1.05,1.05,-1.05,-1.05),max(1.,radius-1.05),max(1.,radius-1.05))
+        painter.setPen(g.QPen(g.QBrush(opp_rim),.85))
+        painter.drawRoundedRect(r.adjusted(1.0,1.0,-1.0,-1.0),max(1.,radius-1.0),max(1.,radius-1.0))
     painter.restore()

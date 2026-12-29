@@ -255,86 +255,62 @@ class LensCache:
 
 
 def ambient_backdrop(width=960,height=720):
-    """Synthesize a neutral graphite-grey defocused studio backdrop for Liquid Glass.
+    """Synthesize a calm, neutral charcoal frosted-glass studio backdrop.
 
-    Recognizable softly-defocused light-grey spheres and a sweeping satin ribbon
-    sit over a neutral graphite gradient so thick refractive rims visibly bend
-    background forms while keeping text clear and avoiding blue/purple glare.
+    Ultra-soft low-contrast studio tonal shifts replace sharp spheres/ribbons
+    so frosted panels show subtle depth without busy edge distortion or glare.
     """
     w_px=max(64,int(width));h_px=max(64,int(height))
     img=g.QImage(w_px,h_px,g.QImage.Format_ARGB32_Premultiplied)
-    img.fill(g.QColor("#2A2C30"))
+    img.fill(g.QColor("#1C1E22"))
     p=g.QPainter(img);p.setRenderHint(g.QPainter.Antialiasing,True)
     p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
     p.setPen(c.Qt.NoPen)
 
-    # Neutral graphite base gradient (#3A3C41 top -> #232528 bottom)
-    base=g.QLinearGradient(0,0,0,h_px)
-    base.setColorAt(0.0,g.QColor("#3A3C41"))
-    base.setColorAt(1.0,g.QColor("#232528"))
+    # Calm neutral charcoal gradient (#25272B -> #1C1E22 -> #15171A)
+    base=g.QLinearGradient(0,0,w_px,h_px)
+    base.setColorAt(0.0,g.QColor("#25272B"))
+    base.setColorAt(0.52,g.QColor("#1C1E22"))
+    base.setColorAt(1.0,g.QColor("#15171A"))
     p.fillRect(c.QRectF(0,0,w_px,h_px),base)
 
-    # Two dark-grey depth pools (#1A1B1E ~60% alpha) for contrast separation
-    for cx,cy,rx_f,ry_f,alpha in (
-        (0.10, 0.88, 0.40, 0.34, 155),
-        (0.92, 0.14, 0.36, 0.30, 148),
-    ):
-        center=c.QPointF(w_px*cx,h_px*cy)
-        rad=max(w_px*rx_f,h_px*ry_f)
-        pool=g.QRadialGradient(center,rad)
-        pool.setColorAt(0.0,g.QColor(26,27,30,alpha))
-        pool.setColorAt(0.60,g.QColor(26,27,30,int(alpha*0.55)))
-        pool.setColorAt(1.0,g.QColor(26,27,30,0))
-        p.setBrush(pool)
-        p.drawEllipse(center,w_px*rx_f,h_px*ry_f)
-
-    # Broad diagonal satin light-grey ribbon (lower-left -> upper-right)
-    ribbon=g.QPainterPath()
-    ribbon.moveTo(-w_px*0.08,h_px*0.86)
-    ribbon.cubicTo(w_px*0.24,h_px*0.64,w_px*0.52,h_px*0.30,w_px*1.08,h_px*0.14)
-    ribbon.lineTo(w_px*1.08,h_px*0.32)
-    ribbon.cubicTo(w_px*0.58,h_px*0.46,w_px*0.32,h_px*0.80,w_px*0.04,h_px*1.02)
-    ribbon.closeSubpath()
-    rgrad=g.QLinearGradient(0,h_px*0.92,w_px,h_px*0.16)
-    rgrad.setColorAt(0.0,g.QColor(122,126,132,38))
-    rgrad.setColorAt(0.28,g.QColor(126,130,136,142))
-    rgrad.setColorAt(0.68,g.QColor(118,122,128,128))
-    rgrad.setColorAt(1.0,g.QColor(112,116,122,42))
-    p.setBrush(rgrad)
-    p.drawPath(ribbon)
-
-    # Three recognizable softly-defocused light-grey spheres (#8C9096 -> #6A6E74)
-    # holding tone out to ~0.78-0.88 radius so rims visibly refract their arcs.
-    scale_dim=min(w_px,h_px)
-    spheres=(
-        (0.23, 0.27, 0.23, 198),  # behind card 1 buttons / search
-        (0.79, 0.44, 0.26, 178),  # behind card 2 right & card 3 upper edge
-        (0.62, 0.80, 0.22, 190),  # behind card 3 empty state
+    # Three very wide, subtle low-contrast light/depth shifts (zero hard edges)
+    scale_r=max(w_px,h_px)
+    shifts=(
+        (0.28, 0.22, 0.68, (52,55,61,95)),
+        (0.76, 0.72, 0.62, (46,49,56,85)),
+        (0.16, 0.84, 0.56, (18,19,22,110)),
     )
-    for cx,cy,rf,alpha in spheres:
-        r=scale_dim*rf
+    for cx,cy,rf,rgba in shifts:
         center=c.QPointF(w_px*cx,h_px*cy)
-        focal=c.QPointF(center.x()-r*0.24,center.y()-r*0.26)
-        grad=g.QRadialGradient(center,r,focal)
-        grad.setColorAt(0.0,g.QColor(140,144,150,alpha))
-        grad.setColorAt(0.72,g.QColor(116,120,126,int(alpha*0.88)))
-        grad.setColorAt(0.86,g.QColor(106,110,116,int(alpha*0.58)))
-        grad.setColorAt(1.0,g.QColor(106,110,116,0))
+        rad=scale_r*rf
+        grad=g.QRadialGradient(center,rad)
+        grad.setColorAt(0.0,g.QColor(*rgba))
+        grad.setColorAt(0.55,g.QColor(rgba[0],rgba[1],rgba[2],int(rgba[3]*0.38)))
+        grad.setColorAt(1.0,g.QColor(rgba[0],rgba[1],rgba[2],0))
         p.setBrush(grad)
-        p.drawEllipse(center,r,r)
-
-    # Top header safety veil (top 12% darkened so luminance <= #34363A)
-    header_veil=g.QLinearGradient(0,0,0,h_px*0.14)
-    header_veil.setColorAt(0.0,g.QColor(22,23,26,118))
-    header_veil.setColorAt(0.68,g.QColor(26,27,30,52))
-    header_veil.setColorAt(1.0,g.QColor(26,27,30,0))
-    p.fillRect(c.QRectF(0,0,w_px,h_px*0.14),header_veil)
+        p.drawEllipse(center,rad,rad)
     p.end()
 
-    # Gentle 1/3 optical defocus keeps shapes recognisable yet soft.
-    s1=img.scaled(max(24,w_px//3),max(24,h_px//3),c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
+    # Smooth 2-pass blur for completely velvety, banding-free tonal transitions.
+    s1=img.scaled(max(24,w_px//6),max(24,h_px//6),c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
     s2=s1.scaled(w_px,h_px,c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
     return s2
+
+
+def _draw_frosted_bg(painter,widget,rect,radius,backdrop):
+    """Draw coordinate-aligned blurred backdrop clipped to a rounded rect."""
+    if not backdrop or backdrop.blurred is None:return False
+    backdrop.ensure()
+    pos=widget.mapTo(backdrop.root,c.QPoint(0,0))
+    sx=backdrop.blurred.width()/max(1,backdrop.root.width())
+    sy=backdrop.blurred.height()/max(1,backdrop.root.height())
+    src=c.QRectF((pos.x()+rect.x())*sx,(pos.y()+rect.y())*sy,rect.width()*sx,rect.height()*sy)
+    path=g.QPainterPath();path.addRoundedRect(rect,radius,radius)
+    painter.save();painter.setClipPath(path,c.Qt.IntersectClip)
+    painter.drawPixmap(rect,backdrop.blurred,src)
+    painter.restore()
+    return True
 
 
 def set_liquid_backdrop(root,image):
@@ -386,42 +362,40 @@ class LiquidButton(w.QAbstractButton):
     def paintEvent(self,event):
         t=theme_for(self)
         r=c.QRectF(self.rect()).adjusted(1.5,1.5,-1.5,-1.5)
-        radius=min(8.0,r.height()/2)
-        lens=self._lens.sample(r,radius,readable=True) if self.isEnabled() else None
+        radius=min(7.0,r.height()/2)
+        if self.isEnabled():
+            self._lens.sample(r,radius,readable=True)
         p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
         p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
         surface=surface_rect(r,self._interaction)
-        srad=min(8.0,surface.height()/2)
+        srad=min(7.0,surface.height()/2)
         p.setPen(c.Qt.NoPen)
         from .theme import is_liquid
         backdrop=backdrop_for(self)
         has_img=bool(backdrop and backdrop._content_image is not None)
         if is_liquid(self):
-            p.setBrush(g.QColor(0,0,0,108 if self.isEnabled() else 24))
-            p.drawRoundedRect(surface.translated(0,1.6),srad,srad)
-        if lens is not None:
-            p.drawPixmap(surface,lens,c.QRectF(lens.rect()))
-            if self.isEnabled():
-                if has_img:
-                    # Crystal-clear liquid lens: subtle top specular + crisp bottom caustic bounce.
-                    glaze=g.QLinearGradient(surface.topLeft(),surface.bottomLeft())
-                    glaze.setColorAt(0,g.QColor(255,255,255,24));glaze.setColorAt(.48,g.QColor(255,255,255,3));glaze.setColorAt(.86,g.QColor(255,255,255,2));glaze.setColorAt(1,g.QColor(255,255,255,14))
-                    p.setBrush(glaze);p.drawRoundedRect(surface,srad,srad)
-                    rim=g.QLinearGradient(surface.topLeft(),surface.bottomRight())
-                    rim.setColorAt(0,g.QColor(255,255,255,148));rim.setColorAt(.36,g.QColor(255,255,255,36));rim.setColorAt(.72,g.QColor(255,255,255,26));rim.setColorAt(1,g.QColor(255,255,255,96))
-                    p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),1.0))
-                    p.drawRoundedRect(surface.adjusted(.5,.5,-.5,-.5),max(1.,srad-.5),max(1.,srad-.5))
-                    p.setPen(c.Qt.NoPen)
-                else:
-                    # Machined dark obsidian crystal fill (tactile, deep, never grey haze)
-                    body=g.QLinearGradient(surface.topLeft(),surface.bottomLeft())
-                    body.setColorAt(0,g.QColor(38,46,64,210));body.setColorAt(.52,g.QColor(25,31,44,225));body.setColorAt(1,g.QColor(19,24,35,232))
-                    p.setBrush(body);p.drawRoundedRect(surface,srad,srad)
-                    rim=g.QLinearGradient(surface.topLeft(),surface.bottomLeft())
-                    rim.setColorAt(0,g.QColor(255,255,255,78));rim.setColorAt(.35,g.QColor(255,255,255,26));rim.setColorAt(1,g.QColor(255,255,255,18))
-                    p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),1.0))
-                    p.drawRoundedRect(surface.adjusted(.5,.5,-.5,-.5),max(1.,srad-.5),max(1.,srad-.5))
-                    p.setPen(c.Qt.NoPen)
+            p.setBrush(g.QColor(0,0,0,46 if self.isEnabled() else 18))
+            p.drawRoundedRect(surface.translated(0,1.2),srad,srad)
+        if self.isEnabled() and is_liquid(self):
+            if has_img:
+                _draw_frosted_bg(p,self,surface,srad,backdrop)
+                glaze=g.QLinearGradient(surface.topLeft(),surface.bottomLeft())
+                glaze.setColorAt(0,g.QColor(255,255,255,22))
+                glaze.setColorAt(1,g.QColor(255,255,255,12))
+                p.setBrush(glaze);p.drawRoundedRect(surface,srad,srad)
+                rim=g.QLinearGradient(surface.topLeft(),surface.bottomLeft())
+                rim.setColorAt(0,g.QColor(255,255,255,36))
+                rim.setColorAt(1,g.QColor(255,255,255,20))
+                p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),1.0))
+                p.drawRoundedRect(surface.adjusted(.5,.5,-.5,-.5),max(1.,srad-.5),max(1.,srad-.5))
+                p.setPen(c.Qt.NoPen)
+            else:
+                body=g.QLinearGradient(surface.topLeft(),surface.bottomLeft())
+                body.setColorAt(0,g.QColor(t["btn_top"]));body.setColorAt(1,g.QColor(t["btn_bottom"]))
+                p.setBrush(body);p.drawRoundedRect(surface,srad,srad)
+                p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QColor(t["btn_border"]),1.0))
+                p.drawRoundedRect(surface.adjusted(.5,.5,-.5,-.5),max(1.,srad-.5),max(1.,srad-.5))
+                p.setPen(c.Qt.NoPen)
         else:
             if self.isEnabled():
                 body=g.QLinearGradient(surface.topLeft(),surface.bottomLeft())
@@ -495,48 +469,34 @@ class LiquidSwitch(w.QCheckBox):
             p.drawText(c.QRectF(66,0,max(1,self.width()-66),self.height()),c.Qt.AlignVCenter|c.Qt.AlignLeft,
                        g.QFontMetrics(self.font()).elidedText(self.text(),c.Qt.ElideRight,max(0,self.width()-66)))
             p.end();return
-        # Liquid Glass switch: deep obsidian recessed track + vibrant sapphire active fill
-        # + pure luminous pearl thumb (zero dark-grey marble look).
-        lens=self._track.sample(track,12,readable=True) if enabled else None
+        # Frosted glass switch: calm dark track, muted accent ON, matte-white knob.
+        if enabled:
+            self._track.sample(track,12,readable=True)
         p.setPen(c.Qt.NoPen)
-        if lens is not None:p.drawPixmap(track,lens,c.QRectF(lens.rect()))
-        else:
-            p.setBrush(g.QColor(t["input"]));p.drawRoundedRect(track,12,12)
-        neutral=g.QColor(6,9,14,int(195*(1-pos)))
-        accent=g.QColor(t["accent"]);accent.setAlpha(int(235*pos*(1 if enabled else .28)))
-        p.setBrush(neutral);p.drawRoundedRect(track,12,12)
-        p.setBrush(accent);p.drawRoundedRect(track,12,12)
-        shade=g.QLinearGradient(track.topLeft(),track.bottomLeft())
-        shade.setColorAt(0,g.QColor(0,0,0,75 if enabled else 30))
-        shade.setColorAt(.42,g.QColor(0,0,0,0))
-        shade.setColorAt(1,g.QColor(255,255,255,26 if enabled else 10))
-        p.setBrush(shade);p.drawRoundedRect(track,12,12)
-        track_rim=g.QColor(255,255,255,44 if enabled else 20)
-        p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(track_rim,.9))
-        p.drawRoundedRect(track.adjusted(.45,.45,-.45,-.45),11.5,11.5)
+        neutral=g.QColor(14,15,18,int(175*(1-pos)))
+        accent=g.QColor(t["accent"]);accent.setAlpha(int(225*pos*(1 if enabled else .28)))
+        p.setBrush(g.QColor(t["input"]) if not enabled else neutral);p.drawRoundedRect(track,12,12)
+        if enabled and pos>0.001:
+            p.setBrush(accent);p.drawRoundedRect(track,12,12)
+        track_rim=g.QColor(255,255,255,24 if enabled else 14)
+        p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(track_rim,1.0))
+        p.drawRoundedRect(track.adjusted(.5,.5,-.5,-.5),11.5,11.5)
         p.setPen(c.Qt.NoPen)
         paint_feedback(p,track,12,self._interaction,quiet=True)
         left=c.QRectF(track.x()+3,track.y()+3,18,18)
         right=left.translated(30,0)
-        self._left.sample(left,9,readable=False) if enabled else None
-        self._right.sample(right,9,readable=False) if enabled else None
+        if enabled:
+            self._left.sample(left,9,readable=False)
+            self._right.sample(right,9,readable=False)
         thumb=left.translated(30*pos,0)
         press=max(0.,min(1.,self._interaction.press.value)) if enabled else 0.
         stretch=2.8*(4*pos*(1-pos))+1.0*press
         thumb.adjust(-stretch/2,.6*stretch/4.4,stretch/2,-.6*stretch/4.4)
         thumb.moveLeft(max(track.left()+2,min(track.right()-2-thumb.width(),thumb.left())))
-        p.setBrush(g.QColor(0,0,0,96 if enabled else 24))
-        p.drawRoundedRect(thumb.translated(0,1.2),9,9)
-        if enabled:
-            pearl=g.QLinearGradient(thumb.topLeft(),thumb.bottomLeft())
-            pearl.setColorAt(0,g.QColor("#FFFFFF"))
-            pearl.setColorAt(.65,g.QColor("#EEF3FA"))
-            pearl.setColorAt(1,g.QColor("#D8E2F0"))
-            p.setBrush(pearl);p.drawRoundedRect(thumb,9,9)
-            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QColor(255,255,255,220),.8))
-            p.drawRoundedRect(thumb.adjusted(.4,.4,-.4,-.4),8.6,8.6)
-        else:
-            p.setBrush(g.QColor(t["disabled"]));p.drawRoundedRect(thumb,9,9)
+        p.setBrush(g.QColor(0,0,0,58 if enabled else 20))
+        p.drawRoundedRect(thumb.translated(0,1.1),9,9)
+        p.setBrush(g.QColor("#F2F4F8" if enabled else t["disabled"]))
+        p.drawRoundedRect(thumb,9,9)
         if self.hasFocus() and enabled:
             p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QColor(t["accent"]),1,c.Qt.DotLine))
             p.drawRoundedRect(track.adjusted(-1,-1,1,1),13,13)
@@ -597,33 +557,26 @@ class LiquidSegments(w.QWidget):
         r=c.QRectF(self.rect()).adjusted(1,1,-1,-1)
         tray_rad=min(8.5,r.height()/2)
         seg_rad=min(6.5,max(2.,tray_rad-2.0))
-        lens=self._track.sample(r,tray_rad,readable=True)
+        self._track.sample(r,tray_rad,readable=True)
         p.setPen(c.Qt.NoPen)
-        from .theme import is_liquid
-        liq=is_liquid(self)
         backdrop=backdrop_for(self)
         has_img=bool(backdrop and backdrop._content_image is not None)
-        if lens is not None:
-            p.drawPixmap(r,lens,c.QRectF(lens.rect()))
-            # Over imagery keep the trough genuinely translucent smoked glass;
-            # on solid dark canvas keep deep crisp contrast.
-            trough=g.QColor(10,11,13,92 if has_img else 215)
-            p.setBrush(trough);p.drawRoundedRect(r,tray_rad,tray_rad)
-            if not has_img:
-                p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QColor(255,255,255,26),1.0))
-                p.drawRoundedRect(r.adjusted(.5,.5,-.5,-.5),max(1.,tray_rad-.5),max(1.,tray_rad-.5))
-                p.setPen(c.Qt.NoPen)
+        if has_img:
+            _draw_frosted_bg(p,self,r,tray_rad,backdrop)
+            p.setBrush(g.QColor(12,13,16,135))
+            p.drawRoundedRect(r,tray_rad,tray_rad)
+            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QColor(255,255,255,20),1.0))
+            p.drawRoundedRect(r.adjusted(.5,.5,-.5,-.5),max(1.,tray_rad-.5),max(1.,tray_rad-.5))
+            p.setPen(c.Qt.NoPen)
         else:
             p.setBrush(g.QColor(t["input"]))
             p.setPen(g.QPen(g.QColor(t["soft_border"]),1.0))
             p.drawRoundedRect(r.adjusted(.5,.5,-.5,-.5),max(1.,tray_rad-.5),max(1.,tray_rad-.5))
             p.setPen(c.Qt.NoPen)
-        endpoints=[]
         for button,cache in zip(self._buttons,self._endpoint_caches):
             bounds=c.QRectF(button.geometry()).adjusted(1,1,-1,-1)
-            endpoints.append(cache.sample(bounds,seg_rad,readable=False))
+            cache.sample(bounds,seg_rad,readable=False)
         target=c.QRectF(self._buttons[self._index].geometry()).adjusted(1,1,-1,-1)
-        selected=endpoints[self._index]
         segment=c.QRectF(target)
         first=c.QRectF(self._buttons[0].geometry()).adjusted(1,1,-1,-1)
         last=c.QRectF(self._buttons[-1].geometry()).adjusted(1,1,-1,-1)
@@ -637,22 +590,15 @@ class LiquidSegments(w.QWidget):
         if not self._offset.running:segment=surface_rect(segment,self._feedbacks[self._index])
         clip=g.QPainterPath();clip.addRoundedRect(r,tray_rad,tray_rad)
         p.setClipPath(clip)
-        if selected is not None:
-            p.setBrush(g.QColor(0,0,0,64 if has_img else 92));p.drawRoundedRect(segment.translated(0,1.2),seg_rad,seg_rad)
-            p.drawPixmap(segment,selected,c.QRectF(selected.rect()))
-            if has_img:
-                glaze=g.QLinearGradient(segment.topLeft(),segment.bottomLeft())
-                glaze.setColorAt(0,g.QColor(255,255,255,26));glaze.setColorAt(.6,g.QColor(255,255,255,4));glaze.setColorAt(1,g.QColor(255,255,255,10))
-                p.setBrush(glaze);p.drawRoundedRect(segment,seg_rad,seg_rad)
-            else:
-                pill=g.QLinearGradient(segment.topLeft(),segment.bottomLeft())
-                pill.setColorAt(0,g.QColor(42,50,68,235));pill.setColorAt(1,g.QColor(28,34,48,242))
-                p.setBrush(pill);p.drawRoundedRect(segment,seg_rad,seg_rad)
-                rim=g.QLinearGradient(segment.topLeft(),segment.bottomLeft())
-                rim.setColorAt(0,g.QColor(255,255,255,74));rim.setColorAt(1,g.QColor(255,255,255,18))
-                p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),.95))
-                p.drawRoundedRect(segment.adjusted(.45,.45,-.45,-.45),max(1.,seg_rad-.45),max(1.,seg_rad-.45))
-                p.setPen(c.Qt.NoPen)
+        p.setBrush(g.QColor(0,0,0,42));p.drawRoundedRect(segment.translated(0,1.0),seg_rad,seg_rad)
+        if has_img:
+            pill=g.QLinearGradient(segment.topLeft(),segment.bottomLeft())
+            pill.setColorAt(0,g.QColor(255,255,255,30))
+            pill.setColorAt(1,g.QColor(255,255,255,18))
+            p.setBrush(pill);p.drawRoundedRect(segment,seg_rad,seg_rad)
+            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QColor(255,255,255,38),1.0))
+            p.drawRoundedRect(segment.adjusted(.5,.5,-.5,-.5),max(1.,seg_rad-.5),max(1.,seg_rad-.5))
+            p.setPen(c.Qt.NoPen)
         else:
             pill=g.QLinearGradient(segment.topLeft(),segment.bottomLeft())
             pill.setColorAt(0,g.QColor(t["btn_top"]));pill.setColorAt(1,g.QColor(t["btn_bottom"]))
@@ -931,41 +877,30 @@ class LiquidComboBox(w.QComboBox):
         p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
         r=c.QRectF(self.rect()).adjusted(1,1,-1,-1)
         radius=min(7.0,r.height()/2)
-        lens=self._lens.sample(r,radius,readable=True) if self.isEnabled() else None
+        if self.isEnabled():
+            self._lens.sample(r,radius,readable=True)
         p.setPen(c.Qt.NoPen)
         visual=surface_rect(r,self._interaction)
-        if lens is not None:
-            p.drawPixmap(visual,lens,c.QRectF(lens.rect()))
-            backdrop=backdrop_for(self)
-            has_img=bool(backdrop and backdrop._content_image is not None)
-            body=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
-            if has_img:
-                body.setColorAt(0,g.QColor(255,255,255,22))
-                body.setColorAt(.55,g.QColor(12,13,15,62))
-                body.setColorAt(1,g.QColor(12,13,15,88))
-            else:
-                body.setColorAt(0,g.QColor(18,24,36,195))
-                body.setColorAt(1,g.QColor(10,14,22,215))
-            p.setBrush(body);p.drawRoundedRect(visual,radius,radius)
+        backdrop=backdrop_for(self)
+        has_img=bool(backdrop and backdrop._content_image is not None)
+        if self.isEnabled() and has_img:
+            _draw_frosted_bg(p,self,visual,radius,backdrop)
+            p.setBrush(g.QColor(16,18,22,138))
+            p.drawRoundedRect(visual,radius,radius)
         else:
             color=g.QColor(t["input"] if self.isEnabled() else t["surface"])
             if not self.isEnabled():color.setAlpha(155)
             p.setBrush(color);p.drawRoundedRect(visual,radius,radius)
         if self.isEnabled() and self._popup_motion.value>0.01:
-            glow=g.QColor(t["accent"]);glow.setAlpha(int(18*self._popup_motion.value))
+            glow=g.QColor(t["accent"]);glow.setAlpha(int(14*self._popup_motion.value))
             p.setBrush(glow);p.drawRoundedRect(visual,radius,radius)
-        backdrop=backdrop_for(self)
-        has_img=bool(backdrop and backdrop._content_image is not None)
         if ((self.hasFocus() and self._keyboard_focus) or self._open) and self.isEnabled():
-            edge=g.QColor(t["accent"]);edge.setAlpha(215)
-            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(edge,1.0))
+            edge=g.QColor(t["accent"]);edge.setAlpha(205)
         elif has_img and self.isEnabled():
-            rim=g.QLinearGradient(visual.topLeft(),visual.bottomRight())
-            rim.setColorAt(0,g.QColor(255,255,255,115));rim.setColorAt(.45,g.QColor(255,255,255,34));rim.setColorAt(1,g.QColor(255,255,255,72))
-            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),1.0))
+            edge=g.QColor(255,255,255,28)
         else:
-            edge=g.QColor(t["btn_border"]);edge.setAlpha(190 if self.isEnabled() else 80)
-            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(edge,1.0))
+            edge=g.QColor(t["btn_border"]);edge.setAlpha(175 if self.isEnabled() else 75)
+        p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(edge,1.0))
         p.drawRoundedRect(visual.adjusted(.5,.5,-.5,-.5),max(1.,radius-.5),max(1.,radius-.5))
         paint_feedback(p,visual,radius,self._interaction)
         text_rect=r.adjusted(9,0,-24,0)

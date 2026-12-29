@@ -1,3 +1,34 @@
+# 1.12.6 现代磨砂玻璃（Frosted Glass）材质转型与多运行时验证
+
+环境：Windows 11（win32）· `QT_QPA_PLATFORM=offscreen`，覆盖 4 套真实 Qt 运行时（顺序执行，全部一次通过）：
+
+| 运行时 | 单元测试 | `smoke.py` | 备注 |
+| --- | --- | --- | --- |
+| 独立 Python 3.13.15 · PySide6 6.8.3 | **109 / 109**（49.197s） | PASS | 含 `blender_companion --probe`（`1.12.6`） |
+| Maya 2024 `mayapy`（Python 3.10.8 · **PySide2 5.15.2.1**） | **109 / 109**（47.827s） | PASS | 零失败 |
+| Maya 2025 `mayapy`（Python 3.11.4 · **PySide6 6.5.3**） | **109 / 109**（48.875s） | PASS | 零失败 |
+| Maya 2026 `mayapy`（Python 3.11.9 · **PySide6 6.5.3**） | **109 / 109**（49.857s） | PASS | 零失败 |
+
+4 套运行时均未设置 `QApplication` 全局 QSS。
+
+## 性能回归基准（PySide6 6.8.3）
+
+- `bench_motion`（压力）：136 ticks / 28 retarget，median 16.00ms，p95 19.94ms，max 23.75ms，>25ms **0 次**，idle 0。
+- `bench_liquid`：首次渲染 714.8ms，148 ticks / 11 retarget，median 15.99ms，p95 17.16ms，max 20.11ms，>25ms **0 次**，缓存 `1/1/1/1/1/3`，idle 0。
+- `bench_navigation 330`：148 ticks / 15 次切换，p95 17.38ms，max 19.60ms，>25ms **0 次**，缓存 `7 → 7`，idle 0。
+- `bench_scroll`：40 步滚动 median 25.47ms，p95 28.8ms，滚动构建 4 次，停稳后 21 次。
+- `bench_large_model 20000`（1.0×）：加载 136.9ms，默认滚动 med 13.52ms / p95 18.59ms，轻量委托 med 17.62ms / p95 20.55ms，筛选 max 322.72ms，主题切换 max 42.12ms，RSS 38.2 → 51.6 → 54.9 MiB，idle 0。
+
+## 目视检查
+
+- 逐张复核 `docs/component-studio.png`、`docs/component-overlays-data.png`、`docs/liquid-interaction.png` 与 `docs/liquid-dark.png`：
+  - 彻底消除亮白边框与边缘折射畸变，卡片与按钮统一为平滑中性深磨砂面 + `2.5%` 喷砂微颗粒肌理 + 极细 `1px` 发丝边；
+  - `liquid-interaction.png` 四态（`Rest / Hover · Left / Hover · Right / Pressed`）无底框接缝，悬停哑光微光克制自然；
+  - `liquid-dark.png` 彩色背景图上磨砂卡片、分段器、开关与按钮层次沉稳清晰，零塑料反光感。
+- 尚未实测边界：完整交互式 `maya.exe` GUI `workspaceControl` 停靠窗口、真实 Blender Operator 拉起、物理多屏高 DPI 及 Linux X11 / Wayland 桌面。
+
+---
+
 # 1.12.5 石墨灰 Liquid Glass 折射边重构与低饱和护眼配色验证
 
 环境：Windows 11（win32）· `QT_QPA_PLATFORM=offscreen`，覆盖 4 套真实 Qt 运行时：

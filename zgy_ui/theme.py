@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent / "resources"
 PALETTE = json.loads((ROOT / "daiqing_palette.json").read_text(encoding="utf-8"))["rgb"]
 THEME_IDS = ("daiqing-dark", "heritage", "liquid-dark")
 _LEGACY_IDS = ("daiqing-dark", "daiqing-light", "heritage", "liquid-dark", "liquid-light")
-_RETIRED = {"daiqing-light":"daiqing-dark", "liquid-light":"liquid-dark"}
+_RETIRED = {"daiqing-light":"daiqing-dark", "liquid-light":"liquid-dark", "frosted-dark":"liquid-dark"}
 # High-contrast, low-glare studio palettes. Themes change color/material only;
 # layout metrics remain identical across all three themes. Never use app-wide QSS.
 THEMES = {
@@ -53,7 +53,7 @@ THEMES = {
 
 # Optical theme: neutral graphite studio ground with calm low-glare
 # steel-sapphire accent and desaturated semantic tones.
-THEMES["liquid-dark"] = dict(THEMES["daiqing-dark"], label="Liquid Glass",
+THEMES["liquid-dark"] = dict(THEMES["daiqing-dark"], label="磨砂玻璃",
     canvas="#141518", base="#0E0F12", glow="#3C4E66", surface="#1E2024", panel="#26282E",
     input="#15171A", border="#3B3E46", highlight="#6B788A", text="#ECEEF2", muted="#A2A7B0",
     subtle="#848A94", accent="#4D78A8", accent_text="#F5F7FA", accent_hover="#5E89B8",
@@ -67,7 +67,7 @@ THEMES["liquid-dark"] = dict(THEMES["daiqing-dark"], label="Liquid Glass",
 for _id, _tokens in THEMES.items():
     liquid = _id == "liquid-dark"
     _tokens.update(
-        field_bg="rgba(10,11,13,118)" if liquid else _tokens["input"],
+        field_bg="rgba(10,11,13,122)" if liquid else _tokens["input"],
         control_bg="#26282E" if liquid else _tokens["panel"],
         control_hover="#31343C" if liquid else _tokens["selected"],
         soft_border="rgba(255,255,255,26)" if liquid else ("#1F2E3D" if _id == "daiqing-dark" else "#232A3B"),

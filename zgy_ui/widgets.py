@@ -74,7 +74,7 @@ class MotionButton(w.QPushButton):
             p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
             paint_feedback(p,r,7,self._interaction,primary=role_name=="primary",quiet=True)
             p.end();return
-        lens=self._optics.sample(r,min(7.,r.height()/2),readable=True)
+        self._optics.sample(r,min(7.,r.height()/2),readable=True)
         visual=surface_rect(r,self._interaction)
         radius=min(7.,visual.height()/2)
         p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True);p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
@@ -87,64 +87,58 @@ class MotionButton(w.QPushButton):
             opacity=(hover*.9+press) if ghost else 1.
             p.save();p.setOpacity(min(1.,opacity))
             if not ghost:
-                p.setBrush(g.QColor(0,0,0,86+int(20*hover)))
-                p.drawRoundedRect(visual.translated(0,1.4),radius,radius)
-            if lens is not None:p.drawPixmap(visual,lens,c.QRectF(lens.rect()))
-            else:
+                p.setBrush(g.QColor(0,0,0,46+int(16*hover)))
+                p.drawRoundedRect(visual.translated(0,1.2),radius,radius)
+            if has_img and backdrop.blurred is not None:
+                from .liquid import _draw_frosted_bg
+                _draw_frosted_bg(p,self,visual,radius,backdrop)
+            elif not ghost:
                 p.setBrush(g.QColor(t["panel"]));p.drawRoundedRect(visual,radius,radius)
             p.restore()
         if primary:
             fill=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
             c0=g.QColor(t["primary_start"]);c1=g.QColor(t["primary_end"])
             if has_img:
-                # Translucent muted steel-sapphire crystal over refracted lens
-                c0.setAlpha(182);c1.setAlpha(202)
+                c0.setAlpha(220);c1.setAlpha(228)
             fill.setColorAt(0,c0);fill.setColorAt(1,c1)
             p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
-            if has_img:
-                caustic=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
-                caustic.setColorAt(0,g.QColor(255,255,255,48));caustic.setColorAt(.45,g.QColor(255,255,255,0));caustic.setColorAt(1,g.QColor(255,255,255,32))
-                p.setBrush(caustic);p.drawRoundedRect(visual,radius,radius)
-            # Crisp 1px top inner specular highlight + refined jewel outer rim
-            top_rim=g.QLinearGradient(visual.topLeft(),visual.bottomRight())
-            top_rim.setColorAt(0,g.QColor(255,255,255,148 if has_img else 92));top_rim.setColorAt(.40,g.QColor(255,255,255,26 if has_img else 14));top_rim.setColorAt(1,g.QColor(255,255,255,82) if has_img else g.QColor(0,0,0,36))
-            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(top_rim),1.0))
+            p.setBrush(c.Qt.NoBrush)
+            p.setPen(g.QPen(g.QColor(t["primary_border"]),1.0))
             p.drawRoundedRect(visual.adjusted(.5,.5,-.5,-.5),max(1.,radius-.5),max(1.,radius-.5))
+            if visual.width()>radius*2+4:
+                p.setPen(g.QPen(g.QColor(255,255,255,46),1.0))
+                p.drawLine(c.QPointF(visual.left()+radius,visual.top()+1.0),c.QPointF(visual.right()-radius,visual.top()+1.0))
             p.setPen(c.Qt.NoPen)
         elif role_name=="danger":
             fill=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
             if has_img:
-                fill.setColorAt(0,g.QColor(138,54,64,98));fill.setColorAt(1,g.QColor(84,32,40,126))
+                fill.setColorAt(0,g.QColor(135,58,66,86));fill.setColorAt(1,g.QColor(96,40,46,108))
             else:
                 fill.setColorAt(0,g.QColor("#3A2125"));fill.setColorAt(1,g.QColor(t["danger_bg"]))
             p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
-            if has_img:
-                drim=g.QLinearGradient(visual.topLeft(),visual.bottomRight())
-                drim.setColorAt(0,g.QColor(215,148,156,120));drim.setColorAt(.5,g.QColor(168,96,106,58));drim.setColorAt(1,g.QColor(215,148,156,80))
-                p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(drim),1.0))
-            else:
-                p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QColor(t["danger_border"]),1.0))
+            p.setBrush(c.Qt.NoBrush)
+            border=g.QColor(196,116,124,72) if has_img else g.QColor(t["danger_border"])
+            p.setPen(g.QPen(border,1.0))
             p.drawRoundedRect(visual.adjusted(.5,.5,-.5,-.5),max(1.,radius-.5),max(1.,radius-.5))
             p.setPen(c.Qt.NoPen)
         elif ghost:
             if hover>.01 or press>.01:
-                fill=g.QColor(255,255,255,int(28*hover+40*press)) if has_img else g.QColor(t["control_hover"])
+                fill=g.QColor(255,255,255,int(22*hover+32*press)) if has_img else g.QColor(t["control_hover"])
                 if not has_img:fill.setAlpha(int(190*hover+220*press))
                 p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
         else:
             fill=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
             if has_img:
-                # Pure neutral clear crystal glass tile over refracted backdrop
-                fill.setColorAt(0,g.QColor(255,255,255,24));fill.setColorAt(.5,g.QColor(255,255,255,3));fill.setColorAt(1,g.QColor(255,255,255,14))
+                fill.setColorAt(0,g.QColor(255,255,255,22));fill.setColorAt(1,g.QColor(255,255,255,12))
             else:
                 fill.setColorAt(0,g.QColor(t["btn_top"]));fill.setColorAt(1,g.QColor(t["btn_bottom"]))
             p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
-            rim=g.QLinearGradient(visual.topLeft(),visual.bottomRight() if has_img else visual.bottomLeft())
             if has_img:
-                rim.setColorAt(0,g.QColor(255,255,255,148));rim.setColorAt(.36,g.QColor(255,255,255,34));rim.setColorAt(.74,g.QColor(255,255,255,24));rim.setColorAt(1,g.QColor(255,255,255,94))
+                rim=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
+                rim.setColorAt(0,g.QColor(255,255,255,34));rim.setColorAt(1,g.QColor(255,255,255,20))
+                p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),1.0))
             else:
-                rim.setColorAt(0,g.QColor(255,255,255,64));rim.setColorAt(.35,g.QColor(t["btn_border"]));rim.setColorAt(1,g.QColor(t["btn_border"]))
-            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),1.0))
+                p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QColor(t["btn_border"]),1.0))
             p.drawRoundedRect(visual.adjusted(.5,.5,-.5,-.5),max(1.,radius-.5),max(1.,radius-.5))
             p.setPen(c.Qt.NoPen)
         paint_feedback(p,visual,radius,self._interaction,primary=primary)

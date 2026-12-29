@@ -6,10 +6,10 @@
 
 **精致、轻量、跨平台的 PySide 桌面组件库**
 
-统一设计令牌、Liquid Glass 光学材质与克制动效，让 DCC 工具保持清晰、一致、可访问的界面。
+统一设计令牌、克制磨砂玻璃材质与细腻动效，让 DCC 工具保持清晰、一致、可访问的界面。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.12.5-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.12.6-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#兼容性)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-618EA5)](#兼容性)
 
@@ -21,14 +21,14 @@
 
 ![真实 Qt 组件预览](docs/component-studio.png)
 
-[Liquid Glass](docs/component-studio.png) · [交互四态](docs/liquid-interaction.png) · [光学折射对照](docs/liquid-refraction.png) · [光学实景](docs/liquid-dark.png) · [黛青扁平](docs/component-flat.png) · [藏青扁平](docs/component-heritage.png) · [树 / 表格 / 标签页 / 分割器](docs/component-overlays-data.png) · [菜单](docs/component-menu.png) · [弹窗](docs/component-dialog.png)
+[磨砂玻璃](docs/component-studio.png) · [交互四态](docs/liquid-interaction.png) · [背景图实景](docs/liquid-dark.png) · [光学折射对照](docs/liquid-refraction.png) · [黛青扁平](docs/component-flat.png) · [藏青扁平](docs/component-heritage.png) · [树 / 表格 / 标签页 / 分割器](docs/component-overlays-data.png) · [菜单](docs/component-menu.png) · [弹窗](docs/component-dialog.png)
 
 以上预览全部来自同一套真实 Qt 控件渲染：主题只改变色彩与材质，不改变布局尺寸。
 
 ## 功能与目标
 
 - [x] 单一设计令牌源：字体、字号、间距、圆角、控件高度、状态与动效时长
-- [x] 一套 Liquid Glass 物理晶体光学主题（凸超椭圆斯涅尔折射、中性黑曜石烟晶卡片、135°/315° 对角双菲涅耳高光与内全反射厚度边），以及黛青、藏青两套现代扁平主题；无装饰背景图
+- [x] 一套克制现代磨砂玻璃主题（平滑模糊 + 中性暗雾面 + 微颗粒肌理 + 极细 1px 发丝边，兼容 `liquid-dark` / `frosted-dark` ID），以及黛青、藏青两套低饱和现代扁平主题；无装饰背景图
 - [x] 按钮、输入框、数字输入、下拉框、滑块、复选框、单选框、开关、搜索框、标签页 / 侧栏、卡片 / 分组框、流式换行布局、滚动条、进度条、树 / 列表 / 表格 / 轻量委托、菜单、Tooltip、弹窗、通知、状态徽章、状态栏、空状态、单行省略文本与自动堆叠分割器
 - [x] 主题只改变表现，不改变布局：切换主题不引发布局跳动，命中区域保持稳定
 - [x] 每个控件保留 Qt 原生键盘、焦点与禁用语义；隐藏或缩减动效时动画立即收敛
@@ -45,7 +45,7 @@
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.12.5"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.12.6"
 ```
 
 ```python
@@ -113,14 +113,15 @@ Liquid 主题为应用内光学模拟，不采集桌面或宿主视口，也不�
 
 ## 真实效果与验证
 
-- Windows 11 · 多运行时实测（Qt offscreen）：独立 Python 3.13.15（PySide6 6.8.3）、**Maya 2024 `mayapy`（PySide2 5.15.2.1）**、**Maya 2025 `mayapy`（PySide6 6.5.3）** 与 **Maya 2026 `mayapy`（PySide6 6.5.3）** 均通过 **109 / 109** 单元测试与 `smoke.py`（未设置 `QApplication` 全局 QSS）。
-- 20,000 行虚拟模型（PySide6 6.8.3）：`QTableView` 默认滚动 p95 18.25ms，`CompactItemDelegate` p95 18.57ms，进程 RSS 55.0 MiB，停止后 0 个活动动画。
-- 光学与导航基准（PySide6 6.8.3）：`bench_motion` max 23.41ms（>25ms 0 次）；`bench_liquid` p95 17.39ms（>25ms 0 次，缓存 1/1/1/1/1/3）；`bench_navigation 330` p95 17.32ms（>25ms 0 次，缓存 7 → 7）；`bench_scroll` p95 29.74ms；详见 [验证记录](docs/validation.md)。
+- Windows 11 · 多运行时实测（Qt offscreen）：独立 Python 3.13.15（PySide6 6.8.3）、**Maya 2024 `mayapy`（PySide2 5.15.2.1）**、**Maya 2025 `mayapy`（PySide6 6.5.3）** 与 **Maya 2026 `mayapy`（PySide6 6.5.3）** 全部 **109 / 109** 单元测试与 `smoke.py` 一次通过（未设置 `QApplication` 全局 QSS）。
+- 20,000 行虚拟模型（PySide6 6.8.3）：`QTableView` 默认滚动 p95 18.59ms，`CompactItemDelegate` p95 20.55ms，进程 RSS 54.9 MiB，停止后 0 个活动动画。
+- 动效、导航与滚动基准（PySide6 6.8.3）：`bench_motion` max 23.75ms（>25ms 0 次）；`bench_liquid` p95 17.16ms（>25ms 0 次，缓存 1/1/1/1/1/3）；`bench_navigation 330` p95 17.38ms（>25ms 0 次，缓存 7 → 7）；`bench_scroll` p95 28.8ms；详见 [验证记录](docs/validation.md)。
 
 ## 最近更新
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **1.12.6** | 转向克制现代**磨砂玻璃（Frosted Glass）**：去除廉价折射边与亮白高光，改为中性深石墨柔光背景、平滑磨砂 + 2.5% 微颗粒肌理与极细 1px 发丝边；保留全部 API 1 / 主题 ID 兼容，4 套 Qt 运行时 109/109 一次通过 |
 | **1.12.5** | 石墨灰 Liquid Glass 重构：中性柔焦形体背景 + 六层玻璃卡片栈与 5 环羽化 12px 真实折射边；全主题强调色与语义色全面降饱和护眼；独立 PySide6 与 Maya 2024–2026 全通过 109/109 单测 |
 | **1.12.4** | 新增内置柔和模糊环境光场 `ambient_backdrop()`，并将按钮、下拉框与卡片升级为晶莹剔透的半透折射玻璃质感（`demo.py` 与 Studio 同步接入）；109 项单测在 PySide6 与 Maya 2024 / 2025 全通过 |
 | **1.12.3** | 修正暗色背景图上的 Liquid Glass 光学：用保对比度乘性透射提亮替代常白雾底、两段平滑模糊、消除折射控件双边框与过暗凹槽、输入框改为半透暗晶，让暗背景下的玻璃真正清透自然 |

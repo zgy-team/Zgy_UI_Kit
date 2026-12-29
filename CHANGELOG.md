@@ -1,5 +1,13 @@
 # 更新记录
 
+## 1.12.6 · 转向克制现代磨砂玻璃（Frosted Glass）材质，彻底移除廉价亮白折射边
+- **材质定位切换为现代磨砂玻璃（保留全部 API 1 与主题 ID 兼容）**（`zgy_ui/material.py`、`zgy_ui/liquid.py`、`zgy_ui/widgets.py`、`zgy_ui/interaction.py`、`zgy_ui/theme.py`）：
+  - `THEME_IDS` 保持 `("daiqing-dark", "heritage", "liquid-dark")` 不变，显示标签更新为 **`磨砂玻璃`**，并新增 `"frosted-dark"` 兼容别名；`lens_map()` / `render_lens()` 公共接口保留。
+  - **背景**：`ambient_backdrop()` 移除球体与斜向缎带，改为中性深石墨柔光基底（`#25272B → #1C1E22 → #15171A`）与极宽低对比度光影过渡，两段平滑散焦无色偏。
+  - **磨砂卡片**：`GlassSurface` 彻底移除 12px 折射边与高亮度白边，改为平滑模糊背景 + 中性深雾面层 + 确定性 `64×64` 单色微颗粒喷砂肌理（`2.5%` 透明度，独立模块缓存不触碰 `backdrop._grain`）+ 极克制的 `1px` 低存在感发丝边（`rgba(255,255,255,30 → 18)`）与柔和贴地阴影。
+  - **磨砂控件**：`MotionButton`、`LiquidButton`、`LiquidSegments`、`LiquidComboBox`、`LiquidSwitch` 全部去除透镜畸变与亮白反光边框，统一为半透磨砂面 + 极细发丝边 + 哑光白圆钮开关 + 克制的悬停/按压反馈。
+- **跨运行时验证**：独立 PySide6 6.8.3 与本机 Maya 2024（PySide2 5.15.2.1）、Maya 2025 / 2026（PySide6 6.5.3）全部 109/109 单测与 `smoke.py` 一次通过。
+
 ## 1.12.5 · 石墨灰 Liquid Glass 真实折射边重构与全主题低饱和护眼配色
 - **中性石墨灰背景与六层玻璃卡片折射边**（`zgy_ui/liquid.py`、`zgy_ui/material.py`）：
   - 重写 `ambient_backdrop()` 为中性石墨灰柔焦摄影感背景（`#3A3C41 → #232528` 垂直基底、3 颗柔焦浅灰球体、1 条左下至右上斜向缎带、2 处暗灰景深池与顶部 12% 标题安全暗化区，1/3 温和散焦保留可辨轮廓），彻底移除蓝紫发光氛围。
