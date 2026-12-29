@@ -1,5 +1,12 @@
 # 更新记录
 
+## 1.12.4 · 柔和模糊环境光场与晶莹剔透 Liquid Glass 控件材质
+- **新增内置柔和模糊环境光场 `ambient_backdrop(width, height)`**（`zgy_ui.liquid`，并从 `zgy_ui` 顶层惰性导出）：
+  - 纯代码合成深黑曜石上的柔焦散景环境光场（两段平滑光学散焦，无外部图片、无杂乱线条），配合 `set_liquid_backdrop(root, ambient_backdrop())` 一行即可为 Liquid Glass 提供真实纵深与折射光源，同时保持默认纯色画布零改动、且扁平主题自动忽略背景图。
+- **晶莹剔透控件材质升级**（`zgy_ui/widgets.py`、`zgy_ui/liquid.py`、`zgy_ui/material.py`、`zgy_ui/theme.py`）：
+  - 有背景图或模糊环境光场时，`MotionButton` 主按钮改为半透背光蓝宝石晶感（折射透镜 + 半透宝石釉 + 内焦散回光 + 锐利 1px 对角高光），次按钮与 `LiquidButton`、`LiquidComboBox` 改用透明晶棱与底缘微焦散，危险按钮改为半透红宝石晶感；`GlassSurface` 卡片增强顶缘柔光与 1px 菲涅耳棱边；`field_bg` 细调为 `rgba(5,8,14,126)`。
+  - `tools/component_studio.py` 与 `demo.py` 在 `liquid-dark` 下默认接入 `ambient_backdrop()`，并消除 `docs/liquid-interaction.png` 四态展板接缝；新增 `test_ambient_backdrop_provides_smooth_defocused_texture` 单元测试（总计 109 项）。
+
 ## 1.12.3 · 暗色背景 Liquid Glass 光学透射与半透层次修正
 - **解决暗色背景图上玻璃发脏、发暗与双边框突兀的问题**（`zgy_ui/liquid.py`、`zgy_ui/material.py`、`zgy_ui/theme.py`、`zgy_ui/widgets.py`）：
   - `render_lens()` 摒弃会冲淡暗部产生灰雾的常数白膜，改为**保对比度乘性透射提亮**（暗景 `1.12–1.18×` + 极低雾底 `0.008–0.012` + 高饱和色散）与**各向异性菲涅耳棱边**（转角锐利聚光、直边近乎隐形），让暗部保持深邃通透、背景色彩在玻璃内晶莹折射，不再比原图更暗或发灰。

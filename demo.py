@@ -6,7 +6,7 @@ from zgy_ui import __version__
 from zgy_ui.theme import THEME_IDS, THEMES, apply_theme
 from zgy_ui.motion import set_motion_scale
 from zgy_ui.performance import QUALITY_MODES, performance_snapshot, set_quality_tier
-from zgy_ui.liquid import LiquidComboBox
+from zgy_ui.liquid import LiquidComboBox, ambient_backdrop, set_liquid_backdrop
 from zgy_ui.controls import (
     SearchField, MotionSlider, EmptyState, Divider,
     GlassSplitter, FlowLayout, ElidedLabel, CompactItemDelegate, StatusBadge,
@@ -430,11 +430,18 @@ def build_demo():
         set_quality_tier(root, mode)
         refresh_perf()
 
+    ambient_tex = ambient_backdrop(960, 720)
+
+    def on_theme_changed(idx):
+        tid = THEME_IDS[idx]
+        apply_theme(root, tid)
+        set_liquid_backdrop(root, ambient_tex if tid == "liquid-dark" else None)
+
     quality.currentIndexChanged.connect(on_quality_changed)
-    theme.currentIndexChanged.connect(lambda value: apply_theme(root, THEME_IDS[value]))
+    theme.currentIndexChanged.connect(on_theme_changed)
     default_idx = THEME_IDS.index("liquid-dark") if "liquid-dark" in THEME_IDS else 0
     theme.setCurrentIndex(default_idx)
-    apply_theme(root, THEME_IDS[default_idx])
+    on_theme_changed(default_idx)
     refresh_perf()
     return root
 

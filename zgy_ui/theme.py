@@ -67,7 +67,7 @@ THEMES["liquid-dark"] = dict(THEMES["daiqing-dark"], label="Liquid Glass",
 for _id, _tokens in THEMES.items():
     liquid = _id == "liquid-dark"
     _tokens.update(
-        field_bg="rgba(5,8,14,142)" if liquid else _tokens["input"],
+        field_bg="rgba(5,8,14,126)" if liquid else _tokens["input"],
         control_bg="#1B2130" if liquid else _tokens["panel"],
         control_hover="#242C3F" if liquid else _tokens["selected"],
         soft_border="rgba(255,255,255,24)" if liquid else ("#1F2E3D" if _id == "daiqing-dark" else "#232A3B"),

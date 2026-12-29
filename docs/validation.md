@@ -1,3 +1,14 @@
+# 1.12.4 模糊环境光场与晶莹剔透 Liquid Glass 控件材质验证
+
+环境：Windows 11（win32）· `QT_QPA_PLATFORM=offscreen`，覆盖 3 套真实 Qt 运行时：
+- **独立 Python 3.13.15 · PySide6 6.8.3**：**109 / 109** 单元测试通过（45.769s，新增 `test_ambient_backdrop_provides_smooth_defocused_texture`），`smoke.py` 与 `blender_companion --probe` 通过；`bench_motion` max 22.81ms（>25ms 0 次）；`bench_liquid` p95 17.00ms（>25ms 0 次，缓存 `1/1/1/1/1/3`）；`bench_navigation 330` p95 16.75ms（>25ms 0 次，缓存 `7 → 7`）；`bench_large_model 20000` 默认滚动 p95 14.09ms / 轻量委托 p95 16.43ms / RSS 55.1 MiB / idle 0。
+- **本机 Maya 2024 `mayapy`（Python 3.10.8 · PySide2 5.15.2.1）**：**109 / 109** 单元测试通过（45.752s），`smoke.py` PASS。
+- **本机 Maya 2025 `mayapy`（Python 3.11.4 · PySide6 6.5.3）**：**109 / 109** 单元测试通过（46.641s），`smoke.py` PASS。
+- 目视复核 `docs/component-studio.png`、`docs/liquid-interaction.png`、`docs/component-overlays-data.png`、`docs/liquid-dark.png` 与 `docs/component-flat.png`：柔和散景背景使 Liquid Glass 卡片与按钮呈现晶莹通透质感，主/次/危险/晶透按钮层次清晰，四态展板无裁切接缝，扁平主题自动保持纯色无背景图。
+- 尚未实测边界：完整交互式 `maya.exe` GUI 停靠窗口、真实 Blender Operator 拉起、物理多屏高 DPI 与 Linux 桌面。
+
+---
+
 # 1.12.3 暗色背景 Liquid Glass 光学透射与半透层次修正验证
 
 环境：Windows 11（win32）· `QT_QPA_PLATFORM=offscreen`，验证两套核心运行时：

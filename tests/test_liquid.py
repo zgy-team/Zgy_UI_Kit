@@ -109,4 +109,16 @@ class OpticsTests(unittest.TestCase):
             self.assertIsNone(control._lens.pixmap)
             self.assertIsNone(render_lens(backdrop_for(self.root),c.QRectF(0,0,80,30)))
 
+    def test_ambient_backdrop_provides_smooth_defocused_texture(self):
+        from zgy_ui.liquid import ambient_backdrop
+        img=ambient_backdrop(320,240)
+        self.assertFalse(img.isNull())
+        self.assertEqual((img.width(),img.height()),(320,240))
+        # Ambient light pools create genuine tonal depth rather than a flat fill.
+        samples={img.pixelColor(x,y).getRgb()[:3] for x in (20,160,280) for y in (20,120,210)}
+        self.assertGreater(len(samples),2)
+        set_liquid_backdrop(self.root,img)
+        back=backdrop_for(self.root);back.ensure()
+        self.assertGreater(back.background.width(),16)
+
 if __name__=="__main__":unittest.main()

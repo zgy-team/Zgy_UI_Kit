@@ -13,7 +13,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from zgy_ui.qt import QtWidgets as w, QtGui as g, QtCore as c
 from zgy_ui.theme import apply_theme, THEME_IDS
 from zgy_ui.widgets import GlassCard, MotionButton, GlassCheckBox, role
-from zgy_ui.liquid import LiquidButton, LiquidSwitch, LiquidSegments, LiquidComboBox
+from zgy_ui.liquid import LiquidButton, LiquidSwitch, LiquidSegments, LiquidComboBox, ambient_backdrop, set_liquid_backdrop
 from zgy_ui.components import AnimatedProgressBar
 from zgy_ui.controls import (
     SearchField, MotionSlider, EmptyState, Divider,
@@ -134,12 +134,17 @@ def sync():
     search.end(False)
 
 for theme in ("liquid-dark", "daiqing-dark", "heritage"):
-    apply_theme(root, theme); wait(260)
+    apply_theme(root, theme)
+    if theme == "liquid-dark":
+        set_liquid_backdrop(root, ambient_backdrop(880, 740))
+    wait(260)
     sync()
     root.grab().save(str(out / (theme + ".png")))
 
 # Capture the same real native interaction state at fixed intervals.
-apply_theme(root, "liquid-dark"); wait(240); sync()
+apply_theme(root, "liquid-dark")
+set_liquid_backdrop(root, ambient_backdrop(880, 740))
+wait(240); sync()
 b = segment._buttons[0]; point = b.rect().center()
 
 
@@ -187,14 +192,15 @@ if strip_btn is not None:
     sheet.fill(g.QColor("#090C12"))
     sp = g.QPainter(sheet); sp.setRenderHint(g.QPainter.Antialiasing, True)
     lbl_font = g.QFont(app.font()); lbl_font.setPixelSize(11); sp.setFont(lbl_font)
+    sample_bg = captures[0][1].toImage().pixelColor(1, 1)
     for i, (caption, pm) in enumerate(captures):
         x0 = 12 + i * cell_w
         card_r = c.QRectF(x0 + 4, 12, cell_w - 8, cell_h)
-        sp.setPen(g.QPen(g.QColor(255, 255, 255, 28), 1.0))
-        sp.setBrush(g.QColor("#121620"))
+        sp.setPen(g.QPen(g.QColor(255, 255, 255, 36), 1.0))
+        sp.setBrush(sample_bg)
         sp.drawRoundedRect(card_r, 12, 12)
         sp.drawPixmap(int(x0 + (cell_w - pm.width()) / 2), 24, pm)
-        sp.setPen(g.QColor("#96A2B8"))
+        sp.setPen(g.QColor("#B8C6DC"))
         sp.drawText(c.QRectF(x0, 28 + pm.height(), cell_w, 22), c.Qt.AlignCenter, caption)
     sp.end()
     sheet.save(str(out / "liquid-interaction.png"))
@@ -295,6 +301,7 @@ dlg_card.content.addWidget(tip_note)
 bottom_row.addWidget(dlg_card, 1)
 
 apply_theme(data_root, "liquid-dark")
+set_liquid_backdrop(data_root, ambient_backdrop(880, 680))
 data_root.show(); wait(260)
 tree.setFocus(c.Qt.MouseFocusReason); wait(40)
 data_root.grab().save(str(out / "overlays-data.png"))

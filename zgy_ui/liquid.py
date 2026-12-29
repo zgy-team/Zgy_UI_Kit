@@ -254,6 +254,52 @@ class LensCache:
         return self.pixmap
 
 
+def ambient_backdrop(width=960,height=720):
+    """Synthesize a deeply blurred, low-key atmospheric light-field for Liquid Glass.
+
+    Pure defocused studio light pools over deep obsidian — zero sharp noise or
+    decorative clutter — so frosted cards and refractive controls read as
+    crystal-clear glass with genuine depth while keeping text effortless to read.
+    """
+    w_px=max(64,int(width));h_px=max(64,int(height))
+    img=g.QImage(w_px,h_px,g.QImage.Format_ARGB32_Premultiplied)
+    img.fill(g.QColor("#060911"))
+    p=g.QPainter(img);p.setRenderHint(g.QPainter.Antialiasing,True)
+    p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
+    p.setPen(c.Qt.NoPen)
+    # Deep ambient vertical base
+    base=g.QLinearGradient(0,0,w_px,h_px)
+    base.setColorAt(0.0,g.QColor("#08101E"))
+    base.setColorAt(0.5,g.QColor("#060A13"))
+    base.setColorAt(1.0,g.QColor("#08131E"))
+    p.fillRect(c.QRectF(0,0,w_px,h_px),base)
+    # Soft defocused studio light orbs (balanced so Primary sapphire stands out
+    # cleanly while transparent crystal Secondary/LiquidButton catch luminous depth)
+    orbs=(
+        (0.14, 0.16, 0.50, (24, 68, 128, 122), (14, 42, 88, 52)),
+        (0.46, 0.22, 0.52, (24, 118, 178, 138), (12, 66, 116, 52)),
+        (0.84, 0.26, 0.48, (20, 146, 172, 142), (10, 74, 108, 52)),
+        (0.24, 0.72, 0.52, (42, 72, 156, 134), (18, 36, 92, 46)),
+        (0.76, 0.80, 0.50, (18, 126, 158, 138), (10, 62, 92, 48)),
+        (0.54, 0.08, 0.34, (130, 198, 255, 56), (62, 132, 210, 16)),
+    )
+    scale_r=max(w_px,h_px)
+    for cx,cy,rad,c0,c1 in orbs:
+        center=c.QPointF(w_px*cx,h_px*cy)
+        r=scale_r*rad
+        grad=g.QRadialGradient(center,r)
+        grad.setColorAt(0.0,g.QColor(*c0))
+        grad.setColorAt(0.46,g.QColor(*c1))
+        grad.setColorAt(1.0,g.QColor(0,0,0,0))
+        p.setBrush(grad)
+        p.drawEllipse(center,r,r)
+    p.end()
+    # Two-pass smooth optical defocus guarantees velvety bokeh with zero banding.
+    s1=img.scaled(max(24,w_px//6),max(24,h_px//6),c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
+    s2=s1.scaled(w_px,h_px,c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
+    return s2
+
+
 def set_liquid_backdrop(root,image):
     """Optional app-owned visual content under the lenses; never captures a host."""
     backdrop=getattr(root,"_zgy_material_backdrop",None)
@@ -320,11 +366,15 @@ class LiquidButton(w.QAbstractButton):
             p.drawPixmap(surface,lens,c.QRectF(lens.rect()))
             if self.isEnabled():
                 if has_img:
-                    # Over imagery, let the refracted crystal lens own the optics
-                    # and rim directly — no double border or murky dark wash.
+                    # Crystal-clear liquid lens: subtle top specular + crisp bottom caustic bounce.
                     glaze=g.QLinearGradient(surface.topLeft(),surface.bottomLeft())
-                    glaze.setColorAt(0,g.QColor(255,255,255,16));glaze.setColorAt(.55,g.QColor(255,255,255,0));glaze.setColorAt(1,g.QColor(0,0,0,18))
+                    glaze.setColorAt(0,g.QColor(255,255,255,34));glaze.setColorAt(.48,g.QColor(255,255,255,4));glaze.setColorAt(.86,g.QColor(255,255,255,2));glaze.setColorAt(1,g.QColor(170,220,255,26))
                     p.setBrush(glaze);p.drawRoundedRect(surface,srad,srad)
+                    rim=g.QLinearGradient(surface.topLeft(),surface.bottomRight())
+                    rim.setColorAt(0,g.QColor(255,255,255,148));rim.setColorAt(.36,g.QColor(255,255,255,36));rim.setColorAt(.72,g.QColor(255,255,255,26));rim.setColorAt(1,g.QColor(255,255,255,96))
+                    p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),1.0))
+                    p.drawRoundedRect(surface.adjusted(.5,.5,-.5,-.5),max(1.,srad-.5),max(1.,srad-.5))
+                    p.setPen(c.Qt.NoPen)
                 else:
                     # Machined dark obsidian crystal fill (tactile, deep, never grey haze)
                     body=g.QLinearGradient(surface.topLeft(),surface.bottomLeft())
@@ -852,8 +902,13 @@ class LiquidComboBox(w.QComboBox):
             backdrop=backdrop_for(self)
             has_img=bool(backdrop and backdrop._content_image is not None)
             body=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
-            body.setColorAt(0,g.QColor(18,24,36,110 if has_img else 195))
-            body.setColorAt(1,g.QColor(10,14,22,135 if has_img else 215))
+            if has_img:
+                body.setColorAt(0,g.QColor(255,255,255,22))
+                body.setColorAt(.55,g.QColor(10,16,28,62))
+                body.setColorAt(1,g.QColor(10,16,28,88))
+            else:
+                body.setColorAt(0,g.QColor(18,24,36,195))
+                body.setColorAt(1,g.QColor(10,14,22,215))
             p.setBrush(body);p.drawRoundedRect(visual,radius,radius)
         else:
             color=g.QColor(t["input"] if self.isEnabled() else t["surface"])
@@ -862,9 +917,19 @@ class LiquidComboBox(w.QComboBox):
         if self.isEnabled() and self._popup_motion.value>0.01:
             glow=g.QColor(t["accent"]);glow.setAlpha(int(18*self._popup_motion.value))
             p.setBrush(glow);p.drawRoundedRect(visual,radius,radius)
-        edge=g.QColor(t["accent"] if (self.hasFocus() and self._keyboard_focus) or self._open else t["btn_border"])
-        edge.setAlpha(210 if ((self.hasFocus() and self._keyboard_focus) or self._open) and self.isEnabled() else 190 if self.isEnabled() else 80)
-        p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(edge,1.0));p.drawRoundedRect(visual.adjusted(.5,.5,-.5,-.5),max(1.,radius-.5),max(1.,radius-.5))
+        backdrop=backdrop_for(self)
+        has_img=bool(backdrop and backdrop._content_image is not None)
+        if ((self.hasFocus() and self._keyboard_focus) or self._open) and self.isEnabled():
+            edge=g.QColor(t["accent"]);edge.setAlpha(215)
+            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(edge,1.0))
+        elif has_img and self.isEnabled():
+            rim=g.QLinearGradient(visual.topLeft(),visual.bottomRight())
+            rim.setColorAt(0,g.QColor(255,255,255,115));rim.setColorAt(.45,g.QColor(255,255,255,34));rim.setColorAt(1,g.QColor(255,255,255,72))
+            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),1.0))
+        else:
+            edge=g.QColor(t["btn_border"]);edge.setAlpha(190 if self.isEnabled() else 80)
+            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(edge,1.0))
+        p.drawRoundedRect(visual.adjusted(.5,.5,-.5,-.5),max(1.,radius-.5),max(1.,radius-.5))
         paint_feedback(p,visual,radius,self._interaction)
         text_rect=r.adjusted(9,0,-24,0)
         icon=self.itemIcon(self.currentIndex()) if self.currentIndex()>=0 else g.QIcon()
