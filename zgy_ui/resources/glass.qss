@@ -26,36 +26,47 @@ QFrame[dqRole="stat"] { background:{{control_bg}}; border:1px solid transparent;
 QWidget[dqRole="block"], QWidget[dqRole="page"], QStackedWidget { background:transparent; }
 QWidget[dqRole="page"], QWidget[dqRole="pageCue"], QStackedWidget[dqRole="pageStack"], QWidget[dqViewport="true"] { background:transparent; border:0; }
 
-/* Buttons: restrained hover/pressed/focus states; no geometry changes. */
-QPushButton, QToolButton { background:{{control_bg}}; color:{{text}}; border:1px solid transparent; border-radius:{{r_control}}; min-height:{{h_button}}px; padding:{{sp_xxs}} {{pad_button_x}} {{sp_xs}} {{pad_button_x}}; }
-QPushButton:hover, QToolButton:hover { background:{{control_hover}}; border-color:transparent; }
-QPushButton:pressed, QToolButton:pressed { background:{{input}}; border-color:{{soft_border}}; }
+/* Buttons: crisp tactile elevation, uniform row height, zero geometry shift. */
+QPushButton, QToolButton {
+    background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 {{btn_top}},stop:1 {{btn_bottom}});
+    color:{{text}}; border:1px solid {{btn_border}}; border-radius:{{r_control}};
+    min-height:{{h_button}}; padding:{{pad_button_y}} {{pad_button_x}};
+}
+QPushButton:hover, QToolButton:hover {
+    background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 {{btn_hover_top}},stop:1 {{btn_hover_bottom}});
+    border-color:{{btn_hover_border}};
+}
+QPushButton:pressed, QToolButton:pressed { background:{{input}}; border-color:{{border}}; }
 QPushButton:focus, QToolButton:focus { border-color:{{accent}}; }
-QPushButton:checked, QToolButton:checked { background:{{selected}}; border-color:{{highlight}}; }
-QPushButton:disabled, QToolButton:disabled { background:{{control_bg}}; color:{{disabled}}; border-color:transparent; }
-QPushButton[dqRole="primary"] { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 {{primary_start}},stop:1 {{primary_end}}); color:{{accent_text}}; border-color:transparent; min-height:{{h_button_primary}}px; font-weight:{{fw_heading}}; }
-QPushButton[dqRole="primary"]:hover, QPushButton[dqRole="primary"]:focus { background:{{accent_hover}}; color:{{accent_text}}; border-color:transparent; }
-QPushButton[dqRole="primary"]:pressed { background:{{accent}}; color:{{accent_text}}; }
-QPushButton[dqRole="primary"]:disabled { background:{{surface}}; color:{{disabled}}; border-color:{{border}}; }
+QPushButton:checked, QToolButton:checked { background:{{selected}}; border-color:{{accent}}; }
+QPushButton:disabled, QToolButton:disabled { background:{{surface}}; color:{{disabled}}; border-color:{{soft_border}}; }
+QPushButton[dqRole="primary"] {
+    background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 {{primary_start}},stop:1 {{primary_end}});
+    color:{{accent_text}}; border:1px solid {{primary_border}};
+    min-height:{{h_button}}; font-weight:{{fw_heading}};
+}
+QPushButton[dqRole="primary"]:hover, QPushButton[dqRole="primary"]:focus { background:{{accent_hover}}; color:{{accent_text}}; border-color:{{primary_border}}; }
+QPushButton[dqRole="primary"]:pressed { background:{{accent}}; color:{{accent_text}}; border-color:{{accent}}; }
+QPushButton[dqRole="primary"]:disabled { background:{{surface}}; color:{{disabled}}; border-color:{{soft_border}}; }
 QPushButton[dqRole="ghost"], QToolButton[dqRole="ghost"] { background:transparent; border-color:transparent; color:{{text}}; }
-QPushButton[dqRole="ghost"]:hover, QToolButton[dqRole="ghost"]:hover { background:{{control_hover}}; border-color:transparent; }
-QPushButton[dqRole="ghost"]:pressed, QToolButton[dqRole="ghost"]:pressed { background:{{input}}; }
+QPushButton[dqRole="ghost"]:hover, QToolButton[dqRole="ghost"]:hover { background:{{control_hover}}; border-color:{{soft_border}}; }
+QPushButton[dqRole="ghost"]:pressed, QToolButton[dqRole="ghost"]:pressed { background:{{input}}; border-color:{{soft_border}}; }
 QPushButton[dqRole="ghost"]:disabled { color:{{disabled}}; background:transparent; border-color:transparent; }
-QPushButton[dqRole="danger"] { background:{{danger_bg}}; border-color:transparent; color:{{danger}}; }
+QPushButton[dqRole="danger"] { background:{{danger_bg}}; border:1px solid {{danger_border}}; color:{{danger}}; font-weight:{{fw_section}}; }
 QPushButton[dqRole="danger"]:hover, QPushButton[dqRole="danger"]:focus { border-color:{{danger}}; }
-QPushButton[dqRole="danger"]:pressed { background:{{danger_border}}; color:{{text}}; }
-QPushButton[dqRole="danger"]:disabled { background:{{surface}}; color:{{disabled}}; border-color:{{border}}; }
-QPushButton[dqRole="accentOutline"] { background:{{control_bg}}; border-color:transparent; color:{{text}}; }
-QPushButton[dqRole="accentOutline"]:hover { background:{{control_hover}}; border-color:transparent; }
+QPushButton[dqRole="danger"]:pressed { background:{{danger_border}}; color:{{text}}; border-color:{{danger}}; }
+QPushButton[dqRole="danger"]:disabled { background:{{surface}}; color:{{disabled}}; border-color:{{soft_border}}; }
+QPushButton[dqRole="accentOutline"] { background:{{control_bg}}; border:1px solid {{btn_border}}; color:{{text}}; }
+QPushButton[dqRole="accentOutline"]:hover { background:{{control_hover}}; border-color:{{accent}}; }
 QPushButton[dqRole="accentOutline"]:pressed { background:{{input}}; }
-QPushButton[dqRole="accentOutline"]:disabled { color:{{disabled}}; border-color:{{border}}; }
+QPushButton[dqRole="accentOutline"]:disabled { color:{{disabled}}; border-color:{{soft_border}}; }
 
 /* Text fields, combo boxes and numeric inputs. */
 QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QPlainTextEdit, QTextEdit, QListWidget {
     background:{{field_bg}}; color:{{text}}; border:1px solid {{soft_border}}; border-radius:{{r_control}};
     padding:{{pad_field_y}} {{pad_field_x}}; selection-background-color:{{accent}}; selection-color:{{accent_text}};
 }
-QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox { min-height:{{h_field}}px; }
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox { min-height:{{h_field}}; }
 QLineEdit:hover, QComboBox:hover, QSpinBox:hover, QDoubleSpinBox:hover, QPlainTextEdit:hover, QTextEdit:hover, QListWidget:hover { border-color:{{highlight}}; }
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QPlainTextEdit:focus, QTextEdit:focus, QListWidget:focus { border-color:{{accent}}; }
 QLineEdit:read-only, QPlainTextEdit:read-only, QTextEdit:read-only { background:{{surface}}; color:{{subtle}}; }
@@ -102,28 +113,28 @@ QStatusBar::item { border:0; }
 
 /* Data views: quiet surfaces, hover/selected rows, compact headers. */
 QTreeWidget, QTreeView, QTableWidget, QTableView {
-    background:{{field_bg}}; alternate-background-color:{{control_bg}}; color:{{text}};
+    background:{{field_bg}}; alternate-background-color:{{surface}}; color:{{text}};
     border:1px solid {{soft_border}}; border-radius:{{r_control}}; padding:{{sp_xs}};
     selection-background-color:{{selected}}; selection-color:{{text}};
-    gridline-color:{{soft_border}}; outline:0;
+    gridline-color:{{hairline}}; outline:0;
 }
-QTreeWidget:hover, QTreeView:hover, QTableWidget:hover, QTableView:hover { border-color:{{highlight}}; }
-QTreeWidget:focus, QTreeView:focus, QTableWidget:focus, QTableView:focus { border-color:{{accent}}; }
+QTreeWidget:hover, QTreeView:hover, QTableWidget:hover, QTableView:hover { border-color:{{border}}; }
+QTreeWidget:focus, QTreeView:focus, QTableWidget:focus, QTableView:focus { border-color:{{highlight}}; }
 QTreeWidget:disabled, QTreeView:disabled, QTableWidget:disabled, QTableView:disabled { color:{{disabled}}; background:{{surface}}; border-color:{{soft_border}}; }
 QTreeWidget::item, QTreeView::item, QTableWidget::item, QTableView::item { padding:{{sp_xs}} {{sp_sm}}; color:{{text}}; }
-QListWidget::item { padding:{{sp_xs}} {{sp_sm}}; border-radius:{{r_sm}}; color:{{text}}; }
+QListWidget::item { padding:{{sp_xs}} {{sp_md}}; border-radius:{{r_sm}}; color:{{text}}; }
 QTreeWidget::item:hover, QTreeView::item:hover, QTableWidget::item:hover, QTableView::item:hover, QListWidget::item:hover { background:{{control_bg}}; }
 QTreeWidget::item:selected, QTreeView::item:selected, QTableWidget::item:selected, QTableView::item:selected, QListWidget::item:selected { background:{{selected}}; color:{{text}}; }
-QTreeWidget::item:selected:!active, QTreeView::item:selected:!active, QTableWidget::item:selected:!active, QTableView::item:selected:!active, QListWidget::item:selected:!active { background:{{control_hover}}; color:{{text}}; }
+QTreeWidget::item:selected:!active, QTreeView::item:selected:!active, QTableWidget::item:selected:!active, QTableView::item:selected:!active, QListWidget::item:selected:!active { background:{{control_bg}}; color:{{text}}; }
 QTreeWidget::item:disabled, QTreeView::item:disabled, QTableWidget::item:disabled, QTableView::item:disabled, QListWidget::item:disabled { color:{{disabled}}; }
 QTreeView::branch { background:transparent; }
 QTreeView::branch:hover { background:{{control_bg}}; }
 QTreeView::branch:selected { background:{{selected}}; }
-QTreeView::branch:selected:!active { background:{{control_hover}}; }
+QTreeView::branch:selected:!active { background:{{control_bg}}; }
 QTreeView::branch:has-children:!has-siblings:closed, QTreeView::branch:closed:has-children:has-siblings { image:url("{{arrow_right}}"); }
 QTreeView::branch:open:has-children:!has-siblings, QTreeView::branch:open:has-children:has-siblings { image:url("{{arrow}}"); }
 QHeaderView { background:transparent; }
-QHeaderView::section { background:{{surface}}; color:{{muted}}; border:0; border-right:1px solid {{soft_border}}; border-bottom:1px solid {{soft_border}}; padding:{{sp_sm}} {{sp_md}}; font-size:{{fs_small}}; font-weight:{{fw_section}}; }
+QHeaderView::section { background:{{surface}}; color:{{muted}}; border:0; border-right:1px solid {{hairline}}; border-bottom:1px solid {{soft_border}}; padding:{{sp_sm}} {{sp_md}}; font-size:{{fs_small}}; font-weight:{{fw_section}}; }
 QHeaderView::section:hover { background:{{control_hover}}; color:{{text}}; }
 QHeaderView::section:pressed { background:{{selected}}; color:{{text}}; }
 QHeaderView::section:disabled { color:{{disabled}}; background:{{surface}}; }
@@ -162,10 +173,10 @@ QListWidget[dqRole="queueList"] { padding:{{sp_xxs}}; }
 QListWidget[dqDropActive="true"] { border:2px dashed {{accent}}; background:{{selected}}; }
 
 /* Semantic badges. */
-QLabel[dqRole="badge"] { background:{{control_bg}}; color:{{muted}}; border:1px solid {{soft_border}}; border-radius:{{r_lg}}; padding:{{sp_xxs}} {{sp_md}}; font-size:{{fs_caption}}; font-weight:{{fw_kicker}}; }
+QLabel[dqRole="badge"] { background:{{control_bg}}; color:{{muted}}; border:1px solid {{soft_border}}; border-radius:{{r_md}}; padding:{{sp_xxs}} {{sp_md}}; font-size:{{fs_caption}}; font-weight:{{fw_kicker}}; }
 QLabel[dqRole="badge"][dqTone="info"] { background:{{selected}}; color:{{text}}; border-color:{{highlight}}; }
-QLabel[dqRole="badge"][dqTone="success"] { background:{{good_bg}}; color:{{good}}; border-color:{{good}}; }
-QLabel[dqRole="badge"][dqTone="warning"] { background:{{warn_bg}}; color:{{warn}}; border-color:{{warn}}; }
+QLabel[dqRole="badge"][dqTone="success"] { background:{{good_bg}}; color:{{good}}; border-color:{{good_border}}; }
+QLabel[dqRole="badge"][dqTone="warning"] { background:{{warn_bg}}; color:{{warn}}; border-color:{{warn_border}}; }
 QLabel[dqRole="badge"][dqTone="danger"] { background:{{danger_bg}}; color:{{danger}}; border-color:{{danger_border}}; }
 
 /* Floating surfaces. */

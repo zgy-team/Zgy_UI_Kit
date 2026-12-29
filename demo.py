@@ -136,6 +136,7 @@ def build_demo():
     progress.setRange(0, 100)
     progress.setValue(42)
     progress.setTextVisible(False)
+    progress.setFixedHeight(8)
     caption = label("42%", "heading", False)
     row(overview.content, label("任务进度", "fieldLabel", False), caption).setStretch(0, 1)
     caption.setAlignment(c.Qt.AlignRight | c.Qt.AlignVCenter)

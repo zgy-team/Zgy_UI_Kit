@@ -9,7 +9,7 @@
 统一设计令牌、Liquid Glass 光学材质与克制动效，让 DCC 工具保持清晰、一致、可访问的界面。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.12.1-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.12.2-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#兼容性)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-618EA5)](#兼容性)
 
@@ -45,7 +45,7 @@
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.12.1"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.12.2"
 ```
 
 ```python
@@ -105,7 +105,7 @@ window.show()
 
 | 环境 | 状态 |
 | --- | --- |
-| Windows · Maya 2024 / 2025 | PySide2 / PySide6，沿用宿主绑定；本轮未在真实 Maya 中执行 |
+| Windows · Maya 2024–2027 | `mayapy` 已实测：Maya 2024（PySide2 5.15.2.1）、Maya 2025 / 2026（PySide6 6.5.3）108/108 单测 + smoke 通过；Maya 2027（PySide6 6.8.3）smoke 通过；完整 Maya GUI 交互停靠面板待验收 |
 | 独立 Python 桌面应用 | PySide2 / PySide6；Windows、Linux；Windows + PySide6 6.8.3 已实测 |
 | Blender / 其他 DCC | 原生 `bpy` 面板非 Qt；提供纯标准库 IPC 伴生窗口示例（[Blender 适配](docs/blender-host.md)）与离线更新查询 |
 
@@ -113,15 +113,15 @@ Liquid 主题为应用内光学模拟，不采集桌面或宿主视口，也不�
 
 ## 真实效果与验证
 
-- Windows 11 · Python 3.13.15 · PySide6 6.8.3 · Qt offscreen：108 项单元测试全部通过（含 `FlowLayout` 窄屏自动折行、`GlassSplitter` 自动垂直堆叠、指针追踪高光、对侧焦散、微弹性偏移与零透镜重建回归）。
-- 独立 smoke：3 套主题 × 3 种响应式宽度、4 个交互页、搜索筛选、标签页 / 树 / 表格 / 自动堆叠分割器 / 省略文本、原生圆角菜单、弹窗继承/销毁与 4 档画质切换全部通过；未设置 QApplication 全局 QSS。
-- 20,000 行虚拟模型：`QTableView` 默认滚动 p95 11.76ms，`CompactItemDelegate` p95 15.45ms，进程 RSS 54.9 MiB，停止后 0 个活动动画。
-- 光学、导航与滚动基准：`bench_motion` max 21.40ms（>25ms 0 次）；`bench_liquid` p95 16.77ms（max 19.98ms，>25ms 0 次，缓存 1/1/1/1/1/3）；`bench_navigation 330` p95 16.91ms（max 17.93ms，>25ms 0 次，缓存 7 → 7）；`bench_scroll` p95 18.62ms；详见 [验证记录](docs/validation.md)。
+- Windows 11 · 多运行时实测（Qt offscreen）：独立 Python 3.13.15（PySide6 6.8.3）、**Maya 2024 `mayapy`（PySide2 5.15.2.1）**、**Maya 2025 / 2026 `mayapy`（PySide6 6.5.3）** 均通过 **108 / 108** 单元测试与 `smoke.py`；**Maya 2027 `mayapy`（PySide6 6.8.3）** 通过 `smoke.py`；未设置 `QApplication` 全局 QSS。
+- 20,000 行虚拟模型：PySide6 6.8.3 默认滚动 p95 11.25ms / 轻量委托 p95 15.68ms（RSS 55.0 MiB）；Maya 2024 PySide2 默认滚动 p95 7.86ms / 轻量委托 p95 6.47ms（RSS 60.3 MiB），停止后 0 个活动动画。
+- 光学、导航与滚动基准（PySide6 6.8.3）：`bench_motion` max 23.10ms（>25ms 0 次）；`bench_liquid` p95 16.96ms（>25ms 0 次，缓存 1/1/1/1/1/3）；`bench_navigation 330` p95 17.52ms（>25ms 0 次，缓存 7 → 7）；`bench_scroll` p95 22.25ms；详见 [验证记录](docs/validation.md)。
 
 ## 最近更新
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **1.12.2** | 全面去灰雾与按钮质感重制：修复 `min-height` `pxpx` 失效缺陷并统一 `33px` 等高建筑级圆角（`7px`），重塑宝石主按钮 / 顶光键帽次按钮 / 暗晶 `LiquidButton` / 纯白珠感开关 / 纤细 `8px` 进度条，并完成 Maya 2024–2027 `mayapy` 跨版本实测 |
 | **1.12.1** | 新增窄屏响应式流式换行布局 `FlowLayout` 与 `GlassSplitter(stack_below=...)` 自动垂直堆叠；补齐 `QTreeView::branch:selected:!active` 失焦分支底色与 `QTabBar QToolButton` 溢出箭头样式；紧凑玻璃栏角部高光随高度自适应缩放 |
 | **1.12.0** | 升级 Liquid Glass 动态指针追踪晶体高光、对侧内折射焦散与悬停微弹性（零布局偏移、零透镜重建）；统一 `LiquidButton` 仅键盘焦点框；新增真实 Qt 四态交互图 |
 | **1.11.0** | 第一性原理重构 Liquid Glass 物理晶体光学：凸超椭圆斯涅尔折射（n=1.68）、中性黑曜石烟晶卡片、135°/315° 对角双菲涅耳锐利高光、1.5–3px 内全反射厚度边与刷新光学折射对照图 |

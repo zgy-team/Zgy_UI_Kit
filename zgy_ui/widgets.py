@@ -72,49 +72,70 @@ class MotionButton(w.QPushButton):
             super().paintEvent(event)
             if not self.isEnabled():return
             p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
-            paint_feedback(p,r,9,self._interaction,primary=role_name=="primary",quiet=True)
+            paint_feedback(p,r,7,self._interaction,primary=role_name=="primary",quiet=True)
             p.end();return
-        lens=self._optics.sample(r,min(10.,r.height()/2),readable=True)
+        lens=self._optics.sample(r,min(7.,r.height()/2),readable=True)
         visual=surface_rect(r,self._interaction)
-        radius=min(10.,visual.height()/2)
+        radius=min(7.,visual.height()/2)
         p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True);p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
         p.setPen(c.Qt.NoPen)
         primary=role_name=="primary"
         hover=max(0.,min(1.,self._hover.value));press=max(0.,min(1.,self._press.value))
         ghost=role_name=="ghost"
-        # A ghost stays quiet until interaction; primary stays unmistakable.
-        opacity=(.26+.46*hover+.20*press) if ghost else 1.
-        p.save();p.setOpacity(opacity)
-        shadow=g.QColor(0,8,17,30+int(14*hover));p.setBrush(shadow)
-        p.drawRoundedRect(visual.translated(0,1.2),radius,radius)
-        if lens is not None:p.drawPixmap(visual,lens,c.QRectF(lens.rect()))
-        else:
-            p.setBrush(g.QColor(t["surface"]));p.drawRoundedRect(visual,radius,radius)
-        p.restore()
+        has_img=bool(backdrop and backdrop._content_image is not None)
+        if not ghost or hover>.01 or press>.01:
+            opacity=(hover*.9+press) if ghost else 1.
+            p.save();p.setOpacity(min(1.,opacity))
+            if not ghost:
+                p.setBrush(g.QColor(0,0,0,86+int(20*hover)))
+                p.drawRoundedRect(visual.translated(0,1.4),radius,radius)
+            if lens is not None:p.drawPixmap(visual,lens,c.QRectF(lens.rect()))
+            else:
+                p.setBrush(g.QColor(t["panel"]));p.drawRoundedRect(visual,radius,radius)
+            p.restore()
         if primary:
             fill=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
-            upper=g.QColor(t["primary_start"]);upper.setAlpha(244)
-            lower=g.QColor(t["primary_end"]);lower.setAlpha(238)
-            fill.setColorAt(0,upper);fill.setColorAt(1,lower);p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
-            # Crisp 135/315-deg diagonal glass rim — clean, never a glossy plastic blob.
-            rim=g.QLinearGradient(visual.topLeft(),visual.bottomRight())
-            rim.setColorAt(0,g.QColor(255,255,255,190));rim.setColorAt(.42,g.QColor(255,255,255,26));rim.setColorAt(1,g.QColor(255,255,255,95))
-            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),.9))
-            p.drawRoundedRect(visual.adjusted(.45,.45,-.45,-.45),max(1.,radius-.45),max(1.,radius-.45))
+            fill.setColorAt(0,g.QColor(t["primary_start"]));fill.setColorAt(1,g.QColor(t["primary_end"]))
+            p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
+            # Crisp 1px top inner specular highlight + refined jewel outer rim
+            top_rim=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
+            top_rim.setColorAt(0,g.QColor(255,255,255,92));top_rim.setColorAt(.35,g.QColor(255,255,255,14));top_rim.setColorAt(1,g.QColor(0,0,0,36))
+            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(top_rim),1.0))
+            p.drawRoundedRect(visual.adjusted(.5,.5,-.5,-.5),max(1.,radius-.5),max(1.,radius-.5))
             p.setPen(c.Qt.NoPen)
         elif role_name=="danger":
-            fill=g.QColor(t["danger_bg"]);fill.setAlpha(185);p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
-        elif not ghost:
-            glaze=g.QLinearGradient(visual.topLeft(),visual.bottomRight())
-            glaze.setColorAt(0,g.QColor(255,255,255,22));glaze.setColorAt(.5,g.QColor(255,255,255,6));glaze.setColorAt(1,g.QColor(255,255,255,14))
-            p.setBrush(glaze);p.drawRoundedRect(visual,radius,radius)
+            fill=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
+            fill.setColorAt(0,g.QColor("#3A1720"));fill.setColorAt(1,g.QColor(t["danger_bg"]))
+            p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
+            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QColor(t["danger_border"]),1.0))
+            p.drawRoundedRect(visual.adjusted(.5,.5,-.5,-.5),max(1.,radius-.5),max(1.,radius-.5))
+            p.setPen(c.Qt.NoPen)
+        elif ghost:
+            if hover>.01 or press>.01:
+                fill=g.QColor(t["control_hover"]);fill.setAlpha(int(190*hover+220*press))
+                p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
+        else:
+            # Machined dark obsidian keycap feel (tactile, deep, zero foggy white wash)
+            fill=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
+            if has_img:
+                fill.setColorAt(0,g.QColor(255,255,255,22));fill.setColorAt(1,g.QColor(0,0,0,28))
+            else:
+                fill.setColorAt(0,g.QColor(t["btn_top"]));fill.setColorAt(1,g.QColor(t["btn_bottom"]))
+            p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
+            rim=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
+            rim.setColorAt(0,g.QColor(255,255,255,64));rim.setColorAt(.35,g.QColor(t["btn_border"]));rim.setColorAt(1,g.QColor(t["btn_border"]))
+            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),1.0))
+            p.drawRoundedRect(visual.adjusted(.5,.5,-.5,-.5),max(1.,radius-.5),max(1.,radius-.5))
+            p.setPen(c.Qt.NoPen)
         paint_feedback(p,visual,radius,self._interaction,primary=primary)
         if self.hasFocus() and self._keyboard_focus:
-            edge=g.QColor(t["accent_text"] if primary else t["accent"]);edge.setAlpha(180)
-            p.setPen(g.QPen(edge,1.1));p.setBrush(c.Qt.NoBrush);p.drawRoundedRect(r.adjusted(1,1,-1,-1),radius,radius)
+            edge=g.QColor(t["accent"]);edge.setAlpha(210)
+            p.setPen(g.QPen(edge,1.2));p.setBrush(c.Qt.NoBrush);p.drawRoundedRect(r.adjusted(.6,.6,-.6,-.6),radius,radius)
         color=t["accent_text"] if primary else t["danger"] if role_name=="danger" else t["text"]
-        p.setFont(self.font());p.setPen(g.QColor(color))
-        text=g.QFontMetrics(self.font()).elidedText(self.text(),c.Qt.ElideRight,max(1,int(r.width()-8)))
+        font=g.QFont(self.font())
+        if primary:font.setWeight(g.QFont.DemiBold if hasattr(g.QFont,"DemiBold") else g.QFont.Bold)
+        p.setFont(font);p.setPen(g.QColor(color))
+        text=g.QFontMetrics(font).elidedText(self.text(),c.Qt.ElideRight,max(1,int(r.width()-12)))
         p.drawText(r,c.Qt.AlignCenter,text);p.end()
 
 
@@ -211,11 +232,11 @@ class GlassCheckBox(w.QCheckBox):
 
 class GlassCard(GlassSurface):
     def __init__(self, title, parent=None):
-        super().__init__(parent)
+        super().__init__(parent, radius=14)
         role(self, "card")
         self.content = w.QVBoxLayout(self)
-        self.content.setContentsMargins(16, 13, 16, 13)
-        self.content.setSpacing(8)
+        self.content.setContentsMargins(18, 14, 18, 15)
+        self.content.setSpacing(10)
         # Typography alone defines the group; no colored stripe or divider.
         self.content.addWidget(label(title, "heading", False))
 

@@ -41,14 +41,14 @@ SPACING = {
 RADIUS = {
     "hair": 3,      # scrollbar handle
     "xs": 4,        # checkbox indicators
-    "bar": 5,       # progress bars
-    "sm": 6,        # small controls, menu items
-    "md": 7,        # inline warnings
+    "bar": 4,       # progress bars
+    "sm": 5,        # small controls, menu items
+    "md": 6,        # inline warnings
     "lg": 8,        # toasts, tooltips, menus
-    "control": 9,   # buttons, inputs, comboboxes
-    "tile": 10,     # task rows
-    "panel": 12,    # stat panels, empty states
-    "surface": 16,  # cards, sidebars, dialogs
+    "control": 7,   # buttons, inputs, comboboxes
+    "tile": 9,      # task rows
+    "panel": 10,    # stat panels, empty states
+    "surface": 14,  # cards, sidebars, dialogs
     "pill": 999,
 }
 
@@ -56,14 +56,14 @@ RADIUS = {
 # derived content min-heights so a 30px field stays exactly 30px tall.
 CONTROL = {
     "height": {"sm": 30, "md": 33, "lg": 38},
-    "field_pad_y": 2, "field_pad_x": 6,
-    "button_pad_y": 3, "button_pad_x": 10,
+    "field_pad_y": 2, "field_pad_x": 9,
+    "button_pad_y": 3, "button_pad_x": 14,
     "border": 1,
     "hit_target": 24,
     "search_inset_left": 28,
     "search_inset_right": 26,
     "tab_pad_y": 6,
-    "tab_pad_x": 12,
+    "tab_pad_x": 13,
     "splitter_handle": 8,
 }
 

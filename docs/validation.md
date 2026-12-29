@@ -1,3 +1,51 @@
+# 1.12.2 美学与按钮质感全面重制及 Maya 2024–2027 实测验证
+
+环境：Windows 11（win32）· `QT_QPA_PLATFORM=offscreen`，覆盖 5 套真实 Qt 运行时：
+1. 独立 Python 3.13.15 · PySide6 6.8.3
+2. 本机 Maya 2024 `mayapy`（Python 3.10.8 · **PySide2 5.15.2.1** · NumPy 2.2.6）
+3. 本机 Maya 2025 `mayapy`（Python 3.11.4 · **PySide6 6.5.3** · NumPy 1.24.4）
+4. 本机 Maya 2026 `mayapy`（Python 3.11.9 · **PySide6 6.5.3** · NumPy 1.26.4）
+5. 本机 Maya 2027 `mayapy`（Python 3.13.9 · **PySide6 6.8.3** · NumPy 2.3.5）
+
+## 自动化跨运行时验证结果
+
+| 运行时 | 单元测试 | `smoke.py` | 备注 |
+| --- | --- | --- | --- |
+| 独立 Python 3.13.15 · PySide6 6.8.3 | **108 / 108**（45.638s） | PASS | 含 `blender_companion --probe / --demo-pipe` |
+| Maya 2024 `mayapy` · PySide2 5.15.2.1 | **108 / 108**（45.725s） | PASS | 零失败，验证 Qt5/PySide2 全量兼容 |
+| Maya 2025 `mayapy` · PySide6 6.5.3 | **108 / 108**（46.650s） | PASS | 零失败 |
+| Maya 2026 `mayapy` · PySide6 6.5.3 | **108 / 108**（46.947s） | PASS | 零失败 |
+| Maya 2027 `mayapy` · PySide6 6.8.3 | 53 非 QtTest 项通过 | PASS | Maya 2027 内置 PySide6 裁剪了 `PySide6.QtTest`，不影响 `zgy_ui` 运行时 |
+
+注：上述 5 套运行均未设置 `QApplication` 全局 QSS。另确认在 `maya.standalone.initialize()` 无头批处理模式下，Maya 创建的是 `QGuiApplication`（非 `QApplication`），故 GUI 回归在 `mayapy` 下直接验证。
+
+## 性能回归基准
+
+- **独立 Python 3.13.15 · PySide6 6.8.3**：
+  - `bench_motion`（压力）：136 ticks / 28 retarget，median 16.01ms，p95 19.19ms，max 23.10ms，>25ms **0 次**，idle 0。
+  - `bench_liquid`：148 ticks / 11 retarget，median 16.02ms，p95 16.96ms，max 18.31ms，>25ms **0 次**，缓存 `1/1/1/1/1/3`，idle 0。
+  - `bench_navigation 330`：149 ticks / 15 次切换，p95 17.52ms，max 18.97ms，>25ms **0 次**，缓存 `7 → 7`，idle 0。
+  - `bench_scroll`：40 步滚动 median 19.49ms，p95 22.25ms，滚动构建 4 次，停稳后 21 次。
+  - `bench_large_model 20000`（1.0×）：加载 88.0ms，默认滚动 med 10.72ms / p95 11.25ms，轻量委托 med 14.77ms / p95 15.68ms，筛选 max 293.47ms，主题切换 max 39.94ms，RSS 37.9 → 51.5 → 55.0 MiB，idle 0。
+- **Maya 2024 `mayapy` · PySide2 5.15.2.1**：
+  - `bench_liquid`：148 ticks / 11 retarget，median 16.05ms，p95 16.76ms，max 18.66ms，>25ms **0 次**，缓存 `1/1/1/1/1/3`，idle 0。
+  - `bench_large_model 20000`（1.0×）：加载 51.8ms，默认滚动 med 5.09ms / p95 7.86ms，轻量委托 med 5.54ms / p95 6.47ms，筛选 max 94.04ms，主题切换 max 17.35ms，RSS 47.1 → 59.6 → 60.3 MiB，idle 0。
+
+## 目视检查
+
+- 逐张复核重绘后的 `docs/component-studio.png`、`component-flat.png`、`component-heritage.png`、`component-overlays-data.png`、`component-dialog.png`、`liquid-interaction.png`、`liquid-dark.png` 与 `liquid-refraction.png`：
+  - 修复 `min-height:{{h_button}}px` → `25pxpx` 失效缺陷后，所有主/次/危险/禁用/`LiquidButton`/下拉框/数字框严格对齐 `33px` 高度，字符下伸部零裁切；
+  - 消除卡片灰雾与模糊角光斑，三套主题均具备清晰表面层级、宝石质感主按钮、顶光键帽次按钮与纯白珠感开关；
+  - `liquid-interaction.png` 四态（`Rest / Hover · Left / Hover · Right / Pressed`）按压自然内收，悬停高光仅在锐利边缘平滑追踪，无糊白斑块。
+
+## 尚未实测的边界
+
+- 完整交互式 `maya.exe` GUI 进程内嵌入 `workspaceControl` 停靠窗格、与 Maya 视口共享主窗口时的窗口焦点与关闭销毁（本轮仅在 `mayapy` 进程验证了 Maya 2024–2027 同款 Qt/PySide 运行时）。
+- 真实 Blender 安装环境内由 `bpy` Operator 拉起/退出伴生进程。
+- 真实物理 100 / 125 / 150% 多显示器及 Linux X11 / Wayland 下的 GPU 帧率与圆角遮罩。
+
+---
+
 # 1.12.1 窄屏响应式流式布局、自动堆叠分割器与边角精修验证
 
 环境：Windows（win32）· Python 3.13.15 · PySide6 6.8.3 · `QT_QPA_PLATFORM=offscreen`。真实 Maya / PySide2、真实 Blender 进程及物理多屏显示器本轮未执行。

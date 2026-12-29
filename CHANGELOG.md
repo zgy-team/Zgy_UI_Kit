@@ -1,5 +1,15 @@
 # 更新记录
 
+## 1.12.2 · 全面美学与按钮质感重制（去灰雾、精雕层级与 Maya 2024–2027 实测）
+- **修复 QSS 单位叠加缺陷并统一桌面级控件比例**（`zgy_ui/resources/glass.qss`、`zgy_ui/tokens.py`）：
+  - 修复 `min-height:{{h_button}}px` / `{{h_field}}px` 展开成 `25pxpx` 导致 Qt 忽略最小高度、按钮被压扁且 `"Danger"` 等字符下伸部裁切的根本缺陷。
+  - 控件圆角收紧至桌面建筑级圆角（`r_control=7px`、`r_panel=10px`、`r_surface=14px`），`Primary / Secondary / Ghost / Danger / Disabled / LiquidButton / LiquidComboBox / QSpinBox` 在同一行精确等高（`33px`）并彻底消除胶囊堆砌感。
+- **彻底去除灰雾感，重塑三套主题色彩与按钮物理质感**（`zgy_ui/theme.py`、`zgy_ui/widgets.py`、`zgy_ui/liquid.py`、`zgy_ui/material.py`、`zgy_ui/interaction.py`）：
+  - **按钮质感重做**：新增 `btn_top / btn_bottom / btn_border / btn_hover_* / primary_border / hairline / good_border / warn_border` 令牌；主按钮升级为饱和深宝石色配高对比清晰文字（Liquid 深钴蓝 `#0A84FF` 配纯白字、黛青深瓷青 `#0F8FA6` 配纯白字、藏青鎏金 `#D49A35` 配深墨字）与 1px 顶部高光棱线；次按钮改为微顶光实体键帽渐变 + 锐利 1px 边界，彻底消除“发灰无边框胶囊”的 AI 模板感。
+  - **去灰雾玻璃材质**：大幅下调 `render_lens` 白色雾度（`0.115 → 0.026`），`GlassSurface` 卡片改为深黑曜石底色 + 紧贴接地阴影 + 1px 顶部锐利发丝高光（移除模糊白雾角光斑）；`LiquidButton` 重制为 `33px` 暗晶按钮；`LiquidSwitch` 改为深凹槽 + 纯净珠白滑块；`LiquidSegments` 收紧为 `34px` 精致桌面分段器；按压时衰减悬停光斑并增强内压阴影。
+  - 同步优化进度条（`8px` 纤细进度轨）、数据视图细网格线（`hairline`）、语义徽章统一细边框、以及 Studio 与演示页眉排版，并刷新全部真实 Qt 截图。
+- **跨 Maya 运行时实测**：在本机 Maya 2024（PySide2 5.15.2.1）、Maya 2025（PySide6 6.5.3）、Maya 2026（PySide6 6.5.3）通过 108/108 全量单测与 `smoke.py`，Maya 2027（PySide6 6.8.3）通过 `smoke.py`。
+
 ## 1.12.1 · 窄屏响应式流式布局、自动堆叠分割器与边角精修
 - 新增 `FlowLayout`（`zgy_ui.controls`，并从 `zgy_ui` 顶层惰性导出）：标准 Qt 响应式流式换行布局，解决窄屏停靠面板（`350px`）下多按钮操作条与徽章行向右溢出裁切的问题，零定时器。
 - 增强 `GlassSplitter`：新增可选 `stack_below` / `setAutoStackWidth(px)` 阈值，窄屏自动由水平分栏切换为垂直堆叠，拉宽后自动恢复水平分栏并保留全部子控件。
