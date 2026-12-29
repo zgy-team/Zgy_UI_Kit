@@ -1,5 +1,13 @@
 # 更新记录
 
+## 1.13.3 · 节点编辑器视觉原语精修、模糊命令搜索与交互演示站升级
+- **`ZGraphNode`**：新增 `scale` 缩放感知拖拽（适应缩放画布）、`locked`、`category` 与 `#actions` 标题插槽。
+- **`ZGraphPort`**：新增 `multi` 纵向胶囊多输入端口形态与 `typeLabel` 轻量类型徽章。
+- **`ZGraphEdge`**：优化 `x2 < x1` 反向回环贝塞尔曲率，新增 `draft` 连线预览、`arrow` 方向箭头与 `deletable` 悬停/选中删除按钮。
+- **`ZBreadcrumb`**：新增 `maxItems` 深层路径折叠溢出下拉（复用 `ZMenu`），适应窄屏标题栏。
+- **`ZCommandSearch`**：升级为模糊子序列 + 子串加权评分（安全字符级 `<mark>` 高亮，零 `v-html`）与分类分组标题。
+- **`web/apps/demo/`**：接入全部 Round 2 / Round 3 交互特性（拖曳数值、刻度滑块、分组下拉、子菜单、多选列表、日志高亮、端口草稿拖线、画布缩放、可删连线、折叠面包屑与模糊搜索）。
+
 ## 1.13.2 · 桌面级交互深度打磨（子菜单、分组下拉、拖曳数值、多选列表、日志高亮）
 - **`ZMenu`**：支持 `trigger="contextmenu"` 右键定位与真实嵌套子菜单（悬停 / `ArrowRight` 展开、`ArrowLeft` 收起、自动视口左翻防溢出）。
 - **`ZSelect`**：支持 `group` 分组标题、`clearable` 清空按钮、`sm` / `md` / `lg` 尺寸、`Home` / `End` 与非搜索模式首字母定位（type-ahead）及 `scrollIntoView`。

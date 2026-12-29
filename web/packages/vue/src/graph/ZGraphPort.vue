@@ -8,9 +8,11 @@ export interface ZGraphPortProps {
   id: string;
   direction: "input" | "output";
   label?: string;
+  typeLabel?: string;
   tone?: ZGraphPortTone;
   shape?: ZGraphPortShape;
   color?: string;
+  multi?: boolean;
   connected?: boolean;
   compatible?: boolean;
   incompatible?: boolean;
@@ -19,9 +21,11 @@ export interface ZGraphPortProps {
 
 const props = withDefaults(defineProps<ZGraphPortProps>(), {
   label: undefined,
+  typeLabel: undefined,
   tone: "data",
   shape: "circle",
   color: undefined,
+  multi: false,
   connected: false,
   compatible: false,
   incompatible: false,
@@ -57,13 +61,14 @@ const socketStyle = computed(() => ({
     <button
       type="button"
       class="zgy-gport__socket"
-      :class="`zgy-gport__socket--${shape}`"
+      :class="[`zgy-gport__socket--${shape}`, { 'zgy-gport__socket--multi': multi }]"
       :aria-label="label || `${direction} port ${id}`"
       :disabled="disabled"
       @pointerdown.stop="emit('connect-start', id, $event)"
       @pointerup.stop="emit('connect-end', id, $event)"
     />
     <span v-if="label" class="zgy-gport__label">{{ label }}</span>
+    <span v-if="typeLabel" class="zgy-gport__type">{{ typeLabel }}</span>
   </div>
 </template>
 
@@ -123,6 +128,21 @@ const socketStyle = computed(() => ({
 .zgy-gport__socket--diamond {
   border-radius: 2px;
   transform: rotate(45deg);
+}
+
+.zgy-gport__socket--multi {
+  height: 18px;
+  border-radius: 999px;
+}
+
+.zgy-gport__type {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--zgy-control-bg);
+  color: var(--zgy-subtle);
+  font-family: var(--zgy-font-mono);
+  font-size: 9px;
+  line-height: 1.5;
 }
 
 .zgy-gport--connected .zgy-gport__socket {

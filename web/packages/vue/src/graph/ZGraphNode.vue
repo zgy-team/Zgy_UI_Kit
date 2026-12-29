@@ -9,9 +9,11 @@ export interface ZGraphNodeProps {
   id: string;
   title: string;
   subtitle?: string;
+  category?: string;
   x?: number;
   y?: number;
   width?: number;
+  scale?: number;
   accent?: string;
   icon?: ZgyIconName;
   status?: ZGraphNodeStatus;
@@ -19,6 +21,7 @@ export interface ZGraphNodeProps {
   active?: boolean;
   disabled?: boolean;
   bypassed?: boolean;
+  locked?: boolean;
   collapsible?: boolean;
   collapsed?: boolean;
   draggable?: boolean;
@@ -26,9 +29,11 @@ export interface ZGraphNodeProps {
 
 const props = withDefaults(defineProps<ZGraphNodeProps>(), {
   subtitle: undefined,
+  category: undefined,
   x: 0,
   y: 0,
   width: 220,
+  scale: 1,
   accent: undefined,
   icon: "node",
   status: "idle",
@@ -36,6 +41,7 @@ const props = withDefaults(defineProps<ZGraphNodeProps>(), {
   active: false,
   disabled: false,
   bypassed: false,
+  locked: false,
   collapsible: false,
   collapsed: false,
   draggable: true,
@@ -62,7 +68,7 @@ const style = computed(() => ({
 }));
 
 const onHeaderPointerDown = (e: PointerEvent) => {
-  if (!props.draggable || props.disabled || e.button !== 0) return;
+  if (!props.draggable || props.locked || props.disabled || e.button !== 0) return;
   const target = e.target as HTMLElement | null;
   if (target?.closest("button")) return;
   e.stopPropagation();
@@ -76,8 +82,9 @@ const onHeaderPointerDown = (e: PointerEvent) => {
 
 const onHeaderPointerMove = (e: PointerEvent) => {
   if (!dragging.value) return;
-  const dx = e.clientX - lastX;
-  const dy = e.clientY - lastY;
+  const safeScale = props.scale > 0 ? props.scale : 1;
+  const dx = (e.clientX - lastX) / safeScale;
+  const dy = (e.clientY - lastY) / safeScale;
   if (dx === 0 && dy === 0) return;
   lastX = e.clientX;
   lastY = e.clientY;
@@ -111,6 +118,7 @@ const onKeyDown = (e: KeyboardEvent) => {
       'zgy-gnode--active': active,
       'zgy-gnode--disabled': disabled,
       'zgy-gnode--bypassed': bypassed,
+      'zgy-gnode--locked': locked,
       'zgy-gnode--dragging': dragging,
     }"
     :style="style"
@@ -132,8 +140,9 @@ const onKeyDown = (e: KeyboardEvent) => {
       <ZIcon v-if="icon" :name="icon" :size="14" class="zgy-gnode__icon" />
       <div class="zgy-gnode__titles">
         <div class="zgy-gnode__title">{{ title }}</div>
-        <div v-if="subtitle" class="zgy-gnode__subtitle">{{ subtitle }}</div>
+        <div v-if="subtitle || category" class="zgy-gnode__subtitle">{{ subtitle || category }}</div>
       </div>
+      <slot name="actions" />
       <span
         v-if="status !== 'idle'"
         class="zgy-gnode__status"
@@ -241,6 +250,10 @@ const onKeyDown = (e: KeyboardEvent) => {
   padding: 8px 10px;
   border-bottom: 1px solid var(--zgy-hairline);
   cursor: grab;
+}
+
+.zgy-gnode--locked .zgy-gnode__header {
+  cursor: default;
 }
 
 .zgy-gnode--dragging .zgy-gnode__header {

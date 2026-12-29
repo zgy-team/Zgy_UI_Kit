@@ -90,4 +90,5 @@ const quality = ref<ZgyQualityTier>("full");
 `@zgy-ui/vue/graph` **只提供纯粹的视觉与交互原语**（节点外壳、端口插座、SVG 连线、选中状态、层级面包屑、可过滤搜索面板）。
 
 - 工作流编译、模块封装、图拓扑校验、撤销/重做、DCC 通信与执行逻辑**必须由上层应用（例如 Workflow Studio）自行实现**。
-- `ZCommandSearch` 使用安全的文本切片高亮，绝不对用户输入使用 `v-html`。
+- `ZCommandSearch` 支持模糊子序列匹配与安全字符级切片高亮，绝不对用户输入使用 `v-html`。
+- `ZGraphNode` 支持 `scale` 缩放拖拽、`locked` 与 `#actions`；`ZGraphPort` 支持 `multi` 与 `typeLabel`；`ZGraphEdge` 支持反向回环、`draft` 预览、`arrow` 与 `deletable`；`ZBreadcrumb` 支持 `max-items` 溢出菜单折叠。

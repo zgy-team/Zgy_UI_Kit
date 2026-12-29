@@ -1,3 +1,16 @@
+# 1.13.3 节点编辑器原语精修、模糊命令搜索与交互演示站验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom`。
+
+- `design-tokens/sync_tokens.py --check`：**PASS**。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `81.60 kB` / `dist/zgy-ui.css` `70.49 kB` / graph chunk `36.13 kB`；`@zgy-ui/demo` `187.30 kB`）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**25 / 25 PASS**（436ms）。
+- Web DOM 基准：500 `ZButton` 挂载 `120.84 ms` / 切主题 `27.12 ms`；20k `ZList` 挂载 `10.23 ms` / 60 步滚动 med `2.14 ms` p95 `13.49 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `44.62 ms` / 过滤 p95 `15.11 ms`；`ZSlider` + `ZSplitPane` 100 次更新 p95 `0.53 ms`；100n/150e 挂载 `99.29 ms` / 60 帧拖拽 p95 `2.06 ms`。
+- Python 回归（顺序执行）：`unittest` **114 / 114 PASS**（47.882s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**。
+- 尚未实测边界：真实浏览器 / Tauri WebView GPU 合成帧率、交互式 Maya GUI 及物理多屏高 DPI。
+
+---
+
 # 1.13.2 桌面级交互深度打磨验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom`。

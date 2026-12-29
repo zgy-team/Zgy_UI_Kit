@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import type { ZgyIconName } from "@zgy-ui/tokens";
 import ZIcon from "../components/ZIcon.vue";
 
@@ -34,53 +34,124 @@ const emit = defineEmits<{
 const query = ref("");
 const activeIndex = ref(0);
 const inputRef = ref<HTMLInputElement | null>(null);
+const listRef = ref<HTMLElement | null>(null);
 
-const filtered = computed(() => {
-  const q = query.value.trim().toLowerCase();
-  if (!q) return props.items;
-  return props.items.filter(
-    (item) =>
-      item.label.toLowerCase().includes(q) ||
-      (item.category && item.category.toLowerCase().includes(q)) ||
-      (item.description && item.description.toLowerCase().includes(q)),
-  );
-});
-
-watch(filtered, (list) => {
-  activeIndex.value = list.findIndex((i) => !i.disabled);
-});
-
-/** Safe substring splitting (never uses v-html on user input). */
-const highlightParts = (text: string) => {
-  const q = query.value.trim();
-  if (!q) return [{ text, match: false }];
-  const lower = text.toLowerCase();
-  const qLower = q.toLowerCase();
-  const parts: Array<{ text: string; match: boolean }> = [];
-  let cursor = 0;
-  let found = lower.indexOf(qLower, cursor);
-  while (found !== -1) {
-    if (found > cursor) {
-      parts.push({ text: text.slice(cursor, found), match: false });
+/** Lightweight fuzzy subsequence matcher with score + matched character indices. */
+function fuzzyMatch(text: string, pattern: string): { score: number; indices: number[] } | null {
+  const t = text.toLowerCase();
+  const p = pattern.toLowerCase();
+  const sub = t.indexOf(p);
+  if (sub !== -1) {
+    const indices = Array.from({ length: p.length }, (_, k) => sub + k);
+    return { score: (sub === 0 ? 120 : 80) - sub, indices };
+  }
+  const indices: number[] = [];
+  let ti = 0;
+  let pi = 0;
+  let streak = 0;
+  let score = 0;
+  while (ti < t.length && pi < p.length) {
+    if (t[ti] === p[pi]) {
+      indices.push(ti);
+      streak += 1;
+      score += 10 + streak * 4 + (ti === 0 || t[ti - 1] === " " ? 6 : 0);
+      pi += 1;
+    } else {
+      streak = 0;
     }
-    parts.push({ text: text.slice(found, found + q.length), match: true });
-    cursor = found + q.length;
-    found = lower.indexOf(qLower, cursor);
+    ti += 1;
   }
-  if (cursor < text.length) {
-    parts.push({ text: text.slice(cursor), match: false });
+  return pi === p.length ? { score, indices } : null;
+}
+
+interface RankedEntry {
+  item: ZCommandSearchItem;
+  score: number;
+  labelIndices: number[];
+}
+
+const ranked = computed<RankedEntry[]>(() => {
+  const q = query.value.trim();
+  if (!q) {
+    return props.items.map((item) => ({ item, score: 0, labelIndices: [] }));
   }
+  const out: RankedEntry[] = [];
+  for (const item of props.items) {
+    const labelHit = fuzzyMatch(item.label, q);
+    const catHit = item.category ? fuzzyMatch(item.category, q) : null;
+    const descHit = item.description ? fuzzyMatch(item.description, q) : null;
+    if (!labelHit && !catHit && !descHit) continue;
+    const score = Math.max(
+      labelHit ? labelHit.score + 20 : -1,
+      catHit ? catHit.score : -1,
+      descHit ? descHit.score - 10 : -1,
+    );
+    out.push({ item, score, labelIndices: labelHit?.indices ?? [] });
+  }
+  return out.sort((a, b) => b.score - a.score);
+});
+
+const grouped = computed(() => {
+  const sections: Array<{ category: string | null; entries: Array<{ entry: RankedEntry; flatIdx: number }> }> = [];
+  let flatIdx = 0;
+  for (const entry of ranked.value) {
+    const cat = entry.item.category ?? null;
+    let bucket = sections.find((s) => s.category === cat);
+    if (!bucket) {
+      bucket = { category: cat, entries: [] };
+      sections.push(bucket);
+    }
+    bucket.entries.push({ entry, flatIdx });
+    flatIdx += 1;
+  }
+  return sections;
+});
+
+watch(ranked, (list) => {
+  activeIndex.value = list.findIndex((e) => !e.item.disabled);
+});
+
+/** Safe character-index highlight splitting (zero v-html). */
+const highlightByIndices = (text: string, indices: number[]) => {
+  if (!indices.length) return [{ text, match: false }];
+  const set = new Set(indices);
+  const parts: Array<{ text: string; match: boolean }> = [];
+  let cur = "";
+  let curMatch = set.has(0);
+  for (let i = 0; i < text.length; i += 1) {
+    const isMatch = set.has(i);
+    if (isMatch !== curMatch) {
+      if (cur) parts.push({ text: cur, match: curMatch });
+      cur = text[i];
+      curMatch = isMatch;
+    } else {
+      cur += text[i];
+    }
+  }
+  if (cur) parts.push({ text: cur, match: curMatch });
   return parts;
 };
 
+const scrollActive = () => {
+  nextTick(() => {
+    const el = listRef.value?.querySelector(`[data-cmd-idx="${activeIndex.value}"]`) as HTMLElement | null;
+    el?.scrollIntoView?.({ block: "nearest" });
+  });
+};
+
+const flatItems = computed(() =>
+  grouped.value.flatMap((section) => section.entries.map((x) => x.entry.item)),
+);
+
 const moveActive = (delta: 1 | -1) => {
-  const list = filtered.value;
+  const list = ranked.value;
   if (list.length === 0) return;
   let idx = activeIndex.value;
   for (let i = 0; i < list.length; i += 1) {
     idx = (idx + delta + list.length) % list.length;
-    if (!list[idx].disabled) {
+    if (!list[idx].item.disabled) {
       activeIndex.value = idx;
+      scrollActive();
       return;
     }
   }
@@ -100,18 +171,20 @@ const onKeyDown = (e: KeyboardEvent) => {
     moveActive(-1);
   } else if (e.key === "Home") {
     e.preventDefault();
-    activeIndex.value = filtered.value.findIndex((i) => !i.disabled);
+    activeIndex.value = ranked.value.findIndex((x) => !x.item.disabled);
+    scrollActive();
   } else if (e.key === "End") {
     e.preventDefault();
-    for (let i = filtered.value.length - 1; i >= 0; i -= 1) {
-      if (!filtered.value[i].disabled) {
+    for (let i = ranked.value.length - 1; i >= 0; i -= 1) {
+      if (!ranked.value[i].item.disabled) {
         activeIndex.value = i;
+        scrollActive();
         break;
       }
     }
   } else if (e.key === "Enter") {
     e.preventDefault();
-    const target = filtered.value[activeIndex.value];
+    const target = ranked.value[activeIndex.value]?.item ?? flatItems.value[0];
     if (target) pick(target);
   } else if (e.key === "Escape") {
     e.preventDefault();
@@ -148,36 +221,39 @@ defineExpose({ focus, query });
         <ZIcon name="close" :size="12" />
       </button>
     </div>
-    <div class="zgy-cmd__list" role="listbox" :style="{ maxHeight: `${maxHeight}px` }">
-      <button
-        v-for="(item, idx) in filtered"
-        :key="item.id"
-        type="button"
-        role="option"
-        class="zgy-cmd__item"
-        :class="{
-          'zgy-cmd__item--active': idx === activeIndex,
-          'zgy-cmd__item--disabled': item.disabled,
-        }"
-        :aria-selected="idx === activeIndex ? 'true' : 'false'"
-        :disabled="item.disabled"
-        @pointerenter="activeIndex = idx"
-        @click="pick(item)"
-      >
-        <ZIcon :name="item.icon || 'node'" :size="14" class="zgy-cmd__item-icon" />
-        <div class="zgy-cmd__meta">
-          <div class="zgy-cmd__label">
-            <template v-for="(part, pIdx) in highlightParts(item.label)" :key="pIdx">
-              <mark v-if="part.match" class="zgy-cmd__mark">{{ part.text }}</mark>
-              <span v-else>{{ part.text }}</span>
-            </template>
+    <div ref="listRef" class="zgy-cmd__list" role="listbox" :style="{ maxHeight: `${maxHeight}px` }">
+      <template v-for="(section, sIdx) in grouped" :key="section.category ?? `c-${sIdx}`">
+        <div v-if="section.category" class="zgy-cmd__section">{{ section.category }}</div>
+        <button
+          v-for="row in section.entries"
+          :key="row.entry.item.id"
+          :data-cmd-idx="row.flatIdx"
+          type="button"
+          role="option"
+          class="zgy-cmd__item"
+          :class="{
+            'zgy-cmd__item--active': row.flatIdx === activeIndex,
+            'zgy-cmd__item--disabled': row.entry.item.disabled,
+          }"
+          :aria-selected="row.flatIdx === activeIndex ? 'true' : 'false'"
+          :disabled="row.entry.item.disabled"
+          @pointerenter="activeIndex = row.flatIdx"
+          @click="pick(row.entry.item)"
+        >
+          <ZIcon :name="row.entry.item.icon || 'node'" :size="14" class="zgy-cmd__item-icon" />
+          <div class="zgy-cmd__meta">
+            <div class="zgy-cmd__label">
+              <template v-for="(part, pIdx) in highlightByIndices(row.entry.item.label, row.entry.labelIndices)" :key="pIdx">
+                <mark v-if="part.match" class="zgy-cmd__mark">{{ part.text }}</mark>
+                <span v-else>{{ part.text }}</span>
+              </template>
+            </div>
+            <div v-if="row.entry.item.description" class="zgy-cmd__desc">{{ row.entry.item.description }}</div>
           </div>
-          <div v-if="item.description" class="zgy-cmd__desc">{{ item.description }}</div>
-        </div>
-        <span v-if="item.category" class="zgy-cmd__cat">{{ item.category }}</span>
-        <kbd v-if="item.shortcut" class="zgy-cmd__kbd">{{ item.shortcut }}</kbd>
-      </button>
-      <div v-if="filtered.length === 0" class="zgy-cmd__empty">{{ emptyText }}</div>
+          <kbd v-if="row.entry.item.shortcut" class="zgy-cmd__kbd">{{ row.entry.item.shortcut }}</kbd>
+        </button>
+      </template>
+      <div v-if="ranked.length === 0" class="zgy-cmd__empty">{{ emptyText }}</div>
     </div>
   </div>
 </template>
@@ -237,6 +313,15 @@ defineExpose({ focus, query });
   overflow-y: auto;
 }
 
+.zgy-cmd__section {
+  padding: 5px 10px 2px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--zgy-subtle);
+}
+
 .zgy-cmd__item {
   display: flex;
   align-items: center;
@@ -277,7 +362,7 @@ defineExpose({ focus, query });
 }
 
 .zgy-cmd__mark {
-  background: rgba(77, 120, 168, 0.34);
+  background: rgba(77, 120, 168, 0.36);
   color: var(--zgy-text);
   border-radius: 2px;
   padding: 0 1px;
@@ -289,15 +374,6 @@ defineExpose({ focus, query });
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.zgy-cmd__cat {
-  font-size: 10px;
-  padding: 1px 6px;
-  border-radius: var(--zgy-r-xs);
-  background: var(--zgy-control-bg);
-  color: var(--zgy-subtle);
-  flex-shrink: 0;
 }
 
 .zgy-cmd__kbd {

@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { ZgyIconName } from "@zgy-ui/tokens";
 import ZIcon from "../components/ZIcon.vue";
+import ZMenu, { type ZMenuItem } from "../components/ZMenu.vue";
 
 export interface ZBreadcrumbItem {
   id: string;
@@ -11,24 +13,86 @@ export interface ZBreadcrumbItem {
 
 export interface ZBreadcrumbProps {
   items: ZBreadcrumbItem[];
+  maxItems?: number;
   ariaLabel?: string;
 }
 
-withDefaults(defineProps<ZBreadcrumbProps>(), {
+const props = withDefaults(defineProps<ZBreadcrumbProps>(), {
+  maxItems: 0,
   ariaLabel: "Hierarchy breadcrumb",
 });
 
 const emit = defineEmits<{
   select: [item: ZBreadcrumbItem, index: number];
 }>();
+
+const isCollapsed = computed(() => props.maxItems >= 3 && props.items.length > props.maxItems);
+
+const headItem = computed(() =>
+  isCollapsed.value ? { item: props.items[0], index: 0 } : null,
+);
+
+const hiddenItems = computed(() => {
+  if (!isCollapsed.value) return [];
+  const keepTail = Math.max(1, props.maxItems - 2);
+  const endIdx = props.items.length - keepTail;
+  return props.items.slice(1, endIdx).map((item, offset) => ({ item, index: offset + 1 }));
+});
+
+const hiddenMenuItems = computed<ZMenuItem[]>(() =>
+  hiddenItems.value.map(({ item, index }) => ({
+    id: `${index}:${item.id}`,
+    label: item.label,
+    icon: item.icon,
+    disabled: item.disabled,
+  })),
+);
+
+const tailItems = computed(() => {
+  if (!isCollapsed.value) {
+    return props.items.map((item, index) => ({ item, index }));
+  }
+  const keepTail = Math.max(1, props.maxItems - 2);
+  const startIdx = props.items.length - keepTail;
+  return props.items.slice(startIdx).map((item, offset) => ({ item, index: startIdx + offset }));
+});
+
+const onOverflowSelect = (menuItem: ZMenuItem) => {
+  const idx = Number.parseInt(menuItem.id.split(":")[0], 10);
+  const target = props.items[idx];
+  if (target) emit("select", target, idx);
+};
 </script>
 
 <template>
   <nav class="zgy-breadcrumb" :aria-label="ariaLabel">
     <ol class="zgy-breadcrumb__list">
-      <li v-for="(item, idx) in items" :key="item.id" class="zgy-breadcrumb__entry">
+      <li v-if="headItem" class="zgy-breadcrumb__entry">
+        <button
+          type="button"
+          class="zgy-breadcrumb__btn"
+          :disabled="headItem.item.disabled"
+          @click="emit('select', headItem.item, headItem.index)"
+        >
+          <ZIcon v-if="headItem.item.icon" :name="headItem.item.icon" :size="13" />
+          <span class="zgy-breadcrumb__label">{{ headItem.item.label }}</span>
+        </button>
+      </li>
+      <li v-if="isCollapsed" class="zgy-breadcrumb__entry">
+        <ZIcon name="chevron-right" :size="12" class="zgy-breadcrumb__sep" />
+        <ZMenu :items="hiddenMenuItems" @select="onOverflowSelect">
+          <button type="button" class="zgy-breadcrumb__btn zgy-breadcrumb__ellipsis" aria-label="More path levels">
+            …
+          </button>
+        </ZMenu>
+      </li>
+      <li
+        v-for="entry in tailItems"
+        :key="entry.item.id"
+        class="zgy-breadcrumb__entry"
+      >
         <ZIcon
-          v-if="idx > 0"
+          v-if="entry.index > 0"
           name="chevron-right"
           :size="12"
           class="zgy-breadcrumb__sep"
@@ -36,13 +100,13 @@ const emit = defineEmits<{
         <button
           type="button"
           class="zgy-breadcrumb__btn"
-          :class="{ 'zgy-breadcrumb__btn--current': idx === items.length - 1 }"
-          :aria-current="idx === items.length - 1 ? 'page' : undefined"
-          :disabled="item.disabled"
-          @click="emit('select', item, idx)"
+          :class="{ 'zgy-breadcrumb__btn--current': entry.index === items.length - 1 }"
+          :aria-current="entry.index === items.length - 1 ? 'page' : undefined"
+          :disabled="entry.item.disabled"
+          @click="emit('select', entry.item, entry.index)"
         >
-          <ZIcon v-if="item.icon" :name="item.icon" :size="13" />
-          <span class="zgy-breadcrumb__label">{{ item.label }}</span>
+          <ZIcon v-if="entry.item.icon" :name="entry.item.icon" :size="13" />
+          <span class="zgy-breadcrumb__label">{{ entry.item.label }}</span>
         </button>
       </li>
     </ol>
@@ -110,5 +174,10 @@ const emit = defineEmits<{
 .zgy-breadcrumb__label {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.zgy-breadcrumb__ellipsis {
+  padding: 3px 6px;
+  font-weight: 700;
 }
 </style>

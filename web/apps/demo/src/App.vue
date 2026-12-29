@@ -97,10 +97,24 @@ const dialogOpen = ref(false);
 const menuItems = ref<ZMenuItem[]>([
   { id: "refresh", label: "Refresh Preview", icon: "refresh", shortcut: "R" },
   { id: "grid", label: "Snap to Grid", checked: true },
+  {
+    id: "export",
+    label: "Export Preset",
+    icon: "external",
+    children: [
+      { id: "export-json", label: "JSON Tokens", shortcut: "J" },
+      { id: "export-css", label: "CSS Variables", shortcut: "C" },
+    ],
+  },
   { id: "sep", separator: true },
-  { id: "external", label: "Open Docs", icon: "external" },
   { id: "delete", label: "Reset Workspace", icon: "trash", danger: true },
 ]);
+
+const groupedHostOptions = [
+  { value: "tauri", label: "Tauri Desktop", description: "Vue 3 WebView", group: "Desktop" },
+  { value: "standalone", label: "Standalone Python", description: "PySide6", group: "Desktop" },
+  { value: "maya", label: "Autodesk Maya", description: "PySide2 / PySide6", group: "DCC Host" },
+];
 
 const onMenuSelect = (item: ZMenuItem) => {
   if (item.id === "grid") {
@@ -116,6 +130,7 @@ const onMenuSelect = (item: ZMenuItem) => {
 // Data & Console state
 const listQuery = ref("");
 const selectedRow = ref<string | number | null>(2);
+const selectedRows = ref<Array<string | number>>([2]);
 const allRows = Array.from({ length: 20_000 }, (_, i) => ({
   id: i,
   label: `asset_${String(i).padStart(5, "0")}.usd`,
@@ -173,10 +188,16 @@ const graphNodes = ref<DemoNode[]>([
 const selectedNodeId = ref<string | null>("fx");
 const selectedEdgeId = ref<string | null>("e1");
 const pickerOpen = ref(false);
+const graphZoom = ref(1);
+const deletedEdges = ref<Set<string>>(new Set());
+const draftWire = ref<{ fromId: string; x1: number; y1: number; x2: number; y2: number } | null>(null);
 
 const graphPath = ref<ZBreadcrumbItem[]>([
   { id: "root", label: "Workspace", icon: "layers" },
-  { id: "lookdev", label: "LookDev Graph" },
+  { id: "project", label: "Studio Demo" },
+  { id: "scene", label: "Shot 040" },
+  { id: "lookdev", label: "LookDev" },
+  { id: "glass", label: "Glass Core" },
 ]);
 
 const pickerItems: ZCommandSearchItem[] = [
@@ -226,10 +247,47 @@ const edgeCoords = computed(() => {
   const fx = map.get("fx");
   const out = map.get("out");
   const list = [];
-  if (src && fx) list.push({ id: "e1", x1: src.x + 220, y1: src.y + 62, x2: fx.x, y2: fx.y + 62, active: true, label: "data" });
-  if (fx && out) list.push({ id: "e2", x1: fx.x + 220, y1: fx.y + 62, x2: out.x, y2: out.y + 62, active: false, label: "out" });
+  if (src && fx && !deletedEdges.value.has("e1")) {
+    list.push({ id: "e1", x1: src.x + 220, y1: src.y + 62, x2: fx.x, y2: fx.y + 62, active: true, label: "data" });
+  }
+  if (fx && out && !deletedEdges.value.has("e2")) {
+    list.push({ id: "e2", x1: fx.x + 220, y1: fx.y + 62, x2: out.x, y2: out.y + 62, active: false, label: "out" });
+  }
   return list;
 });
+
+const onDeleteEdge = (id: string) => {
+  deletedEdges.value = new Set([...deletedEdges.value, id]);
+  if (selectedEdgeId.value === id) selectedEdgeId.value = null;
+  pushToast({ title: `Removed wire ${id}`, tone: "warning" });
+};
+
+const onWireStart = (nodeId: string, portId: string) => {
+  const node = graphNodes.value.find((n) => n.id === nodeId);
+  if (!node) return;
+  draftWire.value = {
+    fromId: `${nodeId}:${portId}`,
+    x1: node.x + 220,
+    y1: node.y + 62,
+    x2: node.x + 220,
+    y2: node.y + 62,
+  };
+};
+
+const onCanvasMove = (e: PointerEvent) => {
+  if (!draftWire.value) return;
+  const stage = e.currentTarget as HTMLElement;
+  const r = stage.getBoundingClientRect();
+  draftWire.value = {
+    ...draftWire.value,
+    x2: (e.clientX - r.left) / graphZoom.value,
+    y2: (e.clientY - r.top) / graphZoom.value,
+  };
+};
+
+const onCanvasUp = () => {
+  draftWire.value = null;
+};
 
 const swatches = computed(() => {
   const c = THEMES[theme.value].colors;
@@ -381,8 +439,24 @@ const swatches = computed(() => {
                 <div class="demo-stack">
                   <ZSearchField v-model="searchVal" placeholder="Search assets…" shortcut="⌘K" />
                   <ZInput v-model="textVal" clearable placeholder="Asset name" />
-                  <ZNumberInput v-model="numVal" :min="0" :max="120" :step="1" :precision="1" unit="fps" />
-                  <ZSlider v-model="sliderVal" :min="0" :max="100" show-value aria-label="Opacity" />
+                  <ZNumberInput
+                    v-model="numVal"
+                    label="Frame Rate"
+                    :min="0"
+                    :max="120"
+                    :step="1"
+                    :precision="1"
+                    unit="fps"
+                  />
+                  <ZSlider
+                    v-model="sliderVal"
+                    :min="0"
+                    :max="100"
+                    :default-value="68"
+                    :marks="[0, 25, 50, 75, 100]"
+                    show-value
+                    aria-label="Opacity"
+                  />
                   <ZTextarea v-model="noteVal" :rows="2" />
                 </div>
               </ZCard>
@@ -448,11 +522,8 @@ const swatches = computed(() => {
                       <ZSelect
                         v-model="selectVal"
                         searchable
-                        :options="[
-                          { value: 'tauri', label: 'Tauri Desktop', description: 'Vue 3 WebView' },
-                          { value: 'maya', label: 'Autodesk Maya', description: 'PySide2 / PySide6' },
-                          { value: 'standalone', label: 'Standalone Python', description: 'PySide6' },
-                        ]"
+                        clearable
+                        :options="groupedHostOptions"
                       />
                     </ZCard>
                   </template>
@@ -471,10 +542,15 @@ const swatches = computed(() => {
 
           <!-- DATA & CONSOLE -->
           <template v-else-if="page === 'data'">
-            <ZCard title="Virtualized 20,000-Row List" subtitle="Constant DOM window; zero per-row backdrop blur">
+            <ZCard title="Virtualized 20,000-Row List" subtitle="Constant DOM window; Ctrl/Shift multi-select; zero per-row blur">
+              <template #actions>
+                <ZBadge tone="info">{{ selectedRows.length }} selected</ZBadge>
+              </template>
               <ZSearchField v-model="listQuery" placeholder="Filter 20,000 assets…" />
               <ZList
                 v-model:selected-key="selectedRow"
+                v-model:selected-keys="selectedRows"
+                multiple
                 :items="filteredRows"
                 :height="240"
                 :item-height="34"
@@ -507,12 +583,23 @@ const swatches = computed(() => {
               subtitle="Pure UI building blocks — workflow compilation, DCC IPC, and execution stay in host apps"
             >
               <template #actions>
+                <ZButton size="sm" variant="ghost" :active="graphZoom === 0.75" @click="graphZoom = 0.75">75%</ZButton>
+                <ZButton size="sm" variant="ghost" :active="graphZoom === 1" @click="graphZoom = 1">100%</ZButton>
+                <ZButton size="sm" variant="ghost" :active="graphZoom === 1.25" @click="graphZoom = 1.25">125%</ZButton>
                 <ZButton size="sm" icon="search" @click="pickerOpen = true">Add Node</ZButton>
                 <ZButton size="sm" variant="ghost" @click="drillIntoSubgraph">Drill Down</ZButton>
               </template>
-              <ZBreadcrumb :items="graphPath" @select="onBreadcrumbSelect" />
-              <div class="demo-canvas" @click="selectedNodeId = null; selectedEdgeId = null">
-                <div class="demo-canvas__stage">
+              <ZBreadcrumb :items="graphPath" :max-items="3" @select="onBreadcrumbSelect" />
+              <div
+                class="demo-canvas"
+                @pointermove="onCanvasMove"
+                @pointerup="onCanvasUp"
+                @click="selectedNodeId = null; selectedEdgeId = null"
+              >
+                <div
+                  class="demo-canvas__stage"
+                  :style="{ transform: `scale(${graphZoom})`, transformOrigin: 'top left' }"
+                >
                   <svg class="demo-canvas__svg">
                     <ZGraphEdge
                       v-for="edge in edgeCoords"
@@ -524,8 +611,20 @@ const swatches = computed(() => {
                       :y2="edge.y2"
                       :active="edge.active"
                       :label="edge.label"
+                      arrow
+                      deletable
                       :selected="selectedEdgeId === edge.id"
                       @select="selectedEdgeId = $event"
+                      @delete="onDeleteEdge"
+                    />
+                    <ZGraphEdge
+                      v-if="draftWire"
+                      id="draft"
+                      :x1="draftWire.x1"
+                      :y1="draftWire.y1"
+                      :x2="draftWire.x2"
+                      :y2="draftWire.y2"
+                      draft
                     />
                   </svg>
                   <ZGraphNode
@@ -536,6 +635,7 @@ const swatches = computed(() => {
                     :subtitle="node.subtitle"
                     :x="node.x"
                     :y="node.y"
+                    :scale="graphZoom"
                     :accent="node.accent"
                     :status="node.status"
                     :selected="selectedNodeId === node.id"
@@ -545,10 +645,10 @@ const swatches = computed(() => {
                     @drag="onNodeDrag"
                   >
                     <template #inputs>
-                      <ZGraphPort id="in" direction="input" label="In" tone="data" :connected="node.id !== 'src'" />
+                      <ZGraphPort id="in" direction="input" label="In" type-label="any" tone="data" :multi="node.id === 'out'" :connected="node.id !== 'src'" />
                     </template>
                     <template #outputs>
-                      <ZGraphPort id="out" direction="output" label="Out" tone="num" :connected="node.id !== 'out'" />
+                      <ZGraphPort id="out" direction="output" label="Out" tone="num" :connected="node.id !== 'out'" @connect-start="onWireStart(node.id, $event)" />
                     </template>
                   </ZGraphNode>
                 </div>
