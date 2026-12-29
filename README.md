@@ -9,7 +9,7 @@
 统一设计令牌、Liquid Glass 光学材质与克制动效，让 DCC 工具保持清晰、一致、可访问的界面。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.12.2-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.12.3-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#兼容性)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-618EA5)](#兼容性)
 
@@ -45,7 +45,7 @@
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.12.2"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.12.3"
 ```
 
 ```python
@@ -121,6 +121,7 @@ Liquid 主题为应用内光学模拟，不采集桌面或宿主视口，也不�
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **1.12.3** | 修正暗色背景图上的 Liquid Glass 光学：用保对比度乘性透射提亮替代常白雾底、两段平滑模糊、消除折射控件双边框与过暗凹槽、输入框改为半透暗晶，让暗背景下的玻璃真正清透自然 |
 | **1.12.2** | 全面去灰雾与按钮质感重制：修复 `min-height` `pxpx` 失效缺陷并统一 `33px` 等高建筑级圆角（`7px`），重塑宝石主按钮 / 顶光键帽次按钮 / 暗晶 `LiquidButton` / 纯白珠感开关 / 纤细 `8px` 进度条，并完成 Maya 2024–2027 `mayapy` 跨版本实测 |
 | **1.12.1** | 新增窄屏响应式流式换行布局 `FlowLayout` 与 `GlassSplitter(stack_below=...)` 自动垂直堆叠；补齐 `QTreeView::branch:selected:!active` 失焦分支底色与 `QTabBar QToolButton` 溢出箭头样式；紧凑玻璃栏角部高光随高度自适应缩放 |
 | **1.12.0** | 升级 Liquid Glass 动态指针追踪晶体高光、对侧内折射焦散与悬停微弹性（零布局偏移、零透镜重建）；统一 `LiquidButton` 仅键盘焦点框；新增真实 Qt 四态交互图 |

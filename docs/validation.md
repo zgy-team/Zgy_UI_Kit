@@ -1,3 +1,13 @@
+# 1.12.3 暗色背景 Liquid Glass 光学透射与半透层次修正验证
+
+环境：Windows 11（win32）· `QT_QPA_PLATFORM=offscreen`，验证两套核心运行时：
+- 独立 Python 3.13.15 · PySide6 6.8.3：**108 / 108** 单元测试通过（46.257s），`smoke.py` PASS；`bench_liquid` median 16.03ms / p95 16.70ms / max 17.93ms / >25ms **0 次** / 缓存 `1/1/1/1/1/3`；`bench_navigation 330` p95 17.25ms / max 19.31ms / >25ms **0 次** / 缓存 `7 → 7`。
+- 本机 Maya 2024 `mayapy`（Python 3.10.8 · **PySide2 5.15.2.1**）：**108 / 108** 单元测试通过（45.904s），`smoke.py` PASS。
+- 目视复核 `docs/liquid-dark.png` 与 `docs/liquid-refraction.png`：暗色背景图下玻璃内部不再发暗发灰，缎带色彩透射通透、无双边框重叠、输入框与卡片自然半透融合，纯色暗底 `docs/component-studio.png` 保持零退化。
+- 尚未实测边界：完整交互式 `maya.exe` GUI 停靠窗口、真实 Blender Operator 拉起、物理多屏高 DPI 与 Linux 桌面。
+
+---
+
 # 1.12.2 美学与按钮质感全面重制及 Maya 2024–2027 实测验证
 
 环境：Windows 11（win32）· `QT_QPA_PLATFORM=offscreen`，覆盖 5 套真实 Qt 运行时：

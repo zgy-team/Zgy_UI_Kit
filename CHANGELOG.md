@@ -1,5 +1,12 @@
 # 更新记录
 
+## 1.12.3 · 暗色背景 Liquid Glass 光学透射与半透层次修正
+- **解决暗色背景图上玻璃发脏、发暗与双边框突兀的问题**（`zgy_ui/liquid.py`、`zgy_ui/material.py`、`zgy_ui/theme.py`、`zgy_ui/widgets.py`）：
+  - `render_lens()` 摒弃会冲淡暗部产生灰雾的常数白膜，改为**保对比度乘性透射提亮**（暗景 `1.12–1.18×` + 极低雾底 `0.008–0.012` + 高饱和色散）与**各向异性菲涅耳棱边**（转角锐利聚光、直边近乎隐形），让暗部保持深邃通透、背景色彩在玻璃内晶莹折射，不再比原图更暗或发灰。
+  - `MaterialBackdrop` 显式背景图改用两段式平滑模糊（消除 1/16 块状锯齿）；`GlassSurface` 卡片移除多层冲突白雾，统一为暗烟晶卡片 + 单条 1px 顶部发丝高光。
+  - 去除 `LiquidButton` / `LiquidSegments` 在有背景图时的双层重叠边框与过暗凹槽（凹槽降为轻半透 `alpha=88`，按钮直接由折射透镜呈现完整晶边）；`liquid-dark` 输入框底色改为半透暗晶（`rgba(5,8,14,142)`），在纯色画布保持深沉，在暗色背景图上自然通透而不挖出死黑方块；同步精修 `NavigationTrack` 选中晶丸高光。
+- 刷新 `docs/liquid-dark.png`、`docs/liquid-refraction.png`、`docs/component-studio.png`、`docs/component-overlays-data.png` 与 `docs/liquid-interaction.png`。
+
 ## 1.12.2 · 全面美学与按钮质感重制（去灰雾、精雕层级与 Maya 2024–2027 实测）
 - **修复 QSS 单位叠加缺陷并统一桌面级控件比例**（`zgy_ui/resources/glass.qss`、`zgy_ui/tokens.py`）：
   - 修复 `min-height:{{h_button}}px` / `{{h_field}}px` 展开成 `25pxpx` 导致 Qt 忽略最小高度、按钮被压扁且 `"Danger"` 等字符下伸部裁切的根本缺陷。

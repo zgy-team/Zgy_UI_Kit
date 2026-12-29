@@ -452,14 +452,22 @@ class NavigationTrack(w.QWidget):
         r=self.indicatorRect();radius=min(13.,r.width()/2,r.height()/2)
         if selected is not None:
             p.drawPixmap(r,selected,c.QRectF(selected.rect()))
-            tint=g.QColor(t["accent"]);tint.setAlpha(43)
+            pill=g.QLinearGradient(r.topLeft(),r.bottomLeft())
+            c_top=g.QColor(t["accent"]);c_top.setAlpha(62)
+            c_bot=g.QColor(t["accent"]);c_bot.setAlpha(30)
+            pill.setColorAt(0,c_top);pill.setColorAt(1,c_bot)
+            p.setPen(c.Qt.NoPen);p.setBrush(pill);p.drawRoundedRect(r,radius,radius)
+            rim=g.QLinearGradient(r.topLeft(),r.bottomRight())
+            rim.setColorAt(0,g.QColor(255,255,255,95));rim.setColorAt(.5,g.QColor(255,255,255,22));rim.setColorAt(1,g.QColor(255,255,255,54))
+            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),.9))
+            p.drawRoundedRect(r.adjusted(.45,.45,-.45,-.45),max(1.,radius-.45),max(1.,radius-.45))
         else:
             tint=g.QColor(t["selected"]);tint.setAlpha(228 if is_liquid(self) else 255)
-        p.setPen(c.Qt.NoPen);p.setBrush(tint);p.drawRoundedRect(r,radius,radius)
-        if selected is None and is_liquid(self):
-            light=g.QColor(t["accent"]);light.setAlpha(36)
-            sheen=g.QLinearGradient(r.topLeft(),r.bottomLeft());sheen.setColorAt(0,light);light.setAlpha(0);sheen.setColorAt(1,light)
-            p.setBrush(sheen);p.drawRoundedRect(r,radius,radius)
+            p.setPen(c.Qt.NoPen);p.setBrush(tint);p.drawRoundedRect(r,radius,radius)
+            if is_liquid(self):
+                light=g.QColor(t["accent"]);light.setAlpha(36)
+                sheen=g.QLinearGradient(r.topLeft(),r.bottomLeft());sheen.setColorAt(0,light);light.setAlpha(0);sheen.setColorAt(1,light)
+                p.setBrush(sheen);p.drawRoundedRect(r,radius,radius)
         p.end()
 
 

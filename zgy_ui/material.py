@@ -105,8 +105,11 @@ class MaterialBackdrop(w.QWidget):
         if explicit:
             p=g.QPainter(im);p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
             p.drawImage(c.QRectF(0,0,iw,ih),self._content_image);p.end()
-            blur=im.scaled(max(6,iw//16),max(6,ih//16),c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
-            blur=blur.scaled(iw,ih,c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
+            # Two-stage smooth blur avoids blocky 1/16 grid artifacts on dark curves.
+            step1=im.scaled(max(12,iw//4),max(12,ih//4),c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
+            step2=step1.scaled(max(8,iw//10),max(8,ih//10),c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
+            step3=step2.scaled(max(12,iw//4),max(12,ih//4),c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
+            blur=step3.scaled(iw,ih,c.Qt.IgnoreAspectRatio,c.Qt.SmoothTransformation)
         else:
             blur=im
         self.background=g.QPixmap.fromImage(im);self.blurred=g.QPixmap.fromImage(blur)
@@ -258,8 +261,8 @@ class GlassSurface(w.QFrame):
             p.end()
             return g.QPixmap.fromImage(im)
         p.setPen(c.Qt.NoPen)
-        p.setBrush(g.QColor(*e["shadow"]))
-        p.drawRoundedRect(r.translated(0,1.4),radius,radius)
+        p.setBrush(g.QColor(0,0,0,104))
+        p.drawRoundedRect(r.translated(0,2.2),radius,radius)
         shape=g.QPainterPath();shape.addRoundedRect(r,radius,radius)
         p.save();p.setClipPath(shape)
         if backdrop:
@@ -269,44 +272,29 @@ class GlassSurface(w.QFrame):
             p.drawPixmap(r,backdrop.blurred,src)
         else:
             p.fillRect(r,g.QColor(t["surface"]))
-        p.fillRect(r,g.QColor(*e["tint"]))
-        if backdrop and backdrop.identifier.startswith("liquid-"):
-            # A quieter body and broad internal reflection give cards their
-            # own elevation over the backdrop, without an opaque panel.
-            body=g.QLinearGradient(r.topLeft(),r.bottomLeft())
-            body.setColorAt(0,g.QColor(241,250,255,19))
-            body.setColorAt(.40,g.QColor(241,250,255,5))
-            body.setColorAt(.82,g.QColor(4,15,28,0))
-            body.setColorAt(1,g.QColor(4,15,28,30))
-            p.fillRect(r,body)
-        reflection=g.QLinearGradient(r.topLeft(),r.bottomRight())
-        reflection.setColorAt(0,g.QColor(*e["frost"]))
-        reflection.setColorAt(.44,_alpha(g.QColor(*e["frost"]),.012))
-        reflection.setColorAt(1,_alpha(g.QColor(*e["frost"]),0))
-        p.fillRect(r,reflection)
-        sheen=g.QRadialGradient(c.QPointF(r.left()+r.width()*.13,r.top()-r.height()*.22),
-                               max(48.,r.width()*.64))
-        sheen.setColorAt(0,_alpha(g.QColor(*e["frost"]),.065))
-        sheen.setColorAt(.48,_alpha(g.QColor(*e["frost"]),.025))
-        sheen.setColorAt(1,_alpha(g.QColor(*e["frost"]),0))
-        p.fillRect(r,sheen)
+        # Contrast-preserving dark smoked glass: deep legibility without milky grey fog.
+        smoked=g.QLinearGradient(r.topLeft(),r.bottomLeft())
+        smoked.setColorAt(0.0,g.QColor(12,18,28,74))
+        smoked.setColorAt(0.45,g.QColor(8,12,20,96))
+        smoked.setColorAt(1.0,g.QColor(5,9,16,118))
+        p.fillRect(r,smoked)
         p.restore()
+        # Single razor-clean 1px directional Fresnel rim (matches refracted lenses).
         edge=g.QLinearGradient(r.topLeft(),r.bottomRight())
-        edge.setColorAt(0,g.QColor(*e["rim"]))
-        edge.setColorAt(.40,_alpha(g.QColor(*e["rim"]),.05))
-        edge.setColorAt(1,_alpha(g.QColor(*e["rim"]),.015))
-        p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(edge),0.85))
+        edge.setColorAt(0.0,g.QColor(255,255,255,112))
+        edge.setColorAt(0.24,g.QColor(255,255,255,34))
+        edge.setColorAt(0.68,g.QColor(255,255,255,20))
+        edge.setColorAt(1.0,g.QColor(255,255,255,68))
+        p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(edge),1.0))
         p.drawPath(shape)
-        if backdrop and backdrop.identifier.startswith("liquid-"):
-            cap=g.QRadialGradient(c.QPointF(r.left()+r.width()*.23,r.top()),max(35.,r.width()*.62))
-            cap.setColorAt(0,g.QColor(227,248,255,94))
-            cap.setColorAt(.48,g.QColor(227,248,255,28));cap.setColorAt(1,g.QColor(227,248,255,0))
-            p.setPen(g.QPen(g.QBrush(cap),1.05));p.drawPath(shape)
-            inner=r.adjusted(1.5,1.5,-1.5,-1.5)
-            if inner.width()>3 and inner.height()>3:
-                inner_sheen=g.QLinearGradient(inner.topLeft(),inner.bottomLeft())
-                inner_sheen.setColorAt(0,g.QColor(232,251,255,37));inner_sheen.setColorAt(.36,g.QColor(232,251,255,0));inner_sheen.setColorAt(1,g.QColor(0,8,17,26))
-                p.setPen(g.QPen(g.QBrush(inner_sheen),.65));p.drawRoundedRect(inner,max(1,radius-1),max(1,radius-1))
+        if r.width()>radius*2+8:
+            top_line=g.QLinearGradient(c.QPointF(r.left()+radius,r.top()),c.QPointF(r.right()-radius,r.top()))
+            top_line.setColorAt(0.0,g.QColor(255,255,255,0))
+            top_line.setColorAt(0.22,g.QColor(255,255,255,74))
+            top_line.setColorAt(0.78,g.QColor(255,255,255,36))
+            top_line.setColorAt(1.0,g.QColor(255,255,255,0))
+            p.setPen(g.QPen(g.QBrush(top_line),1.0))
+            p.drawLine(c.QPointF(r.left()+radius,r.top()+0.6),c.QPointF(r.right()-radius,r.top()+0.6))
         p.end()
         return g.QPixmap.fromImage(im)
 

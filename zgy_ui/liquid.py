@@ -156,36 +156,48 @@ def render_lens(backdrop,rect,radius=21.,readable=False,strength=21.,quality="fu
         mix=edge*(.26 if readable else .45)
         color[...,0]=color[...,0]*(1.-mix)+red*mix
         color[...,2]=color[...,2]*(1.-mix)+blue*mix
-    # Enrich refracted colors like real crystal glass (saturation ~142%).
+    # Enrich refracted colors like real crystal glass (saturation ~150%).
     color=_saturate(color,float(saturation) if not readable else (1.0+(float(saturation)-1.0)*0.75))
 
     light=backdrop.identifier=="liquid-light"
     has_image=backdrop._content_image is not None
-    # Pure crystal transmission: ultra-low veil eliminates milky grey fog so
-    # lenses read as sharp obsidian glass on solid canvas or clear crystal over imagery.
+    # Contrast-preserving dark crystal transmission: instead of washing dark
+    # backgrounds into milky grey with a flat white veil, lift midtone/highlight
+    # energy multiplicatively so dark areas stay velvety deep while refracted
+    # forms glow naturally like real polished glass.
     crystal=np.array((255,255,255),dtype=np.float32)
-    veil=(.052 if has_image else (.026 if readable else .022)) if not light else (.16 if readable else .08)
+    if not light:
+        if has_image:
+            # Lift refracted light slightly on dark imagery (never murky/darker than bg)
+            gain=np.float32(1.12 if readable else 1.18)
+            color=np.clip(color*gain,0.,255.)
+            veil=np.float32(.012 if readable else .008)
+        else:
+            veil=np.float32(.018 if readable else .014)
+    else:
+        veil=np.float32(.16 if readable else .08)
     color=color*(1.-veil)+crystal*veil
 
     distance=np.maximum(0.,-sdf)
-    # Tight internal total-internal-reflection (TIR) bevel shadow: 1.5-2.6px inside
-    # the outer perimeter so the glass reads as crisp sculpted crystal thickness.
-    tir=np.exp(-np.square((distance-1.9)/1.0))*(.10 if light else .22)
+    # Tucked internal total-internal-reflection (TIR) bevel shadow: subtle enough
+    # not to form a muddy black moat on dark backgrounds.
+    tir=np.exp(-np.square((distance-1.8)/.95))*(.10 if light else (.11 if has_image else .18))
     color=color*(1.-tir[...,None])
 
-    # Crisp dual-diagonal Fresnel specular rim (135 deg top-left & 315 deg bottom-right):
-    # razor-thin catchlights strictly on the 1px outer edge, zero blurry halo.
+    # Anisotropic dual-diagonal Fresnel specular rim (135 deg top-left & 315 deg
+    # bottom-right): bright light-catching corners tapering cleanly to a whisper
+    # hairline along straight edges (never a uniform flat grey box).
     dot_tl=np.maximum(0.,-.62*nx-.78*ny)
     dot_br=np.maximum(0.,.62*nx+.78*ny)
-    corner_focus=1.+.45*np.abs(nx*ny)
-    outer_rim=np.exp(-distance/.56)
-    inner_rim=np.exp(-np.square((distance-1.8)/.70))
-    rim_luma=(outer_rim*(.05+.56*np.power(dot_tl,2.3)*corner_focus+.36*np.power(dot_br,2.6)*corner_focus)
-              +inner_rim*(.12*np.power(dot_tl,2.0)+.08*np.power(dot_br,2.4)))
-    # Ultra-clean whisper top sheen (never cloudy or milky).
+    corner_focus=1.+.52*np.abs(nx*ny)
+    outer_rim=np.exp(-distance/.54)
+    inner_rim=np.exp(-np.square((distance-1.7)/.68))
+    rim_luma=(outer_rim*(.025+.62*np.power(dot_tl,2.2)*corner_focus+.38*np.power(dot_br,2.6)*corner_focus)
+              +inner_rim*(.11*np.power(dot_tl,2.0)+.07*np.power(dot_br,2.4)))
+    # Ultra-clean whisper top specular catch (zero milky haze).
     v_norm=y/height
-    sheen=np.exp(-np.square((v_norm-.02)/.10))*(.032 if readable else .048)*(1.-np.clip(distance/14.,0.,1.)*.5)
-    shine=np.clip(rim_luma*(.85 if readable else 1.)+sheen,0.,.88)
+    sheen=np.exp(-np.square((v_norm-.015)/.085))*(.028 if readable else .042)*(1.-np.clip(distance/12.,0.,1.)*.55)
+    shine=np.clip(rim_luma*(.88 if readable else 1.)+sheen,0.,.90)
     spec=np.array((255,255,255),dtype=np.float32)
     color=color*(1.-shine[...,None])+spec*shine[...,None]
 
@@ -308,19 +320,21 @@ class LiquidButton(w.QAbstractButton):
             p.drawPixmap(surface,lens,c.QRectF(lens.rect()))
             if self.isEnabled():
                 if has_img:
+                    # Over imagery, let the refracted crystal lens own the optics
+                    # and rim directly — no double border or murky dark wash.
                     glaze=g.QLinearGradient(surface.topLeft(),surface.bottomLeft())
-                    glaze.setColorAt(0,g.QColor(255,255,255,18));glaze.setColorAt(.5,g.QColor(255,255,255,4));glaze.setColorAt(1,g.QColor(0,0,0,26))
+                    glaze.setColorAt(0,g.QColor(255,255,255,16));glaze.setColorAt(.55,g.QColor(255,255,255,0));glaze.setColorAt(1,g.QColor(0,0,0,18))
                     p.setBrush(glaze);p.drawRoundedRect(surface,srad,srad)
                 else:
                     # Machined dark obsidian crystal fill (tactile, deep, never grey haze)
                     body=g.QLinearGradient(surface.topLeft(),surface.bottomLeft())
                     body.setColorAt(0,g.QColor(38,46,64,210));body.setColorAt(.52,g.QColor(25,31,44,225));body.setColorAt(1,g.QColor(19,24,35,232))
                     p.setBrush(body);p.drawRoundedRect(surface,srad,srad)
-                rim=g.QLinearGradient(surface.topLeft(),surface.bottomLeft())
-                rim.setColorAt(0,g.QColor(255,255,255,78));rim.setColorAt(.35,g.QColor(255,255,255,26));rim.setColorAt(1,g.QColor(255,255,255,18))
-                p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),1.0))
-                p.drawRoundedRect(surface.adjusted(.5,.5,-.5,-.5),max(1.,srad-.5),max(1.,srad-.5))
-                p.setPen(c.Qt.NoPen)
+                    rim=g.QLinearGradient(surface.topLeft(),surface.bottomLeft())
+                    rim.setColorAt(0,g.QColor(255,255,255,78));rim.setColorAt(.35,g.QColor(255,255,255,26));rim.setColorAt(1,g.QColor(255,255,255,18))
+                    p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),1.0))
+                    p.drawRoundedRect(surface.adjusted(.5,.5,-.5,-.5),max(1.,srad-.5),max(1.,srad-.5))
+                    p.setPen(c.Qt.NoPen)
         else:
             if self.isEnabled():
                 body=g.QLinearGradient(surface.topLeft(),surface.bottomLeft())
@@ -504,11 +518,14 @@ class LiquidSegments(w.QWidget):
         has_img=bool(backdrop and backdrop._content_image is not None)
         if lens is not None:
             p.drawPixmap(r,lens,c.QRectF(lens.rect()))
-            trough=g.QColor(6,9,14,175 if has_img else 215)
+            # Over imagery keep the trough genuinely translucent smoked glass;
+            # on solid dark canvas keep deep crisp contrast.
+            trough=g.QColor(5,9,16,88 if has_img else 215)
             p.setBrush(trough);p.drawRoundedRect(r,tray_rad,tray_rad)
-            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QColor(255,255,255,26),1.0))
-            p.drawRoundedRect(r.adjusted(.5,.5,-.5,-.5),max(1.,tray_rad-.5),max(1.,tray_rad-.5))
-            p.setPen(c.Qt.NoPen)
+            if not has_img:
+                p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QColor(255,255,255,26),1.0))
+                p.drawRoundedRect(r.adjusted(.5,.5,-.5,-.5),max(1.,tray_rad-.5),max(1.,tray_rad-.5))
+                p.setPen(c.Qt.NoPen)
         else:
             p.setBrush(g.QColor(t["input"]))
             p.setPen(g.QPen(g.QColor(t["soft_border"]),1.0))
@@ -534,22 +551,21 @@ class LiquidSegments(w.QWidget):
         clip=g.QPainterPath();clip.addRoundedRect(r,tray_rad,tray_rad)
         p.setClipPath(clip)
         if selected is not None:
-            p.setBrush(g.QColor(0,0,0,92));p.drawRoundedRect(segment.translated(0,1.2),seg_rad,seg_rad)
+            p.setBrush(g.QColor(0,0,0,64 if has_img else 92));p.drawRoundedRect(segment.translated(0,1.2),seg_rad,seg_rad)
             p.drawPixmap(segment,selected,c.QRectF(selected.rect()))
             if has_img:
                 glaze=g.QLinearGradient(segment.topLeft(),segment.bottomLeft())
-                glaze.setColorAt(0,g.QColor(255,255,255,34));glaze.setColorAt(1,g.QColor(255,255,255,10))
-                p.setBrush(glaze)
+                glaze.setColorAt(0,g.QColor(255,255,255,26));glaze.setColorAt(.6,g.QColor(255,255,255,4));glaze.setColorAt(1,g.QColor(255,255,255,10))
+                p.setBrush(glaze);p.drawRoundedRect(segment,seg_rad,seg_rad)
             else:
                 pill=g.QLinearGradient(segment.topLeft(),segment.bottomLeft())
                 pill.setColorAt(0,g.QColor(42,50,68,235));pill.setColorAt(1,g.QColor(28,34,48,242))
-                p.setBrush(pill)
-            p.drawRoundedRect(segment,seg_rad,seg_rad)
-            rim=g.QLinearGradient(segment.topLeft(),segment.bottomLeft())
-            rim.setColorAt(0,g.QColor(255,255,255,74));rim.setColorAt(1,g.QColor(255,255,255,18))
-            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),.95))
-            p.drawRoundedRect(segment.adjusted(.45,.45,-.45,-.45),max(1.,seg_rad-.45),max(1.,seg_rad-.45))
-            p.setPen(c.Qt.NoPen)
+                p.setBrush(pill);p.drawRoundedRect(segment,seg_rad,seg_rad)
+                rim=g.QLinearGradient(segment.topLeft(),segment.bottomLeft())
+                rim.setColorAt(0,g.QColor(255,255,255,74));rim.setColorAt(1,g.QColor(255,255,255,18))
+                p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),.95))
+                p.drawRoundedRect(segment.adjusted(.45,.45,-.45,-.45),max(1.,seg_rad-.45),max(1.,seg_rad-.45))
+                p.setPen(c.Qt.NoPen)
         else:
             pill=g.QLinearGradient(segment.topLeft(),segment.bottomLeft())
             pill.setColorAt(0,g.QColor(t["btn_top"]));pill.setColorAt(1,g.QColor(t["btn_bottom"]))
@@ -833,8 +849,11 @@ class LiquidComboBox(w.QComboBox):
         visual=surface_rect(r,self._interaction)
         if lens is not None:
             p.drawPixmap(visual,lens,c.QRectF(lens.rect()))
+            backdrop=backdrop_for(self)
+            has_img=bool(backdrop and backdrop._content_image is not None)
             body=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
-            body.setColorAt(0,g.QColor(22,27,38,195));body.setColorAt(1,g.QColor(13,17,25,215))
+            body.setColorAt(0,g.QColor(18,24,36,110 if has_img else 195))
+            body.setColorAt(1,g.QColor(10,14,22,135 if has_img else 215))
             p.setBrush(body);p.drawRoundedRect(visual,radius,radius)
         else:
             color=g.QColor(t["input"] if self.isEnabled() else t["surface"])
