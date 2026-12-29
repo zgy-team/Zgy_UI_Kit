@@ -1,0 +1,450 @@
+import { mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { defineComponent, h, nextTick, ref } from "vue";
+import {
+  ZButton,
+  ZCard,
+  ZCommandSearch,
+  ZDialog,
+  ZGraphEdge,
+  ZGraphNode,
+  ZList,
+  ZLogView,
+  ZMenu,
+  ZNumberInput,
+  ZPopover,
+  ZRadioGroup,
+  ZSelect,
+  ZSidebar,
+  ZTable,
+  ZTabs,
+  ZThemeProvider,
+  ZToastContainer,
+  clearToasts,
+  pushToast,
+  useSpring,
+  useZgyTheme,
+} from "../index";
+
+afterEach(() => {
+  clearToasts();
+  document.body.innerHTML = "";
+  vi.useRealTimers();
+});
+
+describe("Audited bug regressions (Web)", () => {
+  it("stacks ZSelect, ZMenu, and ZPopover above ZDialog modal backdrop", async () => {
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(ZThemeProvider, { theme: "liquid-dark" }, () =>
+              h(ZDialog, { open: true, title: "Modal" }, () => [
+                h(ZSelect, { modelValue: "a", options: [{ value: "a", label: "Alpha" }] }),
+                h(
+                  ZMenu,
+                  { items: [{ id: "act", label: "Action" }] },
+                  { default: () => h("button", { class: "open-menu" }, "Menu") },
+                ),
+                h(
+                  ZPopover,
+                  { title: "Pop" },
+                  {
+                    default: () => h("button", { class: "open-pop" }, "Pop"),
+                    content: () => h("span", "Body"),
+                  },
+                ),
+              ]),
+            );
+        },
+      }),
+      { attachTo: document.body },
+    );
+    await nextTick();
+    const selBtn = document.body.querySelector('[role="combobox"]') as HTMLElement;
+    selBtn.click();
+    await nextTick();
+    const selPop = document.body.querySelector(".zgy-select__popover") as HTMLElement;
+    expect(Number(selPop?.style.zIndex || 0)).toBeGreaterThan(300);
+
+    const menuBtn = document.body.querySelector(".open-menu") as HTMLElement;
+    menuBtn.click();
+    await nextTick();
+    const menuEl = document.body.querySelector('[role="menu"]') as HTMLElement;
+    expect(Number(menuEl?.style.zIndex || 0)).toBeGreaterThan(300);
+
+    const popBtn = document.body.querySelector(".open-pop") as HTMLElement;
+    popBtn.click();
+    await nextTick();
+    const popEl = document.body.querySelector(".zgy-popover") as HTMLElement;
+    expect(Number(popEl?.style.zIndex || 0)).toBeGreaterThan(300);
+    wrapper.unmount();
+  });
+
+  it("useZgyTheme setters update ZThemeProvider state without readonly prop warnings", async () => {
+    const Child = defineComponent({
+      setup() {
+        const ctx = useZgyTheme();
+        return () =>
+          h(
+            "button",
+            {
+              class: "switch",
+              onClick: () => {
+                ctx.setTheme("daiqing-dark");
+                ctx.setQuality("reduced");
+                ctx.setReducedMotion(true);
+              },
+            },
+            "Switch",
+          );
+      },
+    });
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () => h(ZThemeProvider, { theme: "liquid-dark", quality: "full" }, () => h(Child));
+        },
+      }),
+    );
+    await wrapper.find(".switch").trigger("click");
+    await nextTick();
+    const root = wrapper.find(".zgy-root");
+    expect(root.attributes("data-zgy-theme")).toBe("daiqing-dark");
+    expect(root.attributes("data-zgy-quality")).toBe("reduced");
+    expect(root.attributes("data-zgy-motion")).toBe("reduced");
+  });
+
+  it("ZMenu submenu Escape closes only the submenu first, and ZSelect inside ZPopover stays open on option click", async () => {
+    const menuWrap = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(ZThemeProvider, { theme: "liquid-dark" }, () =>
+              h(
+                ZMenu,
+                {
+                  items: [{ id: "exp", label: "Export", children: [{ id: "j", label: "JSON" }] }],
+                },
+                { default: () => h("button", { class: "m" }, "Menu") },
+              ),
+            );
+        },
+      }),
+      { attachTo: document.body },
+    );
+    await menuWrap.find(".m").trigger("click");
+    await nextTick();
+    const rootMenu = document.body.querySelector('[role="menu"]') as HTMLElement;
+    rootMenu.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await nextTick();
+    expect(document.body.querySelector(".zgy-menu--sub")).not.toBeNull();
+
+    // First Escape closes only submenu.
+    rootMenu.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await nextTick();
+    expect(document.body.querySelector(".zgy-menu--sub")).toBeNull();
+    expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
+
+    // Second Escape closes root menu.
+    document.body.querySelector('[role="menu"]')?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await nextTick();
+    expect(document.body.querySelector('[role="menu"]')).toBeNull();
+    menuWrap.unmount();
+
+    const selected = ref<string | number | null>("a");
+    const nestedWrap = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(ZThemeProvider, { theme: "liquid-dark" }, () =>
+              h(
+                ZPopover,
+                { title: "Settings" },
+                {
+                  default: () => h("button", { class: "p" }, "Open"),
+                  content: () =>
+                    h(ZSelect, {
+                      modelValue: selected.value,
+                      "onUpdate:modelValue": (v) => (selected.value = v),
+                      options: [
+                        { value: "a", label: "Alpha" },
+                        { value: "b", label: "Beta" },
+                      ],
+                    }),
+                },
+              ),
+            );
+        },
+      }),
+      { attachTo: document.body },
+    );
+    await nestedWrap.find(".p").trigger("click");
+    await nextTick();
+    (document.body.querySelector('[role="combobox"]') as HTMLElement).click();
+    await nextTick();
+    const betaOpt = document.body.querySelectorAll('[role="option"]')[1] as HTMLElement;
+    betaOpt.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    betaOpt.click();
+    await nextTick();
+    expect(selected.value).toBe("b");
+    expect(document.body.querySelector(".zgy-popover")).not.toBeNull();
+    nestedWrap.unmount();
+  });
+
+  it("ZList, ZTable, and ZLogView clamp scroll when data shrinks, and ZLogView toggleLevel resets DOM scrollTop", async () => {
+    const many = Array.from({ length: 500 }, (_, i) => ({ id: i, label: `Item ${i}` }));
+    const few = many.slice(0, 5);
+
+    const list = mount(ZList, { props: { items: many, height: 200, itemHeight: 34 } });
+    const listVp = list.find(".zgy-list").element as HTMLElement;
+    listVp.scrollTop = 5000;
+    await list.find(".zgy-list").trigger("scroll");
+    await list.setProps({ items: few });
+    await nextTick();
+    expect(list.findAll('[role="option"]')).toHaveLength(5);
+
+    const table = mount(ZTable, {
+      props: { columns: [{ key: "label", label: "Label" }], rows: many, height: 200, rowHeight: 34 },
+    });
+    const tableVp = table.find(".zgy-table__viewport").element as HTMLElement;
+    tableVp.scrollTop = 5000;
+    await table.find(".zgy-table__viewport").trigger("scroll");
+    await table.setProps({ rows: few });
+    await nextTick();
+    expect(table.findAll('[role="row"]').length - 1).toBe(5);
+
+    const logMany = Array.from({ length: 500 }, (_, i) => ({
+      id: i,
+      timestamp: "12:00:00",
+      level: i < 5 ? ("error" as const) : ("info" as const),
+      message: `Log ${i}`,
+    }));
+    const log = mount(ZLogView, { props: { entries: logMany, height: 200, rowHeight: 24 } });
+    const logVp = log.find(".zgy-log__viewport").element as HTMLElement;
+    logVp.scrollTop = 2000;
+    await log.find(".zgy-log__viewport").trigger("scroll");
+    await log.find(".zgy-log__chip--info").trigger("click");
+    await nextTick();
+    expect(logVp.scrollTop).toBe(0);
+    expect(log.findAll(".zgy-log__row").length).toBeGreaterThan(0);
+  });
+
+  it("ZCommandSearch follows visual grouped order and skips disabled first item", async () => {
+    const wrapper = mount(ZCommandSearch, {
+      props: {
+        items: [
+          { id: "off", label: "Disabled First", category: "Math", disabled: true },
+          { id: "add", label: "Add", category: "Math" },
+          { id: "blur", label: "Blur", category: "Filter" },
+          { id: "abs", label: "Abs", category: "Math" },
+        ],
+      },
+    });
+    const input = wrapper.find("input");
+    await input.trigger("keydown", { key: "Enter" });
+    expect(wrapper.emitted("select")?.[0]?.[0]).toEqual(expect.objectContaining({ id: "add" }));
+
+    await input.trigger("keydown", { key: "ArrowDown" });
+    await input.trigger("keydown", { key: "Enter" });
+    expect(wrapper.emitted("select")?.[1]?.[0]).toEqual(expect.objectContaining({ id: "abs" }));
+  });
+
+  it("ZGraphNode avoids duplicate/post-drag/disabled select, and ZGraphEdge step arrow faces left when x2 < x1", async () => {
+    const node = mount(ZGraphNode, { props: { id: "n1", title: "Node", x: 0, y: 0 } });
+    const header = node.find(".zgy-gnode__header");
+    await header.trigger("pointerdown", { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+    await header.trigger("pointerup", { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+    await node.trigger("click");
+    expect(node.emitted("select")).toHaveLength(1);
+
+    await header.trigger("pointerdown", { button: 0, clientX: 10, clientY: 10, pointerId: 2 });
+    await header.trigger("pointermove", { clientX: 50, clientY: 30, pointerId: 2 });
+    await header.trigger("pointerup", { button: 0, clientX: 50, clientY: 30, pointerId: 2 });
+    await node.trigger("click");
+    expect(node.emitted("select")).toHaveLength(1);
+
+    const disabledNode = mount(ZGraphNode, { props: { id: "n2", title: "Off", x: 0, y: 0, disabled: true } });
+    await disabledNode.trigger("click");
+    expect(disabledNode.emitted("select")).toBeUndefined();
+
+    const edge = mount(ZGraphEdge, {
+      props: { id: "e1", x1: 300, y1: 100, x2: 100, y2: 200, routing: "step", arrow: true },
+    });
+    const pts = edge.find("polygon").attributes("points") ?? "";
+    const xs = pts.split(" ").map((p) => Number(p.split(",")[0]));
+    // Tip must point LEFT toward target (tip x < tail x).
+    expect(xs[1]).toBeLessThan(xs[0]);
+  });
+
+  it("ZSelect avoids nested buttons, resets activeIndex on filter, and closes when disabled", async () => {
+    const sel = mount(ZSelect, {
+      props: {
+        modelValue: "e",
+        clearable: true,
+        searchable: true,
+        options: [
+          { value: "a", label: "Alpha" },
+          { value: "b", label: "Beta" },
+          { value: "c", label: "Gamma" },
+          { value: "d", label: "Delta" },
+          { value: "e", label: "Epsilon" },
+        ],
+      },
+      attachTo: document.body,
+    });
+    expect(sel.find("button button").exists()).toBe(false);
+
+    await sel.find('[role="combobox"]').trigger("click");
+    await nextTick();
+    const search = document.body.querySelector(".zgy-select__search-input") as HTMLInputElement;
+    search.value = "Alpha";
+    search.dispatchEvent(new Event("input"));
+    await nextTick();
+    search.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await nextTick();
+    expect(sel.emitted("update:modelValue")?.at(-1)).toEqual(["a"]);
+
+    await sel.find('[role="combobox"]').trigger("click");
+    await nextTick();
+    await sel.setProps({ disabled: true });
+    await nextTick();
+    expect(document.body.querySelector(".zgy-select__popover")).toBeNull();
+    sel.unmount();
+  });
+
+  it("ZDialog Escape works after clicking non-closing backdrop; ZCard marks collapsed content inert; roving tabindex falls back", async () => {
+    const open = ref(true);
+    const dlg = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(ZThemeProvider, { theme: "liquid-dark" }, () =>
+              h(ZDialog, {
+                open: open.value,
+                title: "Modal",
+                closeOnBackdrop: false,
+                closeOnEscape: true,
+                "onUpdate:open": (v: boolean) => (open.value = v),
+              }),
+            );
+        },
+      }),
+      { attachTo: document.body },
+    );
+    await nextTick();
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await nextTick();
+    expect(open.value).toBe(false);
+    dlg.unmount();
+
+    const card = mount(ZCard, {
+      props: { title: "Box", collapsible: true, defaultOpen: false },
+      slots: { default: () => h(ZButton, null, () => "Hidden") },
+    });
+    expect(card.find(".zgy-card__collapse").attributes("inert")).toBeDefined();
+
+    const radio = mount(ZRadioGroup, {
+      props: {
+        modelValue: "missing",
+        options: [
+          { value: "off", label: "Off", disabled: true },
+          { value: "ok", label: "Ok" },
+        ],
+      },
+    });
+    expect(radio.findAll('[role="radio"]')[1].attributes("tabindex")).toBe("0");
+
+    const tabs = mount(ZTabs, {
+      props: {
+        modelValue: "missing",
+        items: [
+          { id: "off", label: "Off", disabled: true },
+          { id: "ok", label: "Ok" },
+        ],
+      },
+    });
+    expect(tabs.findAll('[role="tab"]')[1].attributes("tabindex")).toBe("0");
+
+    const sidebar = mount(ZSidebar, {
+      props: {
+        modelValue: "missing",
+        items: [
+          { id: "off", label: "Off", disabled: true },
+          { id: "ok", label: "Ok" },
+        ],
+      },
+    });
+    expect(sidebar.findAll('[role="tab"]')[1].attributes("tabindex")).toBe("0");
+  });
+
+  it("useSpring ignores NaN, ZNumberInput handles Escape/Infinity/draft ArrowUp, ZList multi advances, ZToast preserves pause, CSS selectors match", async () => {
+    const spring = useSpring(0);
+    spring.set(Number.NaN);
+    expect(spring.running.value).toBe(false);
+    expect(spring.value.value).toBe(0);
+
+    const num = mount(ZNumberInput, { props: { modelValue: 10, label: "Val" } });
+    const numInput = num.find("input");
+    await numInput.trigger("focus");
+    await numInput.setValue("99");
+    await numInput.trigger("keydown", { key: "Escape" });
+    await numInput.trigger("blur");
+    expect(num.emitted("change")).toBeUndefined();
+
+    await numInput.trigger("focus");
+    await numInput.setValue("Infinity");
+    await numInput.trigger("blur");
+    expect(num.emitted("update:modelValue")).toBeUndefined();
+
+    await numInput.trigger("focus");
+    await numInput.setValue("42");
+    await numInput.trigger("keydown", { key: "ArrowUp" });
+    expect(num.emitted("update:modelValue")?.at(-1)).toEqual([43]);
+
+    const multi = mount(ZList, {
+      props: {
+        items: [
+          { id: 0, label: "A" },
+          { id: 1, label: "B" },
+          { id: 2, label: "C" },
+        ],
+        multiple: true,
+        selectedKeys: [0],
+      },
+    });
+    await multi.find('[role="listbox"]').trigger("keydown", { key: "ArrowDown" });
+    expect(multi.emitted("update:selectedKey")?.[0]).toEqual([1]);
+
+    vi.useFakeTimers();
+    const toastHost = mount(
+      defineComponent({
+        setup() {
+          return () => h(ZThemeProvider, { theme: "liquid-dark" }, () => h(ZToastContainer));
+        },
+      }),
+      { attachTo: document.body },
+    );
+    pushToast({ title: "First", duration: 1000 });
+    await nextTick();
+    const firstToast = document.body.querySelector(".zgy-toast") as HTMLElement;
+    firstToast.dispatchEvent(new Event("pointerenter", { bubbles: true }));
+    pushToast({ title: "Second", duration: 5000 });
+    await nextTick();
+    vi.advanceTimersByTime(1500);
+    await nextTick();
+    expect(document.body.textContent).toContain("First");
+    toastHost.unmount();
+
+    const tokensCss = readFileSync(resolve(__dirname, "../../../tokens/styles/tokens.css"), "utf-8");
+    expect(tokensCss).not.toMatch(/^\s*\[data-zgy-quality="reduced"\]\s*\{/m);
+
+    const materialsCss = readFileSync(resolve(__dirname, "../styles/materials.css"), "utf-8");
+    expect(materialsCss).toContain(".zgy-check--task");
+    expect(materialsCss).not.toContain(".zgy-checkbox--task");
+    expect(materialsCss).toContain(".zgy-log__chip--active");
+    expect(materialsCss).not.toContain(".zgy-log__chip--on");
+  });
+});
