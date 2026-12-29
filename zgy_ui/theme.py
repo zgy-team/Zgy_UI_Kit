@@ -2,6 +2,7 @@
 """Semantic colors and scope-local glass styles. No Maya dependency."""
 from pathlib import Path
 import json
+from .tokens import qss_values
 
 ROOT = Path(__file__).resolve().parent / "resources"
 PALETTE = json.loads((ROOT / "daiqing_palette.json").read_text(encoding="utf-8"))["rgb"]
@@ -89,8 +90,15 @@ def stylesheet(value):
     t = theme(value)
     check = ROOT / "check-dark.svg"
     arrow = ROOT / "arrow-dark.svg"
+    arrow_up = ROOT / "arrow-up.svg"
     qss = (ROOT / "glass.qss").read_text(encoding="utf-8")
-    replacements = dict(t, check=check.as_posix().replace('"', '\\"'), arrow=arrow.as_posix().replace('"', '\\"'))
+    replacements = dict(qss_values())
+    replacements.update(t)
+    replacements.update(
+        check=check.as_posix().replace('"', '\\"'),
+        arrow=arrow.as_posix().replace('"', '\\"'),
+        arrow_up=arrow_up.as_posix().replace('"', '\\"'),
+    )
     for key, val in replacements.items():
         qss = qss.replace("{{" + key + "}}", val)
     if "{{" in qss:

@@ -1,3 +1,50 @@
+# 1.7.0 设计令牌与表单控件验证
+
+环境：Windows（win32）· Python 3.13.15 · PySide6 6.8.3 · `QT_QPA_PLATFORM=offscreen`。真实 Maya / PySide2 宿主本轮未执行。
+
+## 自动化
+
+- `python -m unittest discover -s tests -v`：93 项全部通过（42.176s）；其中新增 `tests/test_tokens.py` 8 项（2.144s）。
+- 令牌测试：三套主题样式表移除颜色字面量（`#hex` / `rgba()`）后逐字符一致；`metrics_for()` 跨主题相等；`font-size` / `border-radius` / `min-height` 模板无硬编码像素；按钮、输入框、数字输入、下拉框、复选框、列表 / 表格 / 树、表头、菜单、Tooltip、进度条、滚动条的所需状态选择器存在。
+- 控件测试：`SearchField` 清除按钮、`Esc` 清空、只读 / 禁用隐藏、`sizeHint` 稳定；`MotionSlider` 程序化缓动、方向键 / PageUp、从旋钮真实左键拖动逐值贴合、点击滑轨后收敛、隐藏 / 禁用 / 动效归零立即停止、垂直方向、悬停不改变几何；`EmptyState` 动作触发与切换、无说明 / 无动作隐藏、窄屏换行；`Divider` 1px 尺寸。
+- `python smoke.py`：3 套主题 × 3 种响应式宽度（760 / 520 / 350）、4 个页面、无全局 QSS、数据页筛选 `slider` → 仅 `MotionSlider`、输入 `no-such-component` → 列表隐藏且空状态显示、点击空状态动作 → 清空搜索并恢复列表，全部通过。
+
+## 真实 Qt 截图与交互检查
+
+- `python tools/component_studio.py <out>` 生成 `docs/component-studio.png`、`docs/component-flat.png`、`docs/component-heritage.png`（880×740，真实 Qt 离屏渲染，加载微软雅黑）。逐张目视检查：三主题布局一致、无黑边；搜索框放大镜 / 清除按钮、数字输入上下箭头、禁用开关 / 下拉框 / 按钮、滑块（68%）、列表选中与滚动条、进度条（68%）与空状态均清晰可辨。
+- 独立演示 `demo.py` 四页（总览 / 表单 / 数据 / 队列）逐一抓图目视检查；`880×680` 时三栏卡片层次正常，`350×650` 时切换为底部标签栏、长说明自动换行、搜索框与列表无水平溢出。
+
+## DPI 与快速交互
+
+通过 `QT_SCALE_FACTOR` 在同一离屏进程配置下分别运行 3 轮（100 / 125 / 150%）：
+
+| 缩放 | 设备像素比 | 逻辑窗口 | `grab()` 像素 | 最大整窗抓图耗时 |
+| --- | ---: | --- | --- | ---: |
+| 1.00 | 1.00 | 880×680 | 880×680 | 11.85ms |
+| 1.25 | 1.25 | 880×680 | 1100×850 | 10.41ms |
+| 1.50 | 1.50 | 880×680 | 1320×1020 | 11.08ms |
+
+- 三档缩放下按钮高度均为 primary / accentOutline / ghost 25px、disclosure 27px，滑块 30px，搜索框 25px；逻辑尺寸一致，`grab()` 像素按 DPR 正确放大。
+- 每档缩放执行 40 轮无间隔按钮悬停 / 按压 / 释放与滑块点击，再等待 450ms：残留活动动画均为 0，滑块视觉值与原生值一致，`QApplication.styleSheet()` 为空。
+- 1.25× 下 `350×650` 逻辑宽度截图（438×850 像素）目视检查：文字清晰、无裁切与黑边。
+
+## 事件循环基准
+
+- `python -m tools.bench_motion`（压力模式，16 开关 + 4 进度条 + 6 页，65ms 重定向）：136 ticks / 28 retarget，median 16.00ms，p95 19.79ms，max 26.86ms，>25ms 1 次，停止后活动动画 0；`backdrop_builds=1`、`rail_material_builds=0`。
+- `python -m tools.bench_liquid`：149 ticks / 11 retarget，median 15.94ms，p95 17.37ms，max 18.03ms，>25ms 0 次，停止后活动动画 0；首次软件渲染 1178.9ms（离屏无 GPU，含首次光学缓存构建）；backdrop / track / 左滑块 / 右滑块 / 按钮均为 1 次构建，选区 3 次。
+- `python tools/bench_scroll.py`：40 步滚动 median 16.95ms，p95 21.56ms；滚动期间材质构建 4 次，停稳后 21 次。
+- 以上为事件循环定时器间隔与抓图耗时，不等同于真实显示器的视口 FPS 或 GPU 呈现延迟。
+
+## 尚未实测的边界
+
+- 真实 Maya 2024（PySide2 / Qt5）与 Maya 2025（PySide6）宿主内的窗口嵌入、焦点、关闭销毁与截图。
+- 真实物理 100 / 125 / 150% 显示器、跨屏 DPI 变化及 Linux X11 / Wayland 下的窗口遮罩、弹窗圆角与黑边。
+- 万级长列表、树 / 表格大数据量滚动与快速切换页面的 p95 帧耗时；本轮未采集进程内存（RSS）数据。
+- 树、表格、菜单、弹窗、Tooltip 的新样式只完成样式表选择器与既有回归，尚未逐项建立独立演示页、状态矩阵与可访问性说明；下一轮补齐。
+- 真实字体缺失、超大字号与超长无空格文本下的省略 / Tooltip 行为。
+
+---
+
 # 1.6.1 主题收敛验证
 
 - Windows Maya 2024 Qt5 与 Maya 2025 Qt6：各 85 项完整单测通过。

@@ -2,11 +2,11 @@
 """Bounded, cancelable Qt micro-interactions; no animation worker or polling."""
 import math
 from .qt import QtCore as c
+from .tokens import MOTION
 
-DURATION = {"press": 85, "hover": 125, "selection": 155, "progress": 165,
-            "panel": 190, "toast": 150, "page": 170}
+DURATION = dict(MOTION["durations"])
 POLICY_PROPERTY = "zgyMotionScale"
-DEFAULT_BUDGET = 6
+DEFAULT_BUDGET = MOTION["budget"]
 
 
 def motion_scale(widget):

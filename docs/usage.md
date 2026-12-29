@@ -9,14 +9,14 @@ Zgy UI Kit 是基于 PySide2 / PySide6 的独立 Qt 组件库，不依赖 Maya A
 - 无 pip：下载仓库的 `tools/cache_install.py`，在宿主外执行。例如：
 
 ```bash
-python tools/cache_install.py --cache ./ui-cache --version 1.6.1
+python tools/cache_install.py --cache ./ui-cache --version 1.7.0
 ```
 
-本地缓存目录为 `ui-cache/v1.6.1`。新的版本使用独立路径；不要在同一个进程中热切换模块或混用 Qt 绑定。旧版本可离线回退。
+本地缓存目录为 `ui-cache/v1.7.0`。新的版本使用独立路径；不要在同一个进程中热切换模块或混用 Qt 绑定。旧版本可离线回退。
 
 ```python
 import sys
-sys.path.insert(0, r"./ui-cache/v1.6.1")
+sys.path.insert(0, r"./ui-cache/v1.7.0")
 import zgy_ui
 ```
 
@@ -33,6 +33,11 @@ import zgy_ui
 | `MotionButton` / `button()` / `GlassCheckBox` | 轻量悬停、按下、选中和键盘交互 |
 | `AnimatedSwitch` / `AnimatedProgressBar` | 开关、进度 |
 | `CollapsiblePanel` / `ToastBar` | 折叠、局部通知 |
+| `SearchField` | 搜索输入：放大镜、清除按钮、`Esc` 清空；不改变 `sizeHint` |
+| `MotionSlider` | 水平 / 垂直滑块：视觉游标缓动，保留原生键盘、滚轮与拖动语义 |
+| `EmptyState` | 空状态：图标、标题、说明与可选动作按钮，窄屏自动换行 |
+| `Divider` | 1px 水平 / 垂直分割线 |
+| `tokens.TOKENS` / `metrics_for()` | 设计令牌快照：主题无关的字体、字号、间距、圆角、控件高度与动效 |
 | `LiquidSurface` / `LiquidButton` / `LiquidSwitch` / `LiquidSegments` / `LiquidComboBox` | 可选光学折射控件 |
 | `MotionValue` / `set_motion_scale()` | 可取消动画和窗口级缩减动效 |
 
@@ -63,6 +68,41 @@ if owns_app:
 
 主题 ID：`daiqing-dark`、`heritage`（扁平）、`liquid-dark`（Liquid Glass）。默认纯色画布；旧昼主题 ID 及旧整数索引自动映射到对应深色主题。新主题选择器应按 ID 而非下拉索引传参。`set_motion_scale(window, 0.0)` 关闭自定义动效，`0.5` 减短动效，`1.0` 标准。仅作用于指定根窗口。
 
+### 搜索框、滑块、空状态与分割器
+
+```python
+from zgy_ui.controls import SearchField, MotionSlider, EmptyState, Divider
+from zgy_ui.widgets import GlassCard
+
+card = GlassCard("过滤")
+search = SearchField("搜索名称…")
+search.setAccessibleName("搜索组件")
+search.textEdited.connect(lambda text: print("过滤：", text))  # 用户输入或点击清除 / Esc 时触发
+card.content.addWidget(search)
+
+slider = MotionSlider()
+slider.setRange(0, 100)
+slider.setValue(68)
+slider.setAccessibleName("采样密度")
+slider.valueChanged.connect(lambda value: print("密度：", value))
+card.content.addWidget(slider)
+card.content.addWidget(Divider())
+
+empty = EmptyState("没有匹配项", "换个关键词后重试。", "清空筛选", search.clear_text)
+card.content.addWidget(empty)
+```
+
+`SearchField.clear_text()` 清空文本、发出 `textEdited("")` 并把焦点还给输入框；`readOnly` 或禁用时清除按钮隐藏。
+`MotionSlider` 的 `value()`、`valueChanged`、`sliderPressed` / `sliderReleased` 沿用 `QSlider`；拖动期间视觉游标与原生值一致，程序化 `setValue()` 使用 155ms 缓动，隐藏、禁用或 `set_motion_scale(root, 0)` 时立即收敛。
+`EmptyState` 通过 `setTitle()` / `setDescription()` / `setAction(text, callback)` 更新，空说明或空动作会自动隐藏对应区域。
+
+### 设计令牌与主题契约
+
+- `zgy_ui.tokens` 定义 `TYPE`（字体角色与字号）、`SPACING`、`RADIUS`、`CONTROL`（控件高度、内边距、搜索区、命中目标）、`STATES`、`STATE_COLORS` 与 `MOTION`。
+- `theme.stylesheet(theme_id)` 只替换颜色和图标占位符；同一版本下，三套主题的布局属性（字号、圆角、最小高度、内边距）完全一致，切换主题不改变布局。
+- `tokens.metrics_for()` 返回当前令牌快照。调用方自定义 QSS 时应引用 `qss_values()` 或令牌常量，避免新增硬编码尺寸。
+- 状态覆盖 normal、hover、pressed、focus、selected、disabled；交互控件显示状态由 `InteractionState` 驱动，不改变几何尺寸和命中区域。
+
 ## 宿主兼容
 
 - Maya 2024：使用宿主提供的 PySide2；Maya 2025+：PySide6。不要在 Maya 创建第二个 QApplication 或执行独立事件循环。参考 [Maya 本地引导](../examples/maya_bootstrap.py)。
@@ -75,6 +115,7 @@ if owns_app:
 python -m unittest discover -s tests -v
 python smoke.py
 python -m tools.bench_motion
+python tools/component_studio.py docs   # 重新生成三套主题的真实 Qt 截图
 ```
 
 设置 `QT_QPA_PLATFORM=offscreen` 可进行隔离测试。执行 `python demo.py` 或 `python liquid_demo.py` 查看独立演示。
