@@ -1,3 +1,46 @@
+# 1.8.0 数据视图、标签页、分割器与弹层组件验证
+
+环境：Windows（win32）· Python 3.13.15 · PySide6 6.8.3 · `QT_QPA_PLATFORM=offscreen`。真实 Maya / PySide2 宿主及物理多屏显示器本轮未执行。
+
+## 自动化
+
+- `python -m unittest discover -s tests -v`：100 项全部通过（53.954s）；其中新增 `tests/test_overlays_and_data.py` 7 项。
+- 新增回归覆盖：`QTabWidget` / `QTabBar`、`GlassSplitter`（水平/垂直握把、悬停不跳动、禁用收敛）、`QTreeWidget`（分支图标、禁用子节点、无缝行选中）、`QTableWidget`（排序与多列同步）、`ElidedLabel`（长无空格路径中段/右端省略、自动 Tooltip、不覆盖显式 Tooltip、24px 大字号零溢出）、`GlassMenu`（父窗口主题继承、圆角原生遮罩排除四角黑边、子菜单与键盘触发）、`GlassDialog` / `confirm_dialog` / `message_dialog`（主题与 `zgyMotionScale` 继承、`Esc`/`Enter` 语义、10 轮连续销毁零残留动效）、`attach_tooltip()` HTML 安全转义，以及扁平主题禁用 `LiquidSwitch` 与 `LiquidSegments` 轨道对比度回归。
+- `python smoke.py`：3 套主题 × 3 种响应式宽度（760 / 520 / 350）、4 个页面、搜索筛选与空状态恢复、标签页 / 分割器 / 树 / 表格 / 省略文本、圆角菜单与弹窗主题继承/销毁全部通过；`QApplication.styleSheet()` 为空。
+- API 1 更新包预检：`zgy_ui/update.py` 针对 Python 3.8 语法及全部 `REQUIRED` 导出符号校验通过（24 个包内文件，ZIP 221,036 字节）；`python -B zgy_ui/update.py host` 输出正常。
+
+## 真实 Qt 截图目视检查
+
+- `python -m tools.component_studio` 生成并目视核验：`docs/component-studio.png`（Liquid Glass）、`docs/component-flat.png`（黛青扁平）、`docs/component-heritage.png`（藏青扁平）、`docs/component-overlays-data.png`（标签页 / 省略路径 / 分割器 / 树 / 表格）、`docs/component-menu.png`（圆角原生菜单、勾选、子菜单箭头与禁用项）、`docs/component-dialog.png`（确认弹窗与动作栏）。
+- 目视检查中发现并当轮修复了 4 项真实缺陷：扁平主题禁用开关与分段器轨道与卡片底色同色导致隐身、表格先启用排序后填单元格导致的错行空值、标签页 `&` 助记符下划线、以及树/表格单元格圆角在整行选中处产生的接缝。
+
+## 5,000 行数据视图、弹窗销毁与 DPI / RSS 基准
+
+通过 `QT_SCALE_FACTOR` 在离屏进程下分别运行 `python -m tools.bench_data 5000`（60 步表格滚动 + 60 步列表滚动 + 20 轮确认弹窗创建/渲染/销毁，含真实 Windows `WorkingSetSize` RSS 采样）：
+
+| 缩放 | 表格滚动 p95 | 列表滚动 p95 | 弹窗周期 p95 | 初始 RSS | 滚动后 RSS | 20 轮弹窗前后 RSS | 残留动画 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.00 | 10.31ms | 4.93ms | 12.52ms | 37.6 MiB | 58.3 MiB | 73.2 → 74.7 MiB | 0 |
+| 1.25 | 6.62ms | 5.49ms | 13.75ms | 37.8 MiB | 59.7 MiB | 74.9 → 76.2 MiB | 0 |
+| 1.50 | 8.27ms | 6.29ms | 13.89ms | 37.6 MiB | 61.2 MiB | 76.9 → 76.7 MiB | 0 |
+
+另对 40 轮连续弹窗创建/销毁做独立 RSS 检查：首次渲染后 58.32 MiB → 第 10 轮 58.22 MiB → 第 20 轮 59.56 MiB → 第 40 轮 58.85 MiB，残余子弹窗 0 个。
+
+## 事件循环与材质基准
+
+- `python -m tools.bench_motion`（压力模式）：135 ticks / 28 retarget，median 16.03ms，p95 19.56ms，max 27.26ms，>25ms 1 次，idle_running 0。
+- `python -m tools.bench_liquid`：148 ticks / 11 retarget，median 16.00ms，p95 17.43ms，max 20.88ms，>25ms 0 次，idle_running 0；首次离屏软件渲染 692.5ms；各静态透镜缓存 1 次、选区 3 次。
+- `python -m tools.bench_navigation 330`：149 ticks / 15 次切换，p95 17.19ms，max 21.38ms，>25ms 0 次，idle 0，缓存 7 → 7。
+- `python -m tools.bench_scroll`：40 步滚动 median 16.01ms，p95 18.14ms，滚动构建 4 次，停稳后 21 次。
+
+## 尚未实测的边界
+
+- 真实 Maya 2024（PySide2 / Qt5）与 Maya 2025（PySide6）宿主内的窗口嵌入、右键菜单定位、模态弹窗焦点归还与关闭销毁。
+- 真实物理 100 / 125 / 150% 显示器、跨屏拖放 DPI 切换、以及 Linux X11 / Wayland 下的 `GlassMenu` 窗口遮罩与圆角边缘。
+- 超大数据集（万级以上动态模型）的自动降级与性能自适应策略；Blender 独立伴生窗口适配示例留待下一轮。
+
+---
+
 # 1.7.0 设计令牌与表单控件验证
 
 环境：Windows（win32）· Python 3.13.15 · PySide6 6.8.3 · `QT_QPA_PLATFORM=offscreen`。真实 Maya / PySide2 宿主本轮未执行。

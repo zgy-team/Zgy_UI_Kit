@@ -2,7 +2,8 @@
 from zgy_ui.qt import QtWidgets
 from zgy_ui.theme import THEME_IDS, apply_theme
 from zgy_ui.widgets import SidebarPages
-from zgy_ui.controls import SearchField, EmptyState
+from zgy_ui.controls import SearchField, EmptyState, GlassSplitter, ElidedLabel
+from zgy_ui.overlays import GlassMenu, confirm_dialog
 from demo import build_demo
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -45,6 +46,38 @@ assert not listing.isVisible() and empty.isVisible()
 empty.actionButton().click()
 app.processEvents()
 assert field.text() == "" and listing.isVisible() and not empty.isVisible()
+
+# Tabs, tree, table, splitter, elided label, menu & dialog smoke.
+tabs = window.findChild(QtWidgets.QTabWidget)
+assert tabs is not None and tabs.count() == 3 and not tabs.isTabEnabled(2)
+tabs.setCurrentIndex(1)
+app.processEvents()
+splitter = window.findChild(GlassSplitter)
+tree = window.findChild(QtWidgets.QTreeWidget)
+table = window.findChild(QtWidgets.QTableWidget)
+assert splitter is not None and tree is not None and table is not None
 assert not window.grab().isNull()
-print("Standalone UI kit, 3 themes x 3 responsive sizes, 4 tabs and empty-state filter PASS")
+
+elided = window.findChild(ElidedLabel)
+assert elided is not None and elided.fullText()
+
+menu = GlassMenu(window)
+menu.addAction("检查")
+menu.addSeparator()
+menu.addGlassMenu("子菜单").addAction("条目")
+menu.popup(window.mapToGlobal(window.rect().center()))
+app.processEvents()
+assert not menu.grab().isNull()
+menu.close()
+
+dlg = confirm_dialog(window, "确认", "验证主题继承与销毁。")
+dlg.show()
+app.processEvents()
+assert dlg.property("dqTheme") == window.property("dqTheme")
+assert not dlg.grab().isNull()
+dlg.reject()
+dlg.deleteLater()
+app.processEvents()
+assert not app.styleSheet()
+print("Standalone UI kit, 3 themes x 3 responsive sizes, 4 tabs, data views and overlays PASS")
 window.close()

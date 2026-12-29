@@ -6,7 +6,8 @@ from zgy_ui import __version__
 from zgy_ui.theme import THEME_IDS, THEMES, apply_theme
 from zgy_ui.motion import set_motion_scale
 from zgy_ui.liquid import LiquidComboBox
-from zgy_ui.controls import SearchField, MotionSlider, EmptyState, Divider
+from zgy_ui.controls import SearchField, MotionSlider, EmptyState, Divider, GlassSplitter, ElidedLabel
+from zgy_ui.overlays import GlassMenu, GlassDialog, confirm_dialog, message_dialog, attach_tooltip
 from zgy_ui.widgets import SidebarPages, GlassCard, GlassCheckBox, label, button, row, scroll_page
 from zgy_ui.components import AnimatedSwitch, AnimatedProgressBar, CollapsiblePanel, ToastBar
 
@@ -196,25 +197,37 @@ def build_demo():
     col.addStretch(1)
     nav.addTab(page, "表单", "mesh")
 
-    # --- data list with live empty state -----------------------------------
+    # --- data views, tabs, splitter & live empty state ----------------------
     page, col = scroll_page()
-    _page_heading(col, "数据与空状态", "输入即筛选；无结果时展示可恢复的空状态", "COLLECTIONS")
-    data_card = GlassCard("组件目录")
+    _page_heading(col, "数据、标签页与分割器", "列表筛选、层级树、可排序表格与省略路径", "COLLECTIONS")
+    data_tabs = w.QTabWidget()
+    data_tabs.setAccessibleName("数据视图切换")
+
+    list_tab = w.QWidget()
+    list_layout = w.QVBoxLayout(list_tab)
+    list_layout.setContentsMargins(0, 0, 0, 0)
+    list_layout.setSpacing(8)
     filter_field = SearchField("搜索组件名称…")
     filter_field.setAccessibleName("筛选组件")
-    data_card.content.addWidget(filter_field)
-    data_card.content.addWidget(label("点击列表项可选中；清空搜索恢复全部组件。", "muted"))
+    list_layout.addWidget(filter_field)
+    path_preview = ElidedLabel(
+        "zgy_ui/overlays.py · GlassDialog / GlassMenu / attach_tooltip · 窄屏自动省略并显示完整 Tooltip",
+        c.Qt.ElideMiddle,
+        "muted",
+    )
+    list_layout.addWidget(path_preview)
     listing = w.QListWidget()
     listing.setAccessibleName("组件列表")
-    listing.setMinimumHeight(190)
+    listing.setMinimumHeight(180)
     for name in ("GlassCard", "SearchField", "MotionSlider", "EmptyState", "Divider",
+                 "GlassSplitter", "ElidedLabel", "GlassMenu", "GlassDialog",
                  "LiquidComboBox", "AnimatedSwitch", "AnimatedProgressBar", "CollapsiblePanel", "ToastBar"):
         listing.addItem(name)
-    data_card.content.addWidget(listing)
+    list_layout.addWidget(listing)
     empty = EmptyState("没有匹配的组件", "换个关键词，或清空筛选查看全部组件。", "清空筛选",
                        lambda: (filter_field.clear(), filter_field.setFocus(c.Qt.OtherFocusReason)))
     empty.setVisible(False)
-    data_card.content.addWidget(empty)
+    list_layout.addWidget(empty)
 
     def apply_filter(text):
         needle = (text or "").strip().lower()
@@ -228,13 +241,71 @@ def build_demo():
         empty.setVisible(shown == 0)
 
     filter_field.textChanged.connect(apply_filter)
+    data_tabs.addTab(list_tab, "目录列表")
+
+    split_tab = w.QWidget()
+    split_layout = w.QVBoxLayout(split_tab)
+    split_layout.setContentsMargins(0, 0, 0, 0)
+    split_layout.setSpacing(8)
+    splitter = GlassSplitter(c.Qt.Horizontal)
+    splitter.setAccessibleName("树与表格分割器")
+    tree = w.QTreeWidget()
+    tree.setHeaderLabels(["组件分类"])
+    tree.setAccessibleName("组件分类树")
+    tree.setMinimumHeight(210)
+    for group_name, children in (
+        ("表单与输入", ("SearchField", "MotionSlider", "LiquidComboBox")),
+        ("数据与容器", ("GlassSplitter", "QTreeWidget", "QTableWidget")),
+        ("弹层与反馈", ("GlassMenu", "GlassDialog", "ToastBar")),
+    ):
+        parent_item = w.QTreeWidgetItem(tree, [group_name])
+        for child_name in children:
+            child_item = w.QTreeWidgetItem(parent_item, [child_name])
+            if child_name == "ToastBar":
+                child_item.setFlags(child_item.flags() & ~c.Qt.ItemIsEnabled)
+        parent_item.setExpanded(group_name != "弹层与反馈")
+    tree.setCurrentItem(tree.topLevelItem(0).child(0))
+
+    table = w.QTableWidget(5, 3)
+    table.setHorizontalHeaderLabels(["组件", "类别", "状态"])
+    table.setAccessibleName("组件状态表")
+    table.setAlternatingRowColors(True)
+    table.setSelectionBehavior(w.QAbstractItemView.SelectRows)
+    table.verticalHeader().setVisible(False)
+    table.horizontalHeader().setStretchLastSection(True)
+    rows_data = (
+        ("GlassDialog", "弹窗", "可用"),
+        ("GlassMenu", "菜单", "可用"),
+        ("GlassSplitter", "分割器", "可用"),
+        ("ElidedLabel", "文本省略", "可用"),
+        ("MotionSlider", "表单", "可用"),
+    )
+    for row_idx, row_vals in enumerate(rows_data):
+        for col_idx, val in enumerate(row_vals):
+            table.setItem(row_idx, col_idx, w.QTableWidgetItem(val))
+    table.setSortingEnabled(True)
+    table.setColumnWidth(0, 140)
+    table.setColumnWidth(1, 100)
+    table.selectRow(0)
+    splitter.addWidget(tree)
+    splitter.addWidget(table)
+    splitter.setSizes([210, 420])
+    split_layout.addWidget(splitter)
+    data_tabs.addTab(split_tab, "层级树与表格")
+
+    disabled_tab = w.QWidget()
+    data_tabs.addTab(disabled_tab, "只读归档")
+    data_tabs.setTabEnabled(2, False)
+
+    data_card = GlassCard("组件目录与结构视图")
+    data_card.content.addWidget(data_tabs)
     col.addWidget(data_card)
     col.addStretch(1)
     nav.addTab(page, "数据", "csv")
 
-    # --- task queue ---------------------------------------------------------
+    # --- task queue & overlays ----------------------------------------------
     page, col = scroll_page()
-    _page_heading(col, "队列与反馈", "禁用、选中与通知状态的静态展示", "STATES")
+    _page_heading(col, "队列、菜单与弹窗", "状态展示、原生菜单、主题继承弹窗与 Tooltip", "STATES & OVERLAYS")
     states = GlassCard("任务状态")
     states.content.addWidget(label("按钮状态", "fieldLabel", False))
     disabled_button = button("已禁用", lambda: None, "primary")
@@ -252,6 +323,57 @@ def build_demo():
     row(states.content, label("导出完成", "muted", False),
         button("发送通知", lambda: toast.show_message("导出完成，共 24 个文件", tone="success"), "accentOutline")).setStretch(0, 1)
     col.addWidget(states)
+
+    overlays_card = GlassCard("菜单、弹窗与 Tooltip")
+    menu_btn = button("打开操作菜单", lambda: None, "accentOutline")
+    attach_tooltip(menu_btn, "演示本地主题继承、圆角原生裁切、可勾选与禁用项以及二级子菜单。")
+
+    def show_menu():
+        menu = GlassMenu(menu_btn)
+        act_run = menu.addAction("立即校验")
+        act_run.triggered.connect(lambda: toast.show_message("已触发菜单项：立即校验", tone="info"))
+        act_pin = menu.addAction("固定到侧栏")
+        act_pin.setCheckable(True)
+        act_pin.setChecked(True)
+        act_pin.triggered.connect(lambda checked: toast.show_message("固定状态：" + ("开" if checked else "关"), tone="info"))
+        menu.addSeparator()
+        sub = menu.addGlassMenu("更多主题选项")
+        sub.addAction("同步父窗口动效").triggered.connect(lambda: toast.show_message("已同步父窗口动效策略", tone="success"))
+        locked = menu.addAction("只读归档（已禁用）")
+        locked.setEnabled(False)
+        (getattr(menu, "exec", None) or menu.exec_)(menu_btn.mapToGlobal(c.QPoint(0, menu_btn.height() + 4)))
+
+    menu_btn.clicked.disconnect()
+    menu_btn.clicked.connect(show_menu)
+
+    def open_confirm():
+        dlg = confirm_dialog(
+            root,
+            "确认重置当前视图？",
+            "弹窗自动继承父窗口主题与缩减动效策略；按 Esc 取消，按 Enter 确认，关闭后自动收敛动效。",
+            confirm_text="确认重置",
+            cancel_text="取消",
+        )
+        run_dlg = getattr(dlg, "exec", None) or dlg.exec_
+        if run_dlg() == w.QDialog.Accepted:
+            toast.show_message("已确认操作", tone="success")
+        else:
+            toast.show_message("已取消弹窗", tone="info")
+
+    def open_info():
+        dlg = message_dialog(
+            root,
+            "关于局部主题契约",
+            "Zgy UI Kit 仅在目标窗口根节点设置样式表，不修改 QApplication 全局 QSS，也不会在宿主内创建额外事件循环。",
+        )
+        (getattr(dlg, "exec", None) or dlg.exec_)()
+
+    confirm_btn = button("确认弹窗", open_confirm, "primary")
+    info_btn = button("消息弹窗", open_info, "ghost")
+    attach_tooltip(info_btn, "打开模态提示弹窗，验证 Esc / Enter 原生语义与主题同步。")
+    overlay_row = row(overlays_card.content, menu_btn, confirm_btn, info_btn)
+    overlay_row.addStretch(1)
+    col.addWidget(overlays_card)
     col.addWidget(toast)
     col.addStretch(1)
     nav.addTab(page, "队列", "queue")

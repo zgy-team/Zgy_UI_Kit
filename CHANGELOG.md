@@ -1,5 +1,13 @@
 # 更新记录
 
+## 1.8.0 · 数据视图、标签页、分割器与弹层组件
+- 新增 `zgy_ui.overlays`：`GlassMenu`（本地主题继承、Windows/Qt5/Qt6 圆角原生窗口遮罩、勾选/禁用/分隔线/子菜单 `addGlassMenu`）、`GlassDialog`（继承父窗口主题与动效策略、标题/正文/操作栏、原生 `Esc` 取消与默认按钮 `Enter` 确认、关闭立即收敛动效）、`confirm_dialog()`、`message_dialog()` 与 `attach_tooltip()`（长文本 HTML 安全转义与自动换行）。
+- 扩展 `zgy_ui.controls`：新增 `GlassSplitter`（保留原生拖动/折叠语义，居中绘制克制握把条并响应悬停/按压）、`ElidedLabel`（支持 `ElideRight`/`ElideMiddle`/`ElideLeft` 单行省略，仅在截断时自动填充完整 Tooltip 且不覆盖用户显式提示，窄屏与大字号下无水平溢出）。
+- 补全令牌化 QSS 与矢量资源：新增 `arrow-right.svg`；完善 `QTabWidget` / `QTabBar`、`QSplitter::handle`、`QTreeView::branch`（折叠/展开箭头、悬停与整行无缝选中）、`QHeaderView`（悬停/按压/禁用与排序箭头）、`QTableWidget`（网格线与非活动选中）、`QMenu`（指示器与子菜单箭头）、`QToolTip` 与 `QDialog` 状态；三套主题保持布局尺寸一致。
+- 修复扁平主题（黛青/藏青）中禁用 `LiquidSwitch` 与 `LiquidSegments` 轨道与卡片底色同色导致轮廓隐身的问题。
+- 升级 `demo.py`、`smoke.py` 与 `tools/component_studio.py`，新增 [组件与状态手册](docs/components.md)、`tests/test_overlays_and_data.py` 与 `tools/bench_data.py`（5,000 行表格/列表滚动、弹窗反复销毁与进程 RSS 采样）。
+- 公开 API 向后兼容（API 1）：保留全部已有模块、导出符号与主题 ID，仅新增 `zgy_ui.overlays`、`GlassSplitter`、`ElidedLabel` 与 `arrow-right.svg`。
+
 ## 1.7.0 · 设计令牌与表单控件
 - 新增 `zgy_ui.tokens` 作为唯一令牌源：字体、字号、间距、圆角、控件高度、状态与动效时长/曲线集中定义；`theme.stylesheet()` 与 `MotionValue/DURATION` 共用同一份数据。
 - 令牌测试确认三套主题的 QSS 去除颜色后逐字符一致，`metrics_for()` 跨主题相等；字体大小、圆角、控件高度不再在模板中硬编码像素。

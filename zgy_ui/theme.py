@@ -91,6 +91,7 @@ def stylesheet(value):
     check = ROOT / "check-dark.svg"
     arrow = ROOT / "arrow-dark.svg"
     arrow_up = ROOT / "arrow-up.svg"
+    arrow_right = ROOT / "arrow-right.svg"
     qss = (ROOT / "glass.qss").read_text(encoding="utf-8")
     replacements = dict(qss_values())
     replacements.update(t)
@@ -98,6 +99,7 @@ def stylesheet(value):
         check=check.as_posix().replace('"', '\\"'),
         arrow=arrow.as_posix().replace('"', '\\"'),
         arrow_up=arrow_up.as_posix().replace('"', '\\"'),
+        arrow_right=arrow_right.as_posix().replace('"', '\\"'),
     )
     for key, val in replacements.items():
         qss = qss.replace("{{" + key + "}}", val)

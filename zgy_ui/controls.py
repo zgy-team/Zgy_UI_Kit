@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-"""High-frequency form controls built on native Qt widgets.
+"""High-frequency form and layout controls built on native Qt widgets.
 
-SearchField, MotionSlider, EmptyState and Divider keep Qt's keyboard, mouse,
-model and accessibility semantics while using kit tokens for presentation.
+SearchField, MotionSlider, EmptyState, Divider, GlassSplitter and ElidedLabel
+keep Qt's keyboard, mouse, model and accessibility semantics while using kit
+tokens for presentation.
 """
 from .qt import QtCore as c, QtGui as g, QtWidgets as w
 from .theme import theme_for
 from .tokens import CONTROL, RADIUS, SPACING
-from .motion import MotionValue
+from .motion import MotionValue, blend
 from .interaction import InteractionState
 from .widgets import MotionButton, role
 
@@ -410,3 +411,144 @@ class Divider(w.QFrame):
         else:
             self.setFixedHeight(1)
             self.setSizePolicy(w.QSizePolicy.Expanding, w.QSizePolicy.Fixed)
+
+
+class _SplitterHandle(w.QSplitterHandle):
+    """Restrained grip indicator on a native splitter handle; no hit-box shift."""
+
+    def __init__(self, orientation, parent):
+        super().__init__(orientation, parent)
+        self._feedback = InteractionState(self)
+        self.setCursor(c.Qt.SplitHCursor if orientation == c.Qt.Horizontal else c.Qt.SplitVCursor)
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        painter = g.QPainter(self)
+        painter.setRenderHint(g.QPainter.Antialiasing, True)
+        tokens = theme_for(self)
+        enabled = self.isEnabled()
+        hover = _clamp(self._feedback.hover.value) if enabled else 0.0
+        press = _clamp(self._feedback.press.value) if enabled else 0.0
+        rect = c.QRectF(self.rect())
+        if not enabled:
+            color = g.QColor(tokens["disabled"])
+            color.setAlpha(85)
+        else:
+            base = blend(tokens["border"], tokens["highlight"], hover)
+            color = blend(base, tokens["accent"], press)
+            color.setAlpha(int(120 + 80 * hover + 55 * press))
+        painter.setPen(c.Qt.NoPen)
+        painter.setBrush(color)
+        if self.orientation() == c.Qt.Horizontal:
+            grip_w = min(3.0, max(2.0, rect.width() - 4.0))
+            grip_h = min(28.0, max(8.0, rect.height() * 0.34))
+        else:
+            grip_w = min(28.0, max(8.0, rect.width() * 0.34))
+            grip_h = min(3.0, max(2.0, rect.height() - 4.0))
+        grip = c.QRectF(
+            rect.center().x() - grip_w / 2.0,
+            rect.center().y() - grip_h / 2.0,
+            grip_w,
+            grip_h,
+        )
+        painter.drawRoundedRect(grip, min(grip_w, grip_h) / 2.0, min(grip_w, grip_h) / 2.0)
+        painter.end()
+
+
+class GlassSplitter(w.QSplitter):
+    """Native QSplitter with a token-styled grip handle and full Qt semantics."""
+
+    def __init__(self, orientation=c.Qt.Horizontal, parent=None):
+        super().__init__(orientation, parent)
+        self.setHandleWidth(CONTROL["splitter_handle"])
+
+    def createHandle(self):
+        return _SplitterHandle(self.orientation(), self)
+
+
+class ElidedLabel(w.QLabel):
+    """Single-line label that elides cleanly in narrow layouts with auto-tooltip.
+
+    Preserves native QLabel text/font styling while never forcing horizontal
+    overflow on long unbroken paths or identifiers. Sets its tooltip to the
+    untruncated text only while actually elided (unless an explicit tooltip was
+    provided by the caller).
+    """
+
+    def __init__(self, text="", elide_mode=c.Qt.ElideRight, kind=None, parent=None):
+        super().__init__("", parent)
+        self._full_text = str(text)
+        self._elide_mode = elide_mode
+        self._explicit_tooltip = None
+        self._auto_tooltip = False
+        self.setWordWrap(False)
+        self.setMinimumWidth(0)
+        self.setSizePolicy(w.QSizePolicy.Preferred, w.QSizePolicy.Fixed)
+        if kind:
+            role(self, kind)
+        self._update_elided()
+
+    def fullText(self):
+        return self._full_text
+
+    def elideMode(self):
+        return self._elide_mode
+
+    def setElideMode(self, mode):
+        if mode != self._elide_mode:
+            self._elide_mode = mode
+            self._update_elided()
+
+    def setText(self, text):
+        self._full_text = "" if text is None else str(text)
+        self._update_elided()
+        self.updateGeometry()
+
+    def setToolTip(self, text):
+        self._explicit_tooltip = text if text else None
+        self._auto_tooltip = False
+        super().setToolTip("" if text is None else str(text))
+
+    def minimumSizeHint(self):
+        fm = self.fontMetrics()
+        margins = self.contentsMargins()
+        return c.QSize(0, fm.height() + margins.top() + margins.bottom())
+
+    def sizeHint(self):
+        fm = self.fontMetrics()
+        margins = self.contentsMargins()
+        width = fm.horizontalAdvance(self._full_text) + margins.left() + margins.right() + 2
+        height = fm.height() + margins.top() + margins.bottom()
+        return c.QSize(max(0, width), max(1, height))
+
+    def _update_elided(self):
+        margins = self.contentsMargins()
+        available = max(0, self.width() - margins.left() - margins.right())
+        fm = self.fontMetrics()
+        if available > 0 and self._full_text:
+            shown = fm.elidedText(self._full_text, self._elide_mode, available)
+        else:
+            shown = self._full_text
+        w.QLabel.setText(self, shown)
+        self.setAccessibleName(self._full_text)
+        if self._explicit_tooltip is None:
+            truncated = bool(self._full_text) and available > 0 and shown != self._full_text
+            if truncated:
+                w.QLabel.setToolTip(self, self._full_text)
+                self._auto_tooltip = True
+            elif self._auto_tooltip:
+                w.QLabel.setToolTip(self, "")
+                self._auto_tooltip = False
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._update_elided()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._update_elided()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() in (c.QEvent.FontChange, c.QEvent.StyleChange, c.QEvent.Polish):
+            self._update_elided()

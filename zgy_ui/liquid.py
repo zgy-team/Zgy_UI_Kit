@@ -282,9 +282,15 @@ class LiquidSwitch(w.QCheckBox):
         pos=max(0.,min(1.,self._position.value));enabled=self.isEnabled()
         from .theme import is_liquid
         if not is_liquid(self):
-            p.setPen(c.Qt.NoPen);p.setBrush(g.QColor(t["surface"] if not enabled else t["selected"] if pos>=.5 else t["input"]))
-            p.drawRoundedRect(track,13,13)
+            # Flat themes keep track contrast clear against solid card surfaces.
+            track_fill=g.QColor(t["input"] if not enabled else t["selected"] if pos>=.5 else t["input"])
+            if not enabled:track_fill.setAlpha(185)
+            track_edge=g.QColor(t["border"] if not enabled else t["accent"] if pos>=.5 else t["border"])
+            track_edge.setAlpha(120 if not enabled else 185 if pos>=.5 else 165)
+            p.setPen(g.QPen(track_edge,1.));p.setBrush(track_fill)
+            p.drawRoundedRect(track.adjusted(.5,.5,-.5,-.5),12.5,12.5)
             thumb=c.QRectF(track.x()+2+30*pos,track.y()+2,24,22)
+            p.setPen(c.Qt.NoPen)
             p.setBrush(g.QColor(t["accent"] if enabled else t["disabled"]));p.drawRoundedRect(thumb,11,11)
             paint_feedback(p,track,13,self._interaction,quiet=True)
             if self.hasFocus() and enabled:
@@ -404,7 +410,14 @@ class LiquidSegments(w.QWidget):
         lens=self._track.sample(r,r.height()/2,readable=True)
         p.setPen(c.Qt.NoPen)
         if lens is not None:p.drawPixmap(r,lens,c.QRectF(lens.rect()))
-        else:p.setBrush(g.QColor(t["surface"]));p.drawRoundedRect(r,r.height()/2,r.height()/2)
+        else:
+            from .theme import is_liquid
+            if is_liquid(self):
+                p.setBrush(g.QColor(t["surface"]));p.drawRoundedRect(r,r.height()/2,r.height()/2)
+            else:
+                p.setBrush(g.QColor(t["input"]));p.setPen(g.QPen(g.QColor(t["border"]),.8))
+                p.drawRoundedRect(r.adjusted(.5,.5,-.5,-.5),max(1.,r.height()/2-.5),max(1.,r.height()/2-.5))
+                p.setPen(c.Qt.NoPen)
         # Bake every segment endpoint once after the layout settles, so
         # selection never dispatches new NumPy computations in its animation.
         endpoints=[]

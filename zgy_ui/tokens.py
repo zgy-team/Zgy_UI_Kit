@@ -62,6 +62,9 @@ CONTROL = {
     "hit_target": 24,
     "search_inset_left": 28,
     "search_inset_right": 26,
+    "tab_pad_y": 6,
+    "tab_pad_x": 12,
+    "splitter_handle": 8,
 }
 
 # Logical states every interactive component exposes.  Values map the state
@@ -122,6 +125,9 @@ def qss_values():
         pad_field_x="{}px".format(CONTROL["field_pad_x"]),
         search_left="{}px".format(CONTROL["search_inset_left"]),
         search_right="{}px".format(CONTROL["search_inset_right"]),
+        tab_pad_y="{}px".format(CONTROL["tab_pad_y"]),
+        tab_pad_x="{}px".format(CONTROL["tab_pad_x"]),
+        splitter_handle="{}px".format(CONTROL["splitter_handle"]),
         hit_target="{}px".format(CONTROL["hit_target"]),
     )
     values.update({k: "{}px".format(v) for k, v in values.items() if isinstance(v, int)})

@@ -9,14 +9,14 @@ Zgy UI Kit 是基于 PySide2 / PySide6 的独立 Qt 组件库，不依赖 Maya A
 - 无 pip：下载仓库的 `tools/cache_install.py`，在宿主外执行。例如：
 
 ```bash
-python tools/cache_install.py --cache ./ui-cache --version 1.7.0
+python tools/cache_install.py --cache ./ui-cache --version 1.8.0
 ```
 
-本地缓存目录为 `ui-cache/v1.7.0`。新的版本使用独立路径；不要在同一个进程中热切换模块或混用 Qt 绑定。旧版本可离线回退。
+本地缓存目录为 `ui-cache/v1.8.0`。新的版本使用独立路径；不要在同一个进程中热切换模块或混用 Qt 绑定。旧版本可离线回退。
 
 ```python
 import sys
-sys.path.insert(0, r"./ui-cache/v1.7.0")
+sys.path.insert(0, r"./ui-cache/v1.8.0")
 import zgy_ui
 ```
 
@@ -37,6 +37,11 @@ import zgy_ui
 | `MotionSlider` | 水平 / 垂直滑块：视觉游标缓动，保留原生键盘、滚轮与拖动语义 |
 | `EmptyState` | 空状态：图标、标题、说明与可选动作按钮，窄屏自动换行 |
 | `Divider` | 1px 水平 / 垂直分割线 |
+| `GlassSplitter` | 水平 / 垂直分割器：居中握把条与原生拖动语义 |
+| `ElidedLabel` | 单行省略文本：窄屏自动省略并仅在截断时提供完整 Tooltip |
+| `GlassMenu` | 原生右键 / 下拉菜单：主题继承、圆角窗口裁切、子菜单与勾选状态 |
+| `GlassDialog` / `confirm_dialog` / `message_dialog` | 模态 / 非模态弹窗：继承主题与动效策略，保留 `Esc` / `Enter` 语义 |
+| `attach_tooltip()` | 安全转义并支持自动换行的 Tooltip 辅助函数 |
 | `tokens.TOKENS` / `metrics_for()` | 设计令牌快照：主题无关的字体、字号、间距、圆角、控件高度与动效 |
 | `LiquidSurface` / `LiquidButton` / `LiquidSwitch` / `LiquidSegments` / `LiquidComboBox` | 可选光学折射控件 |
 | `MotionValue` / `set_motion_scale()` | 可取消动画和窗口级缩减动效 |
@@ -96,6 +101,10 @@ card.content.addWidget(empty)
 `MotionSlider` 的 `value()`、`valueChanged`、`sliderPressed` / `sliderReleased` 沿用 `QSlider`；拖动期间视觉游标与原生值一致，程序化 `setValue()` 使用 155ms 缓动，隐藏、禁用或 `set_motion_scale(root, 0)` 时立即收敛。
 `EmptyState` 通过 `setTitle()` / `setDescription()` / `setAction(text, callback)` 更新，空说明或空动作会自动隐藏对应区域。
 
+### 树、表格、标签页、分割器、菜单与弹窗
+
+原生 `QTabWidget`、`QTreeWidget`、`QTableWidget` 与 `QToolTip` 直接共享主题令牌样式；`GlassSplitter`、`ElidedLabel`（`zgy_ui.controls`）及 `GlassMenu`、`GlassDialog`、`confirm_dialog`、`message_dialog`、`attach_tooltip`（`zgy_ui.overlays`）的完整状态矩阵与最小调用示例见 [组件与状态手册](components.md)。
+
 ### 设计令牌与主题契约
 
 - `zgy_ui.tokens` 定义 `TYPE`（字体角色与字号）、`SPACING`、`RADIUS`、`CONTROL`（控件高度、内边距、搜索区、命中目标）、`STATES`、`STATE_COLORS` 与 `MOTION`。
@@ -115,12 +124,13 @@ card.content.addWidget(empty)
 python -m unittest discover -s tests -v
 python smoke.py
 python -m tools.bench_motion
-python tools/component_studio.py docs   # 重新生成三套主题的真实 Qt 截图
+python -m tools.bench_data 5000
+python -m tools.component_studio docs   # 重新生成真实 Qt 截图
 ```
 
 设置 `QT_QPA_PLATFORM=offscreen` 可进行隔离测试。执行 `python demo.py` 或 `python liquid_demo.py` 查看独立演示。
 
-- [光学原理](liquid-optics.md) · [微交互](interaction.md) · [导航](navigation.md) · [下拉边缘](popup-window.md)
+- [组件与状态手册](components.md) · [光学原理](liquid-optics.md) · [微交互](interaction.md) · [导航](navigation.md) · [下拉边缘](popup-window.md)
 - [滚动性能](scroll-material.md) · [切页验收](page-transition.md) · [组件精修](component-polish.md)
 - [测试与性能](validation.md) · [发布契约](release-contract.md) · [协作规范](../AGENTS.md)
 

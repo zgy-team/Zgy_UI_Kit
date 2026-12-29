@@ -15,7 +15,8 @@ from zgy_ui.theme import apply_theme, THEME_IDS
 from zgy_ui.widgets import GlassCard, MotionButton, GlassCheckBox, role
 from zgy_ui.liquid import LiquidButton, LiquidSwitch, LiquidSegments, LiquidComboBox
 from zgy_ui.components import AnimatedProgressBar
-from zgy_ui.controls import SearchField, MotionSlider, EmptyState, Divider
+from zgy_ui.controls import SearchField, MotionSlider, EmptyState, Divider, GlassSplitter, ElidedLabel
+from zgy_ui.overlays import GlassMenu, confirm_dialog, attach_tooltip
 from zgy_ui import __version__
 
 app = w.QApplication([])
@@ -145,3 +146,117 @@ QTest.mousePress(b, c.Qt.LeftButton, c.Qt.NoModifier, point); wait(105); shot("p
 QTest.mouseRelease(b, c.Qt.LeftButton, c.Qt.NoModifier, point); wait(90); shot("release")
 wait(250); shot("settled")
 root.close()
+
+# --- second studio sheet: tabs, splitter, tree, table, elided text, menu & dialog ---
+data_root = w.QWidget(); data_root.resize(880, 680)
+dl = w.QVBoxLayout(data_root)
+dl.setContentsMargins(24, 20, 24, 20); dl.setSpacing(12)
+
+dh = w.QHBoxLayout(); dh.setSpacing(10)
+dt = w.QLabel("ZGY UI KIT  /  DATA & OVERLAYS"); dt.setProperty("dqRole", "title")
+dh.addWidget(dt, 1)
+db = w.QLabel("TREE · TABLE · TABS · SPLITTER · MENU · DIALOG"); db.setProperty("dqRole", "kicker")
+dh.addWidget(db, 0, c.Qt.AlignVCenter)
+dl.addLayout(dh)
+
+tabs_card = GlassCard("Tabs, splitter, tree & table")
+dl.addWidget(tabs_card, 1)
+
+tabs = w.QTabWidget()
+pane1 = w.QWidget(); p1l = w.QVBoxLayout(pane1); p1l.setContentsMargins(0, 0, 0, 0); p1l.setSpacing(8)
+elided_row = w.QHBoxLayout(); elided_row.setSpacing(10)
+elided_row.addWidget(w.QLabel("Active cache:"), 0)
+elided = ElidedLabel(
+    "T:/studio/projects/hero_asset_pipeline/shots/sq042/sh018/caches/alembic/hero_character_v018_final_published_hair_curves.abc",
+    c.Qt.ElideMiddle,
+    "muted",
+)
+elided.setMaximumWidth(460)
+attach_tooltip(elided, elided.fullText())
+elided_row.addWidget(elided, 1)
+elided_row.addStretch(0)
+p1l.addLayout(elided_row)
+
+splitter = GlassSplitter(c.Qt.Horizontal)
+tree = w.QTreeWidget(); tree.setHeaderLabels(["Scene hierarchy"])
+for grp, items_list in (
+    ("Characters", ("hero_rig_v18", "groom_curves", "archived_proxy")),
+    ("Cameras", ("shot_042_cam", "turntable_cam")),
+    ("Lights", ("key_rim",)),
+):
+    top = w.QTreeWidgetItem(tree, [grp])
+    for name in items_list:
+        it = w.QTreeWidgetItem(top, [name])
+        if name == "archived_proxy":
+            it.setFlags(it.flags() & ~c.Qt.ItemIsEnabled)
+    top.setExpanded(grp != "Lights")
+tree.setCurrentItem(tree.topLevelItem(0).child(1))
+
+table = w.QTableWidget(5, 3)
+table.setHorizontalHeaderLabels(["Component", "Category", "State"])
+table.setAlternatingRowColors(True)
+table.setSelectionBehavior(w.QAbstractItemView.SelectRows)
+table.verticalHeader().setVisible(False)
+table.horizontalHeader().setStretchLastSection(True)
+for r_i, vals in enumerate((
+    ("GlassDialog", "Overlay", "Ready"),
+    ("GlassMenu", "Overlay", "Ready"),
+    ("GlassSplitter", "Layout", "Ready"),
+    ("ElidedLabel", "Text", "Ready"),
+    ("QTreeWidget", "Data", "Ready"),
+)):
+    for c_i, val in enumerate(vals):
+        table.setItem(r_i, c_i, w.QTableWidgetItem(val))
+table.setSortingEnabled(True)
+table.sortItems(0, c.Qt.AscendingOrder)
+table.setColumnWidth(0, 155)
+table.setColumnWidth(1, 115)
+table.selectRow(1)
+splitter.addWidget(tree); splitter.addWidget(table)
+splitter.setSizes([250, 540])
+p1l.addWidget(splitter, 1)
+tabs.addTab(pane1, "Hierarchy && table")
+tabs.addTab(w.QWidget(), "Metrics")
+tabs.addTab(w.QWidget(), "Disabled")
+tabs.setTabEnabled(2, False)
+tabs_card.content.addWidget(tabs, 1)
+
+# Bottom strip: live GlassDialog + GlassMenu rendered as real Qt widgets for inspection
+bottom_row = w.QHBoxLayout(); bottom_row.setSpacing(14); dl.addLayout(bottom_row)
+dlg_card = GlassCard("Overlays & tooltips")
+dlg = confirm_dialog(
+    data_root,
+    "Reset workspace layout?",
+    "Inherits theme & motion scale without global QSS. Esc cancels, Enter confirms.",
+    confirm_text="Reset",
+    cancel_text="Cancel",
+    theme_id="liquid-dark",
+)
+tip_note = w.QLabel("GlassMenu & GlassDialog inherit local root theme with native rounded clip and Esc/Enter semantics.")
+tip_note.setProperty("dqRole", "muted")
+dlg_card.content.addWidget(tip_note)
+bottom_row.addWidget(dlg_card, 1)
+
+apply_theme(data_root, "liquid-dark")
+data_root.show(); wait(260)
+tree.setFocus(c.Qt.MouseFocusReason); wait(40)
+data_root.grab().save(str(out / "overlays-data.png"))
+
+dlg.show(); wait(220)
+dlg.grab().save(str(out / "component-dialog.png"))
+dlg.close()
+
+menu = GlassMenu(data_root)
+menu.addAction("Inspect token metrics")
+chk = menu.addAction("Pin to sidebar"); chk.setCheckable(True); chk.setChecked(True)
+menu.addSeparator()
+sub = menu.addGlassMenu("Switch theme")
+sub.addAction("Liquid Glass")
+dis = menu.addAction("Locked action"); dis.setEnabled(False)
+menu.popup(data_root.mapToGlobal(c.QPoint(40, 40)))
+wait(160)
+menu.setActiveAction(chk)
+wait(60)
+menu.grab().save(str(out / "component-menu.png"))
+menu.close()
+data_root.close()
