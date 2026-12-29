@@ -105,7 +105,10 @@ def render_lens(backdrop,rect,radius=21.,readable=False,strength=21.):
     backdrop.ensure()
     rgb,readable_source,clear_source=_source(backdrop)
     width=max(2.,float(rect.width()));height=max(2.,float(rect.height()))
-    ratio=min(1.,720./max(width,height), np.sqrt(170000./(width*height)))
+    # Supersample only tiny optical parts (switch thumbs). Full control and
+    # panel caches retain the prior work/memory ceiling.
+    cap=1.5 if max(width,height)<=32. else 1.
+    ratio=min(cap,720./max(width,height), np.sqrt(170000./(width*height)))
     ow=max(2,round(width*ratio));oh=max(2,round(height*ratio))
     x,y,sdf,nx,ny,edge,displacement=lens_map(width,height,radius,ow,oh,strength)
     sx=(rgb.shape[1]-1)/max(1,backdrop.root.width())
@@ -138,10 +141,16 @@ def render_lens(backdrop,rect,radius=21.,readable=False,strength=21.):
     rim=np.exp(-distance/.95)
     inner=np.exp(-np.square((distance-2.7)/2.05))
     # A brighter asymmetric meniscus and a softer inner rim suggest thickness.
-    shine=(rim*(.035+.66*facing**2*upper+.48*opposite**3*lower)
-           +inner*(.16*facing*upper+.055*opposite*lower))*(.83 if readable else 1.)
+    # Peaked outer reflection, a wider inner caustic, and a diffuse curved
+    # highlight give the edge thickness without a uniform bright outline.
+    caustic=np.exp(-np.square((distance-4.2)/3.1))
+    shine=(rim*(.028+.73*facing**2*upper+.54*opposite**3*lower)
+           +inner*(.21*facing*upper+.095*opposite*lower)
+           +caustic*(.060*facing**2*upper+.035*opposite*lower))*(.83 if readable else 1.)
+    body=np.exp(-np.square((v_norm-.12)/.24))*np.exp(-np.square((u_norm-.28)/.49))
+    shine+=body*(.055 if readable else .080)
     shine=np.clip(shine,0.,.82)
-    shadow=np.exp(-distance/2.25)*(np.maximum(0.,ny)+.16*np.maximum(0.,nx))*(.10 if light else .17)
+    shadow=np.exp(-distance/3.0)*(np.maximum(0.,ny)+.16*np.maximum(0.,nx))*(.115 if light else .19)
     color=color*(1.-shadow[...,None])
     spec=np.array((255,255,255) if light else (220,246,255),dtype=np.float32)
     color=color*(1.-shine[...,None])+spec*shine[...,None]
@@ -223,16 +232,16 @@ class LiquidButton(w.QAbstractButton):
     def paintEvent(self,event):
         t=theme_for(self)
         r=c.QRectF(self.rect()).adjusted(2,2,-2,-2)
-        lens=self._lens.sample(r,r.height()/2,readable=True)
+        lens=self._lens.sample(r,r.height()/2,readable=True) if self.isEnabled() else None
         p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
         p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
         surface=surface_rect(r,self._interaction)
         p.setPen(c.Qt.NoPen)
-        shadow=g.QColor(0,5,12,45);p.setBrush(shadow);p.drawRoundedRect(surface.translated(0,1.5),surface.height()/2,surface.height()/2)
+        shadow=g.QColor(0,5,12,45 if self.isEnabled() else 12);p.setBrush(shadow);p.drawRoundedRect(surface.translated(0,1.5),surface.height()/2,surface.height()/2)
         if lens is not None:
             p.drawPixmap(surface,lens,c.QRectF(lens.rect()))
         else:
-            p.setBrush(g.QColor(t["selected"]));p.drawRoundedRect(surface,surface.height()/2,surface.height()/2)
+            p.setBrush(g.QColor(t["selected"] if self.isEnabled() else t["surface"]));p.drawRoundedRect(surface,surface.height()/2,surface.height()/2)
         paint_feedback(p,surface,surface.height()/2,self._interaction)
         if self.hasFocus():
             p.setPen(g.QPen(g.QColor(t["accent"]),1.,c.Qt.DotLine));p.setBrush(c.Qt.NoBrush)
@@ -248,53 +257,83 @@ class LiquidSwitch(w.QCheckBox):
         super().__init__(text,parent);self.setAccessibleName(text)
         self.setCursor(c.Qt.PointingHandCursor);self.setMinimumHeight(36)
         self._position=MotionValue(self,float(self.isChecked()),lambda _:self.update())
+        self._interaction=InteractionState(self)
         self._track=LensCache(self);self._left=LensCache(self);self._right=LensCache(self)
-        self.toggled.connect(lambda checked:self._position.to(float(checked),"selection"))
+        self.stateChanged.connect(self._state_changed)
+
+    def _state_changed(self,_):
+        state=self.checkState()
+        target=0. if state==c.Qt.Unchecked else .5 if state==c.Qt.PartiallyChecked else 1.
+        self._position.to(target,"selection")
 
     def sizeHint(self):return c.QSize(g.QFontMetrics(self.font()).horizontalAdvance(self.text())+77,36)
     def hitButton(self,pos):return self.rect().contains(pos)
     def hideEvent(self,event):
         self._track.clear();self._left.clear();self._right.clear()
+        self._interaction.reset()
         super().hideEvent(event)
 
     def paintEvent(self,event):
         t=theme_for(self);p=g.QPainter(self)
         p.setRenderHint(g.QPainter.Antialiasing,True);p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
         track=c.QRectF(2,(self.height()-26)/2,58,26)
-        pos=max(0.,min(1.,self._position.value))
-        lens=self._track.sample(track,13,readable=True)
+        pos=max(0.,min(1.,self._position.value));enabled=self.isEnabled()
+        light_theme=g.QColor(t["canvas"]).lightnessF()>.55
+        # Inactive and active are semantic states, not merely thumb position.
+        # The tint follows the presentation value (never jumps on toggled).
+        lens=self._track.sample(track,13,readable=True) if enabled else None
+        p.setPen(c.Qt.NoPen)
         if lens is not None:p.drawPixmap(track,lens,c.QRectF(lens.rect()))
         else:
-            p.setPen(c.Qt.NoPen);p.setBrush(g.QColor(t["surface"]));p.drawRoundedRect(track,13,13)
-        if self.isChecked():
-            tint=g.QColor(t["accent"]);tint.setAlpha(50);p.setPen(c.Qt.NoPen);p.setBrush(tint)
-            p.drawRoundedRect(track,13,13)
+            p.setBrush(g.QColor(t["surface"]));p.drawRoundedRect(track,13,13)
+        neutral=g.QColor(t["input"]);neutral.setAlpha(int((45 if light_theme else 95)*(1-pos)))
+        accent=g.QColor(t["accent"]);accent.setAlpha(int((128 if light_theme else 104)*pos*(1 if enabled else .30)))
+        p.setBrush(neutral);p.drawRoundedRect(track,13,13)
+        p.setBrush(accent);p.drawRoundedRect(track,13,13)
+        # Thin lower occlusion gives the track a recessed, glass-cut edge.
+        shade=g.QLinearGradient(track.topLeft(),track.bottomLeft())
+        shade.setColorAt(0,g.QColor(0,12,20,38 if enabled else 12))
+        shade.setColorAt(.34,g.QColor(0,12,20,0))
+        shade.setColorAt(.82,g.QColor(0,12,20,0))
+        shade.setColorAt(1,g.QColor(255,255,255,30 if enabled else 10))
+        p.setBrush(shade);p.drawRoundedRect(track,13,13)
+        paint_feedback(p,track,13,self._interaction,quiet=True)
         left=c.QRectF(track.x()+2,track.y()+2,24,22)
-        right=left.translated(29,0)
-        # Sample only endpoint textures; a moving thumb composites them with its
-        # current position. No full pixel mapping per animation tick.
-        l=self._left.sample(left,11,readable=False)
-        r=self._right.sample(right,11,readable=False)
-        thumb=left.translated(29*pos,0)
-        # Slight stretch at the midpoint, settles into an exact capsule.
-        stretch=3.4*(4*pos*(1-pos))
-        thumb.adjust(-stretch/2,.7*stretch/3.4,stretch/2,-.7*stretch/3.4)
-        shadow=g.QColor(0,8,18,65);p.setPen(c.Qt.NoPen);p.setBrush(shadow)
-        p.drawRoundedRect(thumb.translated(0,1.5),11,11)
+        right=left.translated(30,0)
+        l=self._left.sample(left,11,readable=False) if enabled else None
+        r=self._right.sample(right,11,readable=False) if enabled else None
+        thumb=left.translated(30*pos,0)
+        press=max(0.,min(1.,self._interaction.press.value)) if enabled else 0.
+        stretch=3.2*(4*pos*(1-pos))+1.2*press
+        thumb.adjust(-stretch/2,.75*stretch/4.4,stretch/2,-.75*stretch/4.4)
+        # Keep the elongated thumb inside the track when pressed at an endpoint.
+        thumb.moveLeft(max(track.left()+1,min(track.right()-1-thumb.width(),thumb.left())))
+        shadow=g.QColor(0,8,18,55 if enabled else 20);p.setBrush(shadow)
+        p.drawRoundedRect(thumb.translated(0,1.25),11,11)
         if l is not None and r is not None:
-            p.setOpacity(1.);p.drawPixmap(thumb,l,c.QRectF(l.rect()))
-            p.setOpacity(pos);p.drawPixmap(thumb,r,c.QRectF(r.rect()));p.setOpacity(1.)
-            shine=g.QLinearGradient(thumb.topLeft(),thumb.bottomRight())
-            shine.setColorAt(0,g.QColor(255,255,255,91));shine.setColorAt(1,g.QColor(255,255,255,13))
-            p.setBrush(shine);p.drawRoundedRect(thumb,11,11)
+            p.drawPixmap(thumb,l,c.QRectF(l.rect()));p.setOpacity(pos)
+            p.drawPixmap(thumb,r,c.QRectF(r.rect()));p.setOpacity(1.)
         else:
-            p.setBrush(g.QColor(t["accent"]));p.drawRoundedRect(thumb,11,11)
-        if self.hasFocus():
-            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QColor(t["accent"]),1,c.Qt.DotLine))
+            p.setBrush(g.QColor(t["disabled"] if not enabled else t["accent"]));p.drawRoundedRect(thumb,11,11)
+        # Neutral silvery glass rather than a colored plastic solid thumb.
+        shine=g.QLinearGradient(thumb.topLeft(),thumb.bottomLeft())
+        shine.setColorAt(0,g.QColor(255,255,255,200 if enabled else 58))
+        shine.setColorAt(.43,g.QColor(244,251,255,132 if enabled else 32))
+        shine.setColorAt(1,g.QColor(220,237,245,92 if enabled else 12))
+        p.setBrush(shine);p.drawRoundedRect(thumb,11,11)
+        rim=g.QLinearGradient(thumb.topLeft(),thumb.bottomRight())
+        rim.setColorAt(0,g.QColor(255,255,255,145 if enabled else 48))
+        rim.setColorAt(.45,g.QColor(255,255,255,25))
+        rim.setColorAt(1,g.QColor(16,38,52,85 if enabled else 35))
+        p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),.65))
+        p.drawRoundedRect(thumb.adjusted(.35,.35,-.35,-.35),10.5,10.5)
+        if self.hasFocus() and enabled:
+            p.setPen(g.QPen(g.QColor(t["accent"]),1,c.Qt.DotLine))
             p.drawRoundedRect(track.adjusted(-1,-1,1,1),14,14)
-        p.setPen(g.QColor(t["text"] if self.isEnabled() else t["disabled"]))
+        p.setPen(g.QColor(t["text"] if enabled else t["disabled"]))
         p.setFont(self.font());p.drawText(c.QRectF(70,0,max(1,self.width()-70),self.height()),
-                           c.Qt.AlignVCenter|c.Qt.AlignLeft,self.text())
+                           c.Qt.AlignVCenter|c.Qt.AlignLeft,
+                           g.QFontMetrics(self.font()).elidedText(self.text(),c.Qt.ElideRight,max(0,self.width()-70)))
         p.end()
 
 
@@ -306,7 +345,7 @@ class LiquidSegments(w.QWidget):
         super().__init__(parent)
         self._labels=list(labels)
         if not self._labels:raise ValueError("segments required")
-        self._index=0;self._buttons=[]
+        self._index=0;self._buttons=[];self._feedbacks=[]
         self._track=LensCache(self);self._endpoint_caches=[LensCache(self) for _ in self._labels]
         self._selection=self._endpoint_caches[0]
         self._offset=MotionValue(self,0.,lambda _:self.update())
@@ -325,6 +364,7 @@ class LiquidSegments(w.QWidget):
                             "QToolButton:focus{border:1px dotted rgba(160,205,232,150);border-radius:14px;}")
             b.clicked.connect(lambda checked=False,i=i:self.setCurrentIndex(i))
             self.group.addButton(b,i);self._buttons.append(b);layout.addWidget(b,1)
+            self._feedbacks.append(InteractionState(b,self.update))
         self._buttons[0].setChecked(True)
 
     def currentIndex(self):return self._index
@@ -367,12 +407,20 @@ class LiquidSegments(w.QWidget):
         transit=max(0.,min(1.,abs(offset-self._start_offset)/max(.01,total)))
         stretch=8.*4.*transit*(1.-transit) if self._offset.running else 0.
         segment.adjust(-stretch/2,.25*stretch/8.,stretch/2,-.25*stretch/8.)
+        if not self._offset.running:segment=surface_rect(segment,self._feedbacks[self._index])
         clip=g.QPainterPath();clip.addRoundedRect(r,r.height()/2,r.height()/2)
         p.setClipPath(clip)
         if selected is not None:p.drawPixmap(segment,selected,c.QRectF(selected.rect()))
         # Subtle selection color lives under the text; not a physical line.
         tint=g.QColor(t["accent"]);tint.setAlpha(36 if selected is not None else 85)
         p.setBrush(tint);p.drawRoundedRect(segment,segment.height()/2,segment.height()/2)
+        # The native segment buttons keep layout, signals and hit areas.
+        # Local hover/press reflects on the moving material underneath.
+        for i,(button,feedback) in enumerate(zip(self._buttons,self._feedbacks)):
+            if feedback.hover.value<=0 and feedback.press.value<=0:continue
+            rect=segment if i==self._index else c.QRectF(button.geometry()).adjusted(1,1,-1,-1)
+            point=feedback.point+c.QPointF(button.pos())
+            paint_feedback(p,rect,rect.height()/2,feedback,quiet=i!=self._index,point=point)
         p.end()
 
 class _GlassOptionDelegate(w.QStyledItemDelegate):
@@ -592,12 +640,6 @@ class LiquidComboBox(w.QComboBox):
         self.setMouseTracking(True)
         self.setCursor(c.Qt.PointingHandCursor)
 
-    def enterEvent(self,event):
-        self._hover.to(1.,"hover");super().enterEvent(event)
-
-    def leaveEvent(self,event):
-        self._hover.to(0.,"hover");super().leaveEvent(event)
-
     def focusInEvent(self,event):
         self._keyboard_focus=event.reason()!=c.Qt.MouseFocusReason
         super().focusInEvent(event);self.update()
@@ -640,16 +682,18 @@ class LiquidComboBox(w.QComboBox):
         p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
         r=c.QRectF(self.rect()).adjusted(1,1,-1,-1)
         radius=min(10.,r.height()/2)
-        lens=self._lens.sample(r,radius,readable=True)
+        lens=self._lens.sample(r,radius,readable=True) if self.isEnabled() else None
         p.setPen(c.Qt.NoPen)
         visual=surface_rect(r,self._interaction)
         if lens is not None:p.drawPixmap(visual,lens,c.QRectF(lens.rect()))
         else:
-            p.setBrush(g.QColor(t["input"]));p.drawRoundedRect(visual,radius,radius)
-        glow=g.QColor(t["accent"]);glow.setAlpha(int(8+10*self._popup_motion.value))
+            color=g.QColor(t["input"] if self.isEnabled() else t["surface"])
+            if not self.isEnabled():color.setAlpha(135)
+            p.setBrush(color);p.drawRoundedRect(visual,radius,radius)
+        glow=g.QColor(t["accent"]);glow.setAlpha(int(8+10*self._popup_motion.value) if self.isEnabled() else 0)
         p.setBrush(glow);p.drawRoundedRect(visual,radius,radius)
         edge=g.QColor(t["accent"] if self.hasFocus() and self._keyboard_focus else t["border"])
-        edge.setAlpha(190 if self.hasFocus() and self._keyboard_focus else 68)
+        edge.setAlpha(190 if self.hasFocus() and self._keyboard_focus and self.isEnabled() else 54 if self.isEnabled() else 28)
         p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(edge,.8));p.drawRoundedRect(visual,radius,radius)
         paint_feedback(p,visual,radius,self._interaction)
         text_rect=r.adjusted(9,0,-24,0)

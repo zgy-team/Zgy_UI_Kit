@@ -37,15 +37,17 @@ ENVIRONMENTS={
 
 
 ENVIRONMENTS["liquid-dark"] = dict(ENVIRONMENTS["daiqing-dark"],
-    base="#08121F",edge="#171B35",
-    lights=((.12,.14,.62,"#4286A1",.82),(.88,.19,.62,"#655A9B",.68),
-            (.71,.94,.55,"#299E99",.64),(.31,.70,.41,"#395A82",.50)),
-    tint=(40,65,83,33),frost=(206,235,250,39),rim=(222,245,255,40))
+    base="#101A29",edge="#141E30",
+    lights=((.12,.14,.66,"#426F87",.59),(.90,.14,.68,"#59648D",.40),
+            (.73,.95,.63,"#327B80",.40),(.31,.70,.46,"#385774",.34)),
+    tint=(27,44,61,100),frost=(206,235,250,52),rim=(222,245,255,50),
+    shadow=(0,8,18,69))
 ENVIRONMENTS["liquid-light"] = dict(ENVIRONMENTS["daiqing-light"],
-    base="#DDEAF2",edge="#E4E7F5",
-    lights=((.15,.06,.72,"#86B8D7",.85),(.88,.16,.59,"#AD9FD4",.62),
-            (.77,.94,.69,"#85D4CE",.70),(.09,.76,.61,"#C1ECF0",.67)),
-    tint=(250,254,255,72),frost=(255,255,255,100),rim=(255,255,255,170))
+    base="#E4EDF3",edge="#E8EDF4",
+    lights=((.15,.06,.72,"#A0C2D9",.65),(.88,.16,.63,"#B7B1D5",.46),
+            (.77,.94,.71,"#A0D1D0",.56),(.09,.76,.66,"#CBE8EB",.53)),
+    tint=(249,253,255,102),frost=(255,255,255,112),rim=(255,255,255,183),
+    shadow=(38,64,86,42))
 
 
 def environment(name):
@@ -151,7 +153,18 @@ class MaterialBackdrop(w.QWidget):
         # Broad, translucent color fields form an actual visual backdrop for
         # refraction. Their edges are deliberately soft when seen through the
         # panels, but not an animated ornament or wireframe.
-        p.save();p.scale(iw,ih)
+        liquid=self.identifier.startswith("liquid-")
+        if liquid:
+            # A softly defocused, app-owned reflection field. The ribbon is
+            # never a hard-edged graphic underneath important form content.
+            rw=max(12,iw//18);rh=max(12,ih//18)
+            ribbon_image=g.QImage(rw,rh,g.QImage.Format_ARGB32_Premultiplied)
+            ribbon_image.fill(c.Qt.transparent)
+            ribbon_painter=g.QPainter(ribbon_image)
+            ribbon_painter.setRenderHint(g.QPainter.Antialiasing,True)
+        else:
+            rw,rh=iw,ih;ribbon_painter=p
+        ribbon_painter.save();ribbon_painter.scale(rw,rh)
         sheet=g.QPainterPath(c.QPointF(.66,-.16))
         sheet.cubicTo(.42,.08,.46,.29,.73,.48)
         sheet.cubicTo(1.0,.66,1.04,.86,.75,1.16)
@@ -162,22 +175,26 @@ class MaterialBackdrop(w.QWidget):
         ribbon=g.QLinearGradient(.55,.02,1.02,.99)
         colors=("#D9F8FE","#6F9FC0") if self.identifier in ("daiqing-light","liquid-light") else (
             ("#89C2D2","#2A627D") if self.identifier in ("daiqing-dark","liquid-dark") else ("#A48E65","#435F6D"))
-        strength=.35 if self.identifier.startswith("liquid-") else .25 if self.identifier=="daiqing-light" else .16
+        strength=.26 if liquid else .25 if self.identifier=="daiqing-light" else .16
         ribbon.setColorAt(0,_alpha(colors[0],strength))
         ribbon.setColorAt(.49,_alpha(colors[1],strength*.85))
         ribbon.setColorAt(1,_alpha(colors[0],strength*.13))
-        p.setPen(c.Qt.NoPen);p.setBrush(ribbon);p.drawPath(sheet)
-        if self.identifier.startswith("liquid-"):
+        ribbon_painter.setPen(c.Qt.NoPen);ribbon_painter.setBrush(ribbon);ribbon_painter.drawPath(sheet)
+        if liquid:
             # Shape the background like a subdued satin ribbon, not a flat band.
             # The quiet directional gradient gives optical surfaces something
             # to bend without adding bright decorative lines behind content.
-            p.save();p.setClipPath(sheet)
+            ribbon_painter.save();ribbon_painter.setClipPath(sheet)
             satin=g.QLinearGradient(.43,.02,1.11,.36)
-            for stop,alpha in ((0.,0.),(.18,0.),(.40,.11),(.64,.045),(1.,0.)):
+            for stop,alpha in ((0.,0.),(.18,0.),(.40,.09),(.64,.035),(1.,0.)):
                 satin.setColorAt(stop,_alpha(colors[0],alpha))
-            p.fillRect(c.QRectF(0,0,1,1),satin)
-            p.restore()
-        p.restore()
+            ribbon_painter.fillRect(c.QRectF(0,0,1,1),satin)
+            ribbon_painter.restore()
+        ribbon_painter.restore()
+        if liquid:
+            ribbon_painter.end()
+            p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
+            p.drawImage(c.QRectF(0,0,iw,ih),ribbon_image)
         if self._content_image is not None:
             p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
             p.drawImage(c.QRectF(0,0,iw,ih),self._content_image)
@@ -307,6 +324,16 @@ class GlassSurface(w.QFrame):
         else:
             p.fillRect(r,g.QColor(t["surface"]))
         p.fillRect(r,g.QColor(*e["tint"]))
+        if backdrop and backdrop.identifier.startswith("liquid-"):
+            # A quieter body and broad internal reflection give cards their
+            # own elevation over the backdrop, without an opaque panel.
+            liquid_light=backdrop.identifier=="liquid-light"
+            body=g.QLinearGradient(r.topLeft(),r.bottomLeft())
+            body.setColorAt(0,g.QColor(241,250,255,26 if liquid_light else 19))
+            body.setColorAt(.40,g.QColor(241,250,255,5))
+            body.setColorAt(.82,g.QColor(4,15,28,0))
+            body.setColorAt(1,g.QColor(4,15,28,15 if liquid_light else 30))
+            p.fillRect(r,body)
         reflection=g.QLinearGradient(r.topLeft(),r.bottomRight())
         reflection.setColorAt(0,g.QColor(*e["frost"]))
         reflection.setColorAt(.44,_alpha(g.QColor(*e["frost"]),.012))
@@ -331,13 +358,13 @@ class GlassSurface(w.QFrame):
         p.drawPath(shape)
         if backdrop and backdrop.identifier.startswith("liquid-"):
             cap=g.QRadialGradient(c.QPointF(r.left()+r.width()*.23,r.top()),max(35.,r.width()*.62))
-            cap.setColorAt(0,g.QColor(227,248,255,75 if backdrop.identifier=="liquid-dark" else 105))
-            cap.setColorAt(.48,g.QColor(227,248,255,25));cap.setColorAt(1,g.QColor(227,248,255,0))
+            cap.setColorAt(0,g.QColor(227,248,255,94 if backdrop.identifier=="liquid-dark" else 120))
+            cap.setColorAt(.48,g.QColor(227,248,255,28));cap.setColorAt(1,g.QColor(227,248,255,0))
             p.setPen(g.QPen(g.QBrush(cap),1.05));p.drawPath(shape)
             inner=r.adjusted(1.5,1.5,-1.5,-1.5)
             if inner.width()>3 and inner.height()>3:
                 inner_sheen=g.QLinearGradient(inner.topLeft(),inner.bottomLeft())
-                inner_sheen.setColorAt(0,g.QColor(232,251,255,29));inner_sheen.setColorAt(.36,g.QColor(232,251,255,0));inner_sheen.setColorAt(1,g.QColor(0,8,17,16))
+                inner_sheen.setColorAt(0,g.QColor(232,251,255,37));inner_sheen.setColorAt(.36,g.QColor(232,251,255,0));inner_sheen.setColorAt(1,g.QColor(0,8,17,26))
                 p.setPen(g.QPen(g.QBrush(inner_sheen),.65));p.drawRoundedRect(inner,max(1,radius-1),max(1,radius-1))
         p.end()
         return g.QPixmap.fromImage(im)

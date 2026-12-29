@@ -2,6 +2,7 @@
 """Small, app-scoped optical feedback. Geometry and hit targets never move."""
 from .qt import QtCore as c,QtGui as g,QtWidgets as w
 from .motion import MotionValue
+from .theme import theme_for
 
 
 def _clamp(value):
@@ -72,11 +73,14 @@ def surface_rect(rect,feedback):
     dx=min(2.0,r.width()*.019)*press
     dy=min(1.5,r.height()*.038)*press
     r.adjust(dx,dy,-dx,-dy)
-    r.translate(0.,.85*press-.55*hover)
+    # OutBack may briefly cross zero on release. Preserve a tiny rebound
+    # in translation instead of clipping it into a dead stop.
+    rebound=max(0.,min(.12,-feedback.press.value))
+    r.translate(0.,.85*press-.55*hover-1.6*rebound)
     return r
 
 
-def paint_feedback(painter,rect,radius,feedback,primary=False,quiet=False):
+def paint_feedback(painter,rect,radius,feedback,primary=False,quiet=False,point=None):
     """A local moving highlight and inner pressure shading, clipped to glass."""
     if not feedback.widget.isEnabled():return
     hover=_clamp(feedback.hover.value);press=_clamp(feedback.press.value)
@@ -84,19 +88,29 @@ def paint_feedback(painter,rect,radius,feedback,primary=False,quiet=False):
     r=c.QRectF(rect)
     if r.width()<2 or r.height()<2:return
     radius=max(1.,min(float(radius),r.width()/2,r.height()/2))
-    point=feedback.point if r.contains(feedback.point) else r.center()
+    point=feedback.point if point is None else point
+    point=point if r.contains(point) else r.center()
     # The light follows local pointer motion, not a captured frame or desktop.
     p=c.QPointF(max(r.left(),min(r.right(),point.x())),max(r.top(),min(r.bottom(),point.y())))
     path=g.QPainterPath();path.addRoundedRect(r,radius,radius)
-    painter.save();painter.setClipPath(path)
-    falloff=max(16.,min(r.width()*.65,r.height()*2.15))
+    painter.save();painter.setClipPath(path,c.Qt.IntersectClip)
+    falloff=max(14.,min(r.width()*.58,r.height()*1.9))
+    tokens=theme_for(feedback.widget)
+    light_theme=g.QColor(tokens["canvas"]).lightnessF()>.55
+    # A broad, soft glow and a smaller focal reflection move together.
+    # Light themes need less white; a tiny cool shadow defines the pressure.
     glint=g.QRadialGradient(p,falloff)
-    peak=(29 if primary else 42)*hover+14*press
+    peak=(18 if primary else 32)*hover+9*press
+    peak*=.72 if light_theme else 1.
     if quiet:peak*=.65
-    light=g.QColor(255,255,255,int(min(66,peak)))
-    glint.setColorAt(0,light);light.setAlpha(int(light.alpha()*.36));glint.setColorAt(.45,light)
+    light=g.QColor(235,248,255,int(min(52,peak)))
+    glint.setColorAt(0,light);light.setAlpha(int(light.alpha()*.30));glint.setColorAt(.48,light)
     light.setAlpha(0);glint.setColorAt(1,light)
     painter.fillRect(r,glint)
+    focal=g.QRadialGradient(p,max(8.,falloff*.38))
+    bright=g.QColor(255,255,255,int((14 if primary else 20)*hover*(.65 if quiet else 1.)))
+    focal.setColorAt(0,bright);bright.setAlpha(0);focal.setColorAt(1,bright)
+    painter.fillRect(r,focal)
     if press>.001:
         shade=g.QLinearGradient(r.left(),r.top(),r.left(),r.bottom())
         darkness=g.QColor(0,8,16,int((18 if primary else 25)*press))
@@ -106,7 +120,7 @@ def paint_feedback(painter,rect,radius,feedback,primary=False,quiet=False):
     # Bright only in the immediate pointer neighborhood. A real edge glint,
     # not an always-on or glowing uniform outline.
     rim=g.QRadialGradient(p,max(14.,falloff*.85))
-    edge=g.QColor(236,249,255,int((82 if not quiet else 48)*hover+28*press))
+    edge=g.QColor(236,249,255,int((72 if not quiet else 42)*hover+24*press))
     rim.setColorAt(0,edge);edge.setAlpha(0);rim.setColorAt(1,edge)
     painter.setPen(g.QPen(g.QBrush(rim),1.0));painter.setBrush(c.Qt.NoBrush)
     painter.drawRoundedRect(r.adjusted(.6,.6,-.6,-.6),max(1.,radius-.6),max(1.,radius-.6))

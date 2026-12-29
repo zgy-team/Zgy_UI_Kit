@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Reusable glass cards, responsive sidebar and control primitives."""
+import math
 from .qt import QtCore as c, QtGui as g, QtWidgets as w
 from .theme import theme_for
 from .motion import MotionValue, blend, active_motion_count, motion_scale
@@ -94,6 +95,14 @@ class MotionButton(w.QPushButton):
             upper=g.QColor(t["primary_start"]);upper.setAlpha(228)
             lower=g.QColor(t["primary_end"]);lower.setAlpha(214)
             fill.setColorAt(0,upper);fill.setColorAt(1,lower);p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
+            # A small directional caustic survives the semantic tint. It
+            # reads as a curved meniscus, not an outline around the button.
+            spec=g.QRadialGradient(c.QPointF(visual.left()+visual.width()*.25,visual.top()),
+                                    max(16.,visual.width()*.55))
+            spec.setColorAt(0,g.QColor(248,253,255,25))
+            spec.setColorAt(.48,g.QColor(248,253,255,8))
+            spec.setColorAt(1,g.QColor(248,253,255,0))
+            p.setBrush(spec);p.drawRoundedRect(visual,radius,radius)
         elif role_name=="danger":
             fill=g.QColor(t["danger_bg"]);fill.setAlpha(150);p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
         elif not ghost:
@@ -109,23 +118,94 @@ class MotionButton(w.QPushButton):
 
 
 class GlassCheckBox(w.QCheckBox):
-    """Native checkbox and accessible semantics, local glass feedback only."""
+    """Native checkbox semantics; Liquid task tiles get a material surface."""
     def __init__(self,text="",parent=None):
         super().__init__(text,parent)
+        from .liquid import LensCache
+        self._task_optics=LensCache(self)
         self._interaction=InteractionState(self)
         self._hover=self._interaction.hover;self._press=self._interaction.press
+        self._selection=MotionValue(self,0.,lambda _:self.update())
+        self.stateChanged.connect(self._state_changed)
+        self._keyboard_focus=False
+
+    def _state_changed(self,_):
+        state=self.checkState()
+        target=0. if state==c.Qt.Unchecked else .5 if state==c.Qt.PartiallyChecked else 1.
+        self._selection.to(target,"selection")
+
+    def hitButton(self,pos):
+        # The entire task tile is visibly actionable, not just its label.
+        if self.property("dqRole")=="task":return self.rect().contains(pos)
+        return super().hitButton(pos)
+
+    def focusInEvent(self,event):
+        self._keyboard_focus=event.reason()!=c.Qt.MouseFocusReason
+        super().focusInEvent(event);self.update()
+
+    def focusOutEvent(self,event):
+        self._keyboard_focus=False;super().focusOutEvent(event);self.update()
+
+    def hideEvent(self,event):
+        self._task_optics.clear();self._interaction.reset();super().hideEvent(event)
+
+    def _task_material(self,p,opt,indicator):
+        t=theme_for(self);enabled=self.isEnabled()
+        r=c.QRectF(self.rect()).adjusted(1.5,1.5,-1.5,-1.5)
+        radius=min(10.,r.height()/2)
+        lens=self._task_optics.sample(r,radius,readable=True) if enabled else None
+        visual=surface_rect(r,self._interaction)
+        radius=min(radius,visual.height()/2)
+        pos=max(0.,min(1.,self._selection.value))
+        p.setPen(c.Qt.NoPen)
+        p.save();p.setOpacity(.56+.44*pos if enabled else .50)
+        if lens is not None:p.drawPixmap(visual,lens,c.QRectF(lens.rect()))
+        else:
+            p.setBrush(g.QColor(t["surface"]));p.drawRoundedRect(visual,radius,radius)
+        p.restore()
+        tint=g.QColor(t["accent"]);tint.setAlpha(int((10+62*pos) if enabled else 15*pos))
+        p.setBrush(tint);p.drawRoundedRect(visual,radius,radius)
+        paint_feedback(p,visual,radius,self._interaction,quiet=True)
+        if self.hasFocus() and self._keyboard_focus and enabled:
+            edge=g.QColor(t["accent"]);edge.setAlpha(170)
+            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(edge,1.,c.Qt.DotLine))
+            p.drawRoundedRect(r.adjusted(1,1,-1,-1),radius,radius)
+        # The style owns indicator and label; no text capture or distortion.
+        mark=w.QStyleOptionButton(opt);mark.rect=indicator
+        self.style().drawPrimitive(w.QStyle.PE_IndicatorCheckBox,mark,p,self)
+        label_opt=w.QStyleOptionButton(opt)
+        label_opt.rect=self.style().subElementRect(w.QStyle.SE_CheckBoxContents,opt,self)
+        self.style().drawControl(w.QStyle.CE_CheckBoxLabel,label_opt,p,self)
 
     def paintEvent(self,event):
-        super().paintEvent(event)
-        if not self.isEnabled():return
-        if self.property("dqRole")=="task":
-            rect=c.QRectF(self.rect()).adjusted(2,2,-2,-2);radius=min(8.,rect.height()/2)
-        else:
-            opt=w.QStyleOptionButton();self.initStyleOption(opt)
-            indicator=self.style().subElementRect(w.QStyle.SE_CheckBoxIndicator,opt,self)
-            rect=c.QRectF(indicator).adjusted(-1,-1,1,1);radius=5.
+        from .material import backdrop_for
+        opt=w.QStyleOptionButton();self.initStyleOption(opt)
+        indicator=self.style().subElementRect(w.QStyle.SE_CheckBoxIndicator,opt,self)
+        task=self.property("dqRole")=="task"
+        backdrop=backdrop_for(self)
+        custom=task and backdrop and backdrop.identifier.startswith("liquid-")
+        if not custom:super().paintEvent(event)
+        if not custom and not self.isEnabled():return
         p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
-        paint_feedback(p,rect,radius,self._interaction,quiet=True);p.end()
+        p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
+        if custom:self._task_material(p,opt,indicator)
+        else:
+            rect=c.QRectF(self.rect()).adjusted(2,2,-2,-2) if task else c.QRectF(indicator).adjusted(-1,-1,1,1)
+            radius=min(8.,rect.height()/2) if task else 5.
+            paint_feedback(p,rect,radius,self._interaction,quiet=True)
+        # Native check mark appears immediately. Animate only the surrounding
+        # reflection, never the tick, text, or hit rectangle.
+        if self.isEnabled() and self._selection.running:
+            pulse=math.sin(math.pi*max(0.,min(1.,self._selection.value)))
+            ir=c.QRectF(indicator)
+            halo=g.QRadialGradient(ir.center(),max(7.,ir.width()*.80))
+            tint=g.QColor(theme_for(self)["accent"]);tint.setAlpha(int(56*pulse))
+            halo.setColorAt(0,tint);tint.setAlpha(0);halo.setColorAt(1,tint)
+            p.setPen(c.Qt.NoPen);p.setBrush(halo)
+            outer=g.QPainterPath();outer.addEllipse(ir.adjusted(-3,-3,3,3))
+            inner=g.QPainterPath();inner.addRoundedRect(ir,4,4)
+            p.drawPath(outer.subtracted(inner))
+        p.end()
 
 
 class GlassCard(GlassSurface):
