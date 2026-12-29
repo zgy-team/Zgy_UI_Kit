@@ -1,3 +1,17 @@
+# 1.13.5 补全 7 个高频 Web 组件缺口（33 组件）与主题语义令牌完善验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom`。
+
+- `design-tokens/sync_tokens.py --check`：**PASS**（新增 `overlay_bg` / `table_stripe` / `tree_guide` / `status_bar_bg` / `focus_ring` 5 个 Web 语义令牌）。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `108.39 kB` / `dist/zgy-ui.css` `87.40 kB` / graph chunk `36.25 kB`；`@zgy-ui/demo` `209.17 kB`）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**31 / 31 PASS**（4 个测试文件，704ms；新增 `extended.spec.ts` 5 项全覆盖 `ZRadioGroup` / `ZTable` / `ZTree` / `ZPopover` / `ZAlert` / `ZSkeleton` / `ZStatusBar`）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `212.41 ms` / 切主题 `49.6 ms`；20k `ZList` 挂载 `26.18 ms` / 60 步滚动 med `0.01 ms` p95 `0.1 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `45.52 ms` / 过滤 p95 `19.22 ms`；`ZSlider` + `ZSplitPane` 100 次更新 p95 `0.75 ms`；100n/150e 挂载 `141.56 ms` / 60 帧拖拽 p95 `2.69 ms`；**10k `ZTable` 挂载 `8.85 ms` / 排序 `11.7 ms` / 60 步滚动 med `0.01 ms` p95 `0.04 ms`（`maxDomRows=21`）**。
+- Python 回归（顺序执行）：`unittest` **114 / 114 PASS**（56.033s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**（`PySide6`, `Python 3.13`）。
+- 交互式 `generative_ui` 工作室：已生成独立 HTML Artifact `zgy-design-system-studio.html`（覆盖 3 套主题、画质档位、令牌矩阵、表单、浮层、排序表、层级树与节点图预览）。
+- 尚未实测边界：真实 Tauri 原生桌面打包窗口、长时间 GPU 帧率采样、交互式 `maya.exe` GUI 停靠窗口、`mayapy`（Maya 2024–2027）下 `1.13.x` 复跑及物理 100 / 125 / 150% 多显示器。
+
+---
+
 # 1.13.4 精致光学手感、弹性微动效、自适应性能守卫与真实浏览器巡检验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。

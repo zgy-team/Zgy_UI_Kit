@@ -152,6 +152,11 @@
   --zgy-shadow-surface: 0 8px 24px rgba(0, 6, 12, 0.36);
   --zgy-shadow-overlay: 0 16px 40px rgba(0, 5, 12, 0.54);
   --zgy-scrim: rgba(4, 8, 12, 0.62);
+  --zgy-overlay-bg: #131C26;
+  --zgy-table-stripe: rgba(255, 255, 255, 0.025);
+  --zgy-tree-guide: #1F2E3D;
+  --zgy-status-bar-bg: #0D131B;
+  --zgy-focus-ring: rgba(59, 126, 140, 0.30);
   --zgy-port-data: #61A4B3;
   --zgy-port-exec: #EFF5FA;
   --zgy-port-num: #7FB39D;
@@ -224,6 +229,11 @@
   --zgy-shadow-surface: 0 8px 24px rgba(0, 4, 10, 0.38);
   --zgy-shadow-overlay: 0 16px 40px rgba(0, 4, 10, 0.56);
   --zgy-scrim: rgba(5, 6, 10, 0.64);
+  --zgy-overlay-bg: #151A28;
+  --zgy-table-stripe: rgba(255, 255, 255, 0.025);
+  --zgy-tree-guide: #232A3B;
+  --zgy-status-bar-bg: #0E111A;
+  --zgy-focus-ring: rgba(184, 147, 82, 0.30);
   --zgy-port-data: #8CA6C8;
   --zgy-port-exec: #F3EFE6;
   --zgy-port-num: #7CA88A;
@@ -298,6 +308,11 @@
   --zgy-shadow-surface: 0 12px 32px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.22);
   --zgy-shadow-overlay: 0 20px 48px rgba(0, 0, 0, 0.50), 0 4px 12px rgba(0, 0, 0, 0.28);
   --zgy-scrim: rgba(8, 9, 12, 0.58);
+  --zgy-overlay-bg: rgba(22, 24, 29, 0.95);
+  --zgy-table-stripe: rgba(255, 255, 255, 0.025);
+  --zgy-tree-guide: rgba(255, 255, 255, 0.08);
+  --zgy-status-bar-bg: rgba(20, 22, 27, 0.86);
+  --zgy-focus-ring: rgba(77, 120, 168, 0.28);
   --zgy-port-data: #6D9BC9;
   --zgy-port-exec: #ECEEF2;
   --zgy-port-num: #6FA88E;

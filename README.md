@@ -9,7 +9,7 @@
 为独立桌面软件（优先 **Vue 3 + TypeScript / Tauri**）与传统 Python/DCC 工具（**PySide2 / PySide6**）提供统一设计令牌、克制磨砂玻璃与精致扁平主题。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.13.4-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.13.5-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Web](https://img.shields.io/badge/Web-Vue%203%20%7C%20TypeScript-4D78A8)](docs/web-guide.md)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#python--pyside-快速开始)
 
@@ -29,7 +29,7 @@ Web 端交互式演示站位于 `web/apps/demo/`，运行 `pnpm --dir web dev` �
 
 - [x] 单一权威设计令牌源（`design-tokens/tokens.json` + 27 个 SVG 图标），通过 `sync_tokens.py` 同步驱动 Python 与 Web
 - [x] 共享主题规范：1 套克制 **Liquid Glass / 磨砂玻璃** 主题（`liquid-dark` / `frosted-dark`）+ 2 套精致扁平主题（`daiqing-dark`、`heritage`），零全局样式污染
-- [x] 完整 **Web 组件库（`@zgy-ui/tokens` + `@zgy-ui/vue`）**：按钮、输入、文本域、数字步进、滑块、复选框、开关、搜索、下拉、弹窗、菜单、侧栏、工具栏、标签、卡片、分割面板、Tooltip、Toast、虚拟化列表（20k 行）、虚拟化日志台（10k 行）
+- [x] 完整 **Web 组件库（`@zgy-ui/tokens` + `@zgy-ui/vue`，共 33 个组件）**：按钮、输入、文本域、数字步进、滑块、复选框、单选组、开关、搜索、下拉、Popover、弹窗、菜单、侧栏、工具栏、状态栏、标签、卡片、分割面板、Tooltip、Alert、Skeleton、Toast、虚拟化列表（20k 行）、虚拟化排序表格（10k 行）、可过滤场景树、虚拟化日志台（10k 行）
 - [x] 节点编辑器纯视觉原语（`@zgy-ui/vue/graph`）：`ZGraphNode`、`ZGraphPort`、`ZGraphEdge`、`ZBreadcrumb`、`ZCommandSearch`（不含工作流编译、DCC 通信或执行逻辑）
 - [x] 独立 Web 交互演示站（`web/apps/demo/`），支持实时切换主题、画质档位、缩减动效与 `380 / 740 / Full` 宽度预览
 - [x] 完整保留 **Python / PySide UI Kit（`zgy_ui`）** API 1 兼容，继续服务 Maya 2024–2027 与独立 Python 工具
@@ -68,7 +68,7 @@ import { ZThemeProvider, ZCard, ZButton } from "@zgy-ui/vue";
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本（无 Node / Web 依赖）：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.13.4"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.13.5"
 ```
 
 ```python
@@ -89,6 +89,7 @@ window.show()
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **1.13.5** | 补全 7 个高频 Web 组件缺口（`ZTable` 虚拟排序表、`ZTree` 场景大纲树、`ZRadioGroup`、`ZPopover`、`ZAlert`、`ZSkeleton`、`ZStatusBar`），全库达 33 个组件；新增 `overlay_bg` / `table_stripe` / `tree_guide` / `status_bar_bg` / `focus_ring` 主题令牌；新增交互式 Design System & Theme Studio |
 | **1.13.4** | 精雕视觉与手感：`base.css` 聚焦环、玻璃顶光衰减、卡片平滑折叠、`ZSwitch` 弹性拉伸、`ZCheckbox` 弹入、`ZSlider` 浮动数值气泡、`ZProgress` 微光泽、Toast 动作按钮与倒计时进度线、`usePerformanceGuard` 自适应守卫、列表/日志 rAF 滚动合并与零分配快路径；固化 6 步发版流程进 `AGENTS.md` |
 | **1.13.3** | 精修节点编辑器纯视觉原语：缩放感知拖拽与锁定、`multi` 胶囊端口与类型徽章、反向回环/草稿/箭头/可删除连线、`ZBreadcrumb` 溢出下拉、`ZCommandSearch` 模糊匹配分组；升级交互演示站 |
 | **1.13.2** | 深化桌面级交互：`ZMenu` 嵌套子菜单与右键触发、`ZSelect` 分组/清除/尺寸/首字母定位、`ZNumberInput` 标签拖曳微调与滚轮、`ZSlider` 刻度与双击复位、`ZList` 多选与动态高度、`ZLogView` 安全搜索高亮/级别计数/回到最新、`ZDialog` 尺寸预设、`ZTooltip` 智能避让翻转 |

@@ -1,5 +1,15 @@
 # 更新记录
 
+## 1.13.5 · 补全高频 Web 组件缺口（33 组件）与主题语义令牌完善
+- **新增 5 个 Web 专属语义主题令牌**（`design-tokens/tokens.json`）：为 `liquid-dark`、`daiqing-dark`、`heritage` 分别定义 `overlay_bg`（`liquid-dark` 提升至 `rgba(22, 24, 29, 0.95)` 消除浮层透字）、`table_stripe`、`tree_guide`、`status_bar_bg`、`focus_ring`；Python API 1 零破坏。
+- **补全 7 个高频 Web 组件**（`@zgy-ui/vue` 共 **33** 个导出组件）：
+  - `ZTable`：10,000+ 行虚拟化数据表、三态列排序（`aria-sort`）、前缘 rAF 滚动合并、`ResizeObserver` 与键盘导航 / `Enter` 激活。
+  - `ZTree`：可扩展层级大纲树、`--zgy-tree-guide` 缩进参考线、过滤自动展开、`ArrowRight/Left` 展开/回跳父节点、禁用节点跳过。
+  - `ZRadioGroup`：支持 `default` / `card` 变体、横纵布局、弹性圆点动画与方向键循环。
+  - `ZPopover`：通用玻璃浮层，Teleport 继承主题、视口自动翻转与 `Esc` 关闭。
+  - `ZAlert`（4 语义色调 + 可关闭 + `#actions`）、`ZSkeleton`（`text/rect/circle` 缩减动效安全加载态）、`ZStatusBar`（桌面窗口底部状态条）。
+- **演示站与基准**：`web/apps/demo/` 全量接入 7 个新组件；`bench-perf.ts` 新增 10,000 行 `ZTable` 挂载/排序/滚动基准；新增 `extended.spec.ts` 回归测试。
+
 ## 1.13.4 · 精致光学手感、弹性微动效、自适应性能守卫与发版流程固化
 - **视觉与动效精雕**：
   - `base.css` 统一克制 `:focus-visible` 聚焦轮廓；`materials.css` 新增 `liquid-dark` 顶部柔光衰减、按压镜面衰减与输入框柔焦环（无布局偏移）。

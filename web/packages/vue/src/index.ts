@@ -47,10 +47,13 @@ export { default as ZTextarea } from "./components/ZTextarea.vue";
 export { default as ZNumberInput } from "./components/ZNumberInput.vue";
 export { default as ZSlider } from "./components/ZSlider.vue";
 export { default as ZCheckbox } from "./components/ZCheckbox.vue";
+export { default as ZRadioGroup } from "./components/ZRadioGroup.vue";
 export { default as ZSwitch } from "./components/ZSwitch.vue";
 export { default as ZSearchField } from "./components/ZSearchField.vue";
 export { default as ZDivider } from "./components/ZDivider.vue";
 export { default as ZBadge } from "./components/ZBadge.vue";
+export { default as ZAlert } from "./components/ZAlert.vue";
+export { default as ZSkeleton } from "./components/ZSkeleton.vue";
 export { default as ZProgress } from "./components/ZProgress.vue";
 export { default as ZCard } from "./components/ZCard.vue";
 export { default as ZEmptyState } from "./components/ZEmptyState.vue";
@@ -58,18 +61,22 @@ export { default as ZEmptyState } from "./components/ZEmptyState.vue";
 // Navigation & layout components.
 export { default as ZSidebar } from "./components/ZSidebar.vue";
 export { default as ZToolbar } from "./components/ZToolbar.vue";
+export { default as ZStatusBar } from "./components/ZStatusBar.vue";
 export { default as ZTabs } from "./components/ZTabs.vue";
 export { default as ZSplitPane } from "./components/ZSplitPane.vue";
 
 // Overlays & feedback components.
 export { default as ZSelect } from "./components/ZSelect.vue";
 export { default as ZMenu } from "./components/ZMenu.vue";
+export { default as ZPopover } from "./components/ZPopover.vue";
 export { default as ZDialog } from "./components/ZDialog.vue";
 export { default as ZTooltip } from "./components/ZTooltip.vue";
 export { default as ZToastContainer } from "./components/ZToastContainer.vue";
 
 // High-density virtualized data & console components.
 export { default as ZList } from "./components/ZList.vue";
+export { default as ZTable } from "./components/ZTable.vue";
+export { default as ZTree } from "./components/ZTree.vue";
 export { default as ZLogView } from "./components/ZLogView.vue";
 
 // Purely visual node-editor primitives (also exported from @zgy-ui/vue/graph).
@@ -102,20 +109,27 @@ export type { ZTextareaProps } from "./components/ZTextarea.vue";
 export type { ZNumberInputProps } from "./components/ZNumberInput.vue";
 export type { ZSliderProps } from "./components/ZSlider.vue";
 export type { ZCheckboxProps } from "./components/ZCheckbox.vue";
+export type { ZRadioGroupProps, ZRadioOption } from "./components/ZRadioGroup.vue";
 export type { ZSwitchProps } from "./components/ZSwitch.vue";
 export type { ZSearchFieldProps } from "./components/ZSearchField.vue";
 export type { ZDividerProps } from "./components/ZDivider.vue";
 export type { ZBadgeProps, ZBadgeTone } from "./components/ZBadge.vue";
+export type { ZAlertProps, ZAlertTone } from "./components/ZAlert.vue";
+export type { ZSkeletonProps } from "./components/ZSkeleton.vue";
 export type { ZProgressProps, ZProgressTone } from "./components/ZProgress.vue";
 export type { ZCardProps } from "./components/ZCard.vue";
 export type { ZEmptyStateProps } from "./components/ZEmptyState.vue";
 export type { ZSidebarItem, ZSidebarProps } from "./components/ZSidebar.vue";
 export type { ZToolbarProps } from "./components/ZToolbar.vue";
+export type { ZStatusBarProps, ZStatusTone } from "./components/ZStatusBar.vue";
 export type { ZTabItem, ZTabsProps } from "./components/ZTabs.vue";
 export type { ZSplitPaneProps } from "./components/ZSplitPane.vue";
 export type { ZSelectOption, ZSelectProps } from "./components/ZSelect.vue";
 export type { ZMenuItem, ZMenuProps } from "./components/ZMenu.vue";
+export type { ZPopoverProps } from "./components/ZPopover.vue";
 export type { ZDialogProps } from "./components/ZDialog.vue";
 export type { ZTooltipProps } from "./components/ZTooltip.vue";
 export type { ZListProps } from "./components/ZList.vue";
+export type { ZTableColumn, ZTableProps } from "./components/ZTable.vue";
+export type { ZTreeNode, ZTreeProps } from "./components/ZTree.vue";
 export type { ZLogEntry, ZLogLevel, ZLogViewProps } from "./components/ZLogView.vue";

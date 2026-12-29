@@ -100,7 +100,7 @@
 .zgy-overlay-surface {
   position: relative;
   border-radius: var(--zgy-r-panel);
-  background: var(--zgy-glass-surface-strong);
+  background: var(--zgy-overlay-bg);
   border: 1px solid var(--zgy-border);
   box-shadow: var(--zgy-shadow-overlay);
   background-clip: padding-box;
@@ -221,7 +221,7 @@
 .zgy-num:focus-within:not(.zgy-num--disabled),
 .zgy-textarea:focus:not(:disabled),
 .zgy-select:focus-visible:not(:disabled) {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zgy-accent) 20%, transparent);
+  box-shadow: 0 0 0 3px var(--zgy-focus-ring);
 }
 
 /* Interruptible GPU-only overlay & notification transitions (auto 0ms in reduced/minimal). */

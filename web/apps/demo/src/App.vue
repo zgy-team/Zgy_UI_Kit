@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import {
   THEMES,
   TOKENS_VERSION,
+  ZAlert,
   ZBadge,
   ZBreadcrumb,
   ZButton,
@@ -20,25 +21,33 @@ import {
   ZLogView,
   ZMenu,
   ZNumberInput,
+  ZPopover,
   ZProgress,
+  ZRadioGroup,
   ZSearchField,
   ZSelect,
+  ZSkeleton,
   ZSlider,
   ZSplitPane,
   ZSidebar,
+  ZStatusBar,
   ZSwitch,
+  ZTable,
   ZTabs,
   ZTextarea,
   ZThemeProvider,
   ZToastContainer,
   ZToolbar,
   ZTooltip,
+  ZTree,
   pushToast,
   type ZBreadcrumbItem,
   type ZCommandSearchItem,
   type ZLogEntry,
   type ZMenuItem,
   type ZSidebarItem,
+  type ZTableColumn,
+  type ZTreeNode,
   type ZgyQualityTier,
   type ZgyThemeId,
 } from "@zgy-ui/vue";
@@ -87,6 +96,50 @@ const taskA = ref(true);
 const taskB = ref(false);
 const switchA = ref(true);
 const switchB = ref(false);
+const radioVal = ref<string | number>("liquid");
+const radioOptions = [
+  { value: "liquid", label: "Liquid Glass", description: "Frosted optical layering" },
+  { value: "flat", label: "Studio Flat", description: "Solid low-glare surfaces" },
+  { value: "locked", label: "System Native", description: "Host reserved", disabled: true },
+];
+const showBanner = ref(true);
+const tableSelected = ref<string | number | null>(0);
+const tableColumns: ZTableColumn[] = [
+  { key: "id", label: "ID", width: "68px", sortable: true },
+  { key: "name", label: "Component", sortable: true },
+  { key: "category", label: "Category", width: "110px", sortable: true },
+  { key: "rows", label: "DOM Cost", width: "92px", align: "right", sortable: true },
+];
+const tableRows = Array.from({ length: 1_000 }, (_, i) => ({
+  id: i,
+  name: `${["ZButton", "ZList", "ZTable", "ZTree", "ZGraphNode"][i % 5]}_${i}`,
+  category: ["Core", "Data", "Data", "Hierarchy", "Graph"][i % 5],
+  rows: (i % 24) + 1,
+}));
+const treeSelected = ref<string | null>("cam");
+const treeExpanded = ref<string[]>(["scene", "chars"]);
+const treeFilter = ref("");
+const treeNodes: ZTreeNode[] = [
+  {
+    id: "scene",
+    label: "Workspace Scene",
+    icon: "folder",
+    children: [
+      { id: "cam", label: "Main Camera", icon: "play" },
+      {
+        id: "chars",
+        label: "Characters",
+        icon: "layers",
+        badge: 2,
+        children: [
+          { id: "hero", label: "Hero Rig", icon: "node" },
+          { id: "crowd", label: "Crowd Proxy", icon: "node", disabled: true },
+        ],
+      },
+      { id: "lights", label: "Studio Lights", icon: "sparkles" },
+    ],
+  },
+];
 
 // Layout & Overlays state
 const activeTab = ref("line-a");
@@ -491,6 +544,15 @@ const swatches = computed(() => {
                   <span class="demo-swatch__name">{{ name }}</span>
                 </div>
               </div>
+              <ZAlert
+                v-if="showBanner"
+                tone="info"
+                title="Design Token Parity Active"
+                description="Both Python/PySide and Vue/Tauri packages consume the same design-tokens/tokens.json source."
+                closable
+                @close="showBanner = false"
+              />
+              <ZSkeleton variant="text" :lines="2" />
             </ZCard>
           </template>
 
@@ -553,6 +615,8 @@ const swatches = computed(() => {
                 <ZCheckbox v-model="taskA" variant="task" label="Synchronize design-tokens/tokens.json across Python and Web" />
                 <ZCheckbox v-model="taskB" variant="task" label="Verify narrow-screen layout at 380px viewport width" />
               </div>
+              <ZDivider />
+              <ZRadioGroup v-model="radioVal" :options="radioOptions" orientation="horizontal" variant="card" />
             </ZCard>
           </template>
 
@@ -581,6 +645,15 @@ const swatches = computed(() => {
                     <ZButton icon="menu">Actions Menu</ZButton>
                   </ZMenu>
                   <ZButton variant="primary" @click="dialogOpen = true">Open Dialog</ZButton>
+                  <ZPopover title="Material Summary">
+                    <ZButton variant="secondary" icon="sparkles">Popover</ZButton>
+                    <template #content="{ close }">
+                      <div class="demo-stack">
+                        <span class="demo-label">Floating glass popover inherits scoped theme tokens cleanly.</span>
+                        <ZButton size="sm" variant="primary" @click="close()">Done</ZButton>
+                      </div>
+                    </template>
+                  </ZPopover>
                   <ZTooltip text="Tooltip teleports cleanly with inherited scoped theme tokens.">
                     <ZButton variant="ghost" icon="info">Hover Tooltip</ZButton>
                   </ZTooltip>
@@ -654,6 +727,26 @@ const swatches = computed(() => {
               </template>
               <ZLogView :entries="logs" :height="220" @clear="logs = []" />
             </ZCard>
+
+            <div class="demo-grid">
+              <ZCard title="Sortable Virtual Table (1,000 rows)">
+                <ZTable
+                  v-model:selected-key="tableSelected"
+                  :columns="tableColumns"
+                  :rows="tableRows"
+                  :height="220"
+                />
+              </ZCard>
+              <ZCard title="Scene Hierarchy Tree">
+                <ZSearchField v-model="treeFilter" placeholder="Filter tree…" />
+                <ZTree
+                  v-model:selected-key="treeSelected"
+                  v-model:expanded-keys="treeExpanded"
+                  :nodes="treeNodes"
+                  :filter="treeFilter"
+                />
+              </ZCard>
+            </div>
           </template>
 
           <!-- NODE GRAPH -->
@@ -747,6 +840,15 @@ const swatches = computed(() => {
           </template>
         </main>
       </div>
+
+      <ZStatusBar :status-text="`Theme: ${theme} · Quality: ${quality}`" tone="success">
+        <template #center>
+          <span>Press ⌘K / Ctrl+K for Command Palette</span>
+        </template>
+        <template #end>
+          <span>Zgy UI Kit v{{ TOKENS_VERSION }}</span>
+        </template>
+      </ZStatusBar>
     </div>
 
     <ZDialog

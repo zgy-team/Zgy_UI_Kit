@@ -78,11 +78,11 @@ const quality = ref<ZgyQualityTier>("full");
 
 | 分类 | 组件 / Composable |
 | --- | --- |
-| 基础与主题 | `ZThemeProvider`, `ZIcon`, `ZButton`, `ZDivider`, `ZBadge`, `ZProgress`, `ZCard`, `ZEmptyState` |
-| 表单与输入 | `ZInput`, `ZTextarea`, `ZNumberInput`, `ZSlider`, `ZCheckbox`, `ZSwitch`, `ZSearchField` |
-| 导航与布局 | `ZSidebar`（响应式自动切换横向条）, `ZToolbar`, `ZTabs`（`line` / `segment`）, `ZSplitPane`（窄屏自动垂直堆叠） |
-| 弹层与反馈 | `ZSelect`（可搜索下拉）, `ZMenu`（下拉 / 右键菜单）, `ZDialog`（焦点陷阱 + `Esc`）, `ZTooltip`, `ZToastContainer` + `useToast()` |
-| 高密度数据 | `ZList`（虚拟滚动，20,000 行仅挂载约 22 个 DOM 行）, `ZLogView`（虚拟化日志台、级别过滤、搜索、自动吸底） |
+| 基础与主题 | `ZThemeProvider`, `ZIcon`, `ZButton`, `ZDivider`, `ZBadge`, `ZAlert`, `ZSkeleton`, `ZProgress`, `ZCard`, `ZEmptyState` |
+| 表单与输入 | `ZInput`, `ZTextarea`, `ZNumberInput`, `ZSlider`, `ZCheckbox`, `ZRadioGroup`, `ZSwitch`, `ZSearchField` |
+| 导航与布局 | `ZSidebar`（响应式自动切横向条）, `ZToolbar`, `ZStatusBar`, `ZTabs`（`line` / `segment`）, `ZSplitPane`（窄屏自动垂直堆叠） |
+| 弹层与反馈 | `ZSelect`（可搜索/分组下拉）, `ZMenu`（嵌套子菜单 / 右键菜单）, `ZPopover`（自动避让浮层）, `ZDialog`（焦点陷阱 + `Esc`）, `ZTooltip`, `ZToastContainer` + `useToast()` |
+| 高密度数据 | `ZList`（虚拟滚动 20k 行）, `ZTable`（虚拟排序表 10k 行）, `ZTree`（场景层级树）, `ZLogView`（虚拟化日志台、级别过滤、安全高亮、回到最新） |
 | 节点视觉原语（`@zgy-ui/vue/graph`） | `ZGraphNode`, `ZGraphPort`, `ZGraphEdge`, `ZBreadcrumb`, `ZCommandSearch` |
 
 ## 节点编辑器边界说明

@@ -34,7 +34,7 @@ function percentile(values: number[], p: number): number {
 
 async function run() {
   const { createApp, h, nextTick, ref } = await import("vue");
-  const { ZButton, ZGraphEdge, ZGraphNode, ZList, ZLogView, ZSlider, ZSplitPane, ZThemeProvider } = await import("../dist/index.js");
+  const { ZButton, ZGraphEdge, ZGraphNode, ZList, ZLogView, ZSlider, ZSplitPane, ZTable, ZThemeProvider } = await import("../dist/index.js");
   const root = document.createElement("div");
   document.body.appendChild(root);
 
@@ -248,6 +248,59 @@ async function run() {
       case: "Node drag (60 frames, 100n/150e)",
       detail: `med ${percentile(dragTimes, 50)}ms / p95`,
       valueMs: percentile(dragTimes, 95),
+    });
+    app.unmount();
+    root.innerHTML = "";
+  }
+
+  // 6. 10,000-row virtualized ZTable mount + sort + 60 scroll steps
+  {
+    const columns = [
+      { key: "id", label: "ID", width: "80px", sortable: true },
+      { key: "name", label: "Name", sortable: true },
+      { key: "size", label: "Size", align: "right" as const, sortable: true },
+    ];
+    const rows = Array.from({ length: 10_000 }, (_, i) => ({
+      id: i,
+      name: `Asset_${String(i).padStart(5, "0")}`,
+      size: (i * 53) % 2048,
+    }));
+    const t0 = performance.now();
+    const app = createApp({
+      render: () => h(ZThemeProvider, { theme: "liquid-dark" }, () => h(ZTable, { columns, rows, height: 300, rowHeight: 34, overscan: 6 })),
+    });
+    app.mount(root);
+    await nextTick();
+    const mountMs = performance.now() - t0;
+
+    const sortBtn = root.querySelectorAll('[role="columnheader"]')[2] as HTMLButtonElement;
+    const st0 = performance.now();
+    sortBtn.click();
+    await nextTick();
+    const sortMs = performance.now() - st0;
+
+    const viewport = root.querySelector(".zgy-table__viewport") as HTMLElement;
+    const scrollTimes: number[] = [];
+    let maxRows = 0;
+    for (let i = 1; i <= 60; i += 1) {
+      const s0 = performance.now();
+      viewport.scrollTop = i * 4800;
+      viewport.dispatchEvent(new Event("scroll"));
+      await nextTick();
+      scrollTimes.push(performance.now() - s0);
+      maxRows = Math.max(maxRows, root.querySelectorAll('[role="row"]').length - 1);
+    }
+    results.push({
+      case: "10k ZTable mount / sort",
+      detail: `sort ${sortMs.toFixed(1)}ms`,
+      valueMs: Number(mountMs.toFixed(2)),
+      extra: `domRows=${maxRows}`,
+    });
+    results.push({
+      case: "10k ZTable scroll (60 steps)",
+      detail: `med ${percentile(scrollTimes, 50)}ms / p95`,
+      valueMs: percentile(scrollTimes, 95),
+      extra: `maxDomRows=${maxRows}`,
     });
     app.unmount();
   }
