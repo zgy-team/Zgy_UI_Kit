@@ -1,0 +1,295 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { useZgyTheme } from "../composables/useZgyTheme";
+
+export interface ZSliderProps {
+  modelValue: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  orientation?: "horizontal" | "vertical";
+  disabled?: boolean;
+  showValue?: boolean;
+  formatValue?: (value: number) => string;
+  ariaLabel?: string;
+}
+
+const props = withDefaults(defineProps<ZSliderProps>(), {
+  min: 0,
+  max: 100,
+  step: 1,
+  orientation: "horizontal",
+  disabled: false,
+  showValue: false,
+  formatValue: undefined,
+  ariaLabel: undefined,
+});
+
+const emit = defineEmits<{
+  "update:modelValue": [value: number];
+  change: [value: number];
+}>();
+
+const themeCtx = useZgyTheme();
+const trackRef = ref<HTMLElement | null>(null);
+const dragging = ref(false);
+
+const ratio = computed(() => {
+  const span = props.max - props.min;
+  if (span <= 0) return 0;
+  return Math.max(0, Math.min(1, (props.modelValue - props.min) / span));
+});
+
+const snap = (raw: number) => {
+  const clamped = Math.min(props.max, Math.max(props.min, raw));
+  if (props.step <= 0) return clamped;
+  const stepped = Math.round((clamped - props.min) / props.step) * props.step + props.min;
+  const decimals = (props.step.toString().split(".")[1] || "").length;
+  return Number(Math.min(props.max, Math.max(props.min, stepped)).toFixed(decimals));
+};
+
+const valueFromPointer = (e: PointerEvent) => {
+  const el = trackRef.value;
+  if (!el) return props.modelValue;
+  const rect = el.getBoundingClientRect();
+  let t: number;
+  if (props.orientation === "vertical") {
+    t = rect.height > 0 ? 1 - (e.clientY - rect.top) / rect.height : 0;
+  } else {
+    t = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0;
+  }
+  return snap(props.min + Math.max(0, Math.min(1, t)) * (props.max - props.min));
+};
+
+const onPointerDown = (e: PointerEvent) => {
+  if (props.disabled) return;
+  e.preventDefault();
+  dragging.value = true;
+  (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
+  const next = valueFromPointer(e);
+  emit("update:modelValue", next);
+};
+
+const onPointerMove = (e: PointerEvent) => {
+  if (!dragging.value || props.disabled) return;
+  const next = valueFromPointer(e);
+  if (next !== props.modelValue) {
+    emit("update:modelValue", next);
+  }
+};
+
+const onPointerUp = (e: PointerEvent) => {
+  if (!dragging.value) return;
+  dragging.value = false;
+  (e.currentTarget as HTMLElement)?.releasePointerCapture?.(e.pointerId);
+  emit("change", props.modelValue);
+};
+
+const onKeyDown = (e: KeyboardEvent) => {
+  if (props.disabled) return;
+  let delta = 0;
+  const page = Math.max(props.step * 10, (props.max - props.min) / 10);
+  if (e.key === "ArrowRight" || e.key === "ArrowUp") delta = props.step;
+  else if (e.key === "ArrowLeft" || e.key === "ArrowDown") delta = -props.step;
+  else if (e.key === "PageUp") delta = page;
+  else if (e.key === "PageDown") delta = -page;
+  else if (e.key === "Home") {
+    e.preventDefault();
+    emit("update:modelValue", props.min);
+    emit("change", props.min);
+    return;
+  } else if (e.key === "End") {
+    e.preventDefault();
+    emit("update:modelValue", props.max);
+    emit("change", props.max);
+    return;
+  } else {
+    return;
+  }
+  e.preventDefault();
+  const next = snap(props.modelValue + delta);
+  emit("update:modelValue", next);
+  emit("change", next);
+};
+
+const displayText = computed(() =>
+  props.formatValue ? props.formatValue(props.modelValue) : String(props.modelValue),
+);
+
+const fillStyle = computed(() =>
+  props.orientation === "vertical"
+    ? { transform: `scaleY(${ratio.value})` }
+    : { transform: `scaleX(${ratio.value})` },
+);
+
+const thumbStyle = computed(() =>
+  props.orientation === "vertical"
+    ? { bottom: `${ratio.value * 100}%` }
+    : { left: `${ratio.value * 100}%` },
+);
+
+const instant = computed(() => dragging.value || themeCtx.effectiveMotionReduced.value);
+</script>
+
+<template>
+  <div
+    class="zgy-slider"
+    :class="[
+      `zgy-slider--${orientation}`,
+      {
+        'zgy-slider--disabled': disabled,
+        'zgy-slider--dragging': dragging,
+        'zgy-slider--instant': instant,
+      },
+    ]"
+  >
+    <div
+      ref="trackRef"
+      class="zgy-slider__hit"
+      role="slider"
+      :tabindex="disabled ? -1 : 0"
+      :aria-label="ariaLabel"
+      :aria-orientation="orientation"
+      :aria-valuemin="min"
+      :aria-valuemax="max"
+      :aria-valuenow="modelValue"
+      :aria-disabled="disabled ? 'true' : undefined"
+      @pointerdown="onPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerUp"
+      @pointercancel="onPointerUp"
+      @keydown="onKeyDown"
+    >
+      <div class="zgy-slider__rail">
+        <div class="zgy-slider__fill" :style="fillStyle" />
+      </div>
+      <div class="zgy-slider__thumb" :style="thumbStyle" />
+    </div>
+    <span v-if="showValue" class="zgy-slider__value">{{ displayText }}</span>
+  </div>
+</template>
+
+<style scoped>
+.zgy-slider {
+  display: flex;
+  align-items: center;
+  gap: var(--zgy-sp-md);
+  width: 100%;
+  user-select: none;
+  touch-action: none;
+}
+
+.zgy-slider--vertical {
+  flex-direction: column;
+  width: auto;
+  height: 140px;
+}
+
+.zgy-slider__hit {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  height: 26px;
+  cursor: pointer;
+  border-radius: var(--zgy-r-sm);
+}
+
+.zgy-slider--vertical .zgy-slider__hit {
+  justify-content: center;
+  width: 26px;
+  height: 100%;
+}
+
+.zgy-slider--disabled .zgy-slider__hit {
+  cursor: not-allowed;
+}
+
+.zgy-slider__rail {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: var(--zgy-r-pill);
+  background: var(--zgy-input);
+  border: 1px solid var(--zgy-soft-border);
+  overflow: hidden;
+}
+
+.zgy-slider--vertical .zgy-slider__rail {
+  width: 4px;
+  height: 100%;
+}
+
+.zgy-slider__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--zgy-progress-start), var(--zgy-progress-end));
+  transform-origin: left center;
+  transition: transform var(--zgy-dur-selection) var(--zgy-ease-standard);
+}
+
+.zgy-slider--vertical .zgy-slider__fill {
+  background: linear-gradient(0deg, var(--zgy-progress-start), var(--zgy-progress-end));
+  transform-origin: center bottom;
+}
+
+.zgy-slider--disabled .zgy-slider__fill {
+  background: var(--zgy-disabled);
+}
+
+.zgy-slider__thumb {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f3f5f8;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transform: translate(-50%, 0);
+  transition:
+    left var(--zgy-dur-selection) var(--zgy-ease-standard),
+    bottom var(--zgy-dur-selection) var(--zgy-ease-standard),
+    transform var(--zgy-dur-press) var(--zgy-ease-standard);
+}
+
+.zgy-slider--vertical .zgy-slider__thumb {
+  transform: translate(0, 50%);
+}
+
+.zgy-slider__hit:hover:not([aria-disabled="true"]) .zgy-slider__thumb {
+  transform: translate(-50%, 0) scale(1.1);
+}
+
+.zgy-slider--vertical .zgy-slider__hit:hover:not([aria-disabled="true"]) .zgy-slider__thumb {
+  transform: translate(0, 50%) scale(1.1);
+}
+
+.zgy-slider--dragging .zgy-slider__thumb {
+  transform: translate(-50%, 0) scale(1.06);
+  box-shadow: 0 0 0 3px rgba(77, 120, 168, 0.28), 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.zgy-slider--vertical.zgy-slider--dragging .zgy-slider__thumb {
+  transform: translate(0, 50%) scale(1.06);
+}
+
+.zgy-slider--instant .zgy-slider__fill,
+.zgy-slider--instant .zgy-slider__thumb {
+  transition: none;
+}
+
+.zgy-slider--disabled .zgy-slider__thumb {
+  background: var(--zgy-disabled);
+  box-shadow: none;
+}
+
+.zgy-slider__value {
+  min-width: 36px;
+  text-align: right;
+  font-family: var(--zgy-font-mono);
+  font-size: var(--zgy-fs-small);
+  color: var(--zgy-muted);
+  font-variant-numeric: tabular-nums;
+}
+</style>

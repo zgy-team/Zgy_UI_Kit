@@ -1,0 +1,115 @@
+import { computed, inject, provide, ref, watchEffect, type ComputedRef, type InjectionKey, type Ref } from "vue";
+import { normalizeThemeId, type ZgyQualityTier, type ZgyThemeId, type ZgyThemeInput } from "@zgy-ui/tokens";
+
+export interface ZgyThemeContext {
+  theme: ComputedRef<ZgyThemeId>;
+  quality: ComputedRef<ZgyQualityTier>;
+  reducedMotion: ComputedRef<boolean>;
+  effectiveMotionReduced: ComputedRef<boolean>;
+  setTheme: (next: ZgyThemeInput) => void;
+  setQuality: (next: ZgyQualityTier) => void;
+  setReducedMotion: (next: boolean) => void;
+}
+
+export const ZGY_THEME_KEY: InjectionKey<ZgyThemeContext> = Symbol("zgy-theme");
+
+export function applyWebTheme(
+  el: HTMLElement,
+  theme: ZgyThemeInput,
+  quality: ZgyQualityTier = "full",
+  reducedMotion?: boolean,
+): ZgyThemeId {
+  const normalized = normalizeThemeId(theme);
+  el.setAttribute("data-zgy-theme", normalized);
+  el.setAttribute("data-zgy-quality", quality);
+  if (reducedMotion === true) {
+    el.setAttribute("data-zgy-motion", "reduced");
+  } else if (reducedMotion === false) {
+    el.setAttribute("data-zgy-motion", "full");
+  } else {
+    el.removeAttribute("data-zgy-motion");
+  }
+  return normalized;
+}
+
+export function createZgyThemeContext(
+  themeRef: Ref<ZgyThemeInput>,
+  qualityRef: Ref<ZgyQualityTier>,
+  reducedMotionRef: Ref<boolean>,
+  systemReduced: Ref<boolean>,
+): ZgyThemeContext {
+  const theme = computed(() => normalizeThemeId(themeRef.value));
+  const quality = computed(() => qualityRef.value);
+  const reducedMotion = computed(() => reducedMotionRef.value);
+  const effectiveMotionReduced = computed(
+    () => reducedMotionRef.value || systemReduced.value || qualityRef.value === "minimal",
+  );
+
+  const ctx: ZgyThemeContext = {
+    theme,
+    quality,
+    reducedMotion,
+    effectiveMotionReduced,
+    setTheme: (next) => {
+      themeRef.value = normalizeThemeId(next);
+    },
+    setQuality: (next) => {
+      qualityRef.value = next;
+    },
+    setReducedMotion: (next) => {
+      reducedMotionRef.value = next;
+    },
+  };
+  provide(ZGY_THEME_KEY, ctx);
+  return ctx;
+}
+
+export function useZgyTheme(): ZgyThemeContext {
+  const existing = inject(ZGY_THEME_KEY, null);
+  if (existing) return existing;
+
+  // Fallback for standalone component usage outside ZThemeProvider.
+  const fallbackTheme = ref<ZgyThemeId>("liquid-dark");
+  const fallbackQuality = ref<ZgyQualityTier>("full");
+  const fallbackReduced = ref(false);
+  return {
+    theme: computed(() => fallbackTheme.value),
+    quality: computed(() => fallbackQuality.value),
+    reducedMotion: computed(() => fallbackReduced.value),
+    effectiveMotionReduced: computed(() => fallbackReduced.value || fallbackQuality.value === "minimal"),
+    setTheme: (next) => {
+      fallbackTheme.value = normalizeThemeId(next);
+    },
+    setQuality: (next) => {
+      fallbackQuality.value = next;
+    },
+    setReducedMotion: (next) => {
+      fallbackReduced.value = next;
+    },
+  };
+}
+
+/** Attributes to stamp onto Teleported overlay roots so they inherit scoped tokens. */
+export function usePortalAttrs() {
+  const ctx = useZgyTheme();
+  return computed(() => ({
+    "data-zgy-portal": "",
+    "data-zgy-theme": ctx.theme.value,
+    "data-zgy-quality": ctx.quality.value,
+    "data-zgy-motion": ctx.effectiveMotionReduced.value ? "reduced" : "full",
+  }));
+}
+
+export function syncElementTheme(elRef: Ref<HTMLElement | null>) {
+  const ctx = useZgyTheme();
+  watchEffect(() => {
+    if (elRef.value) {
+      applyWebTheme(
+        elRef.value,
+        ctx.theme.value,
+        ctx.quality.value,
+        ctx.effectiveMotionReduced.value,
+      );
+    }
+  });
+}

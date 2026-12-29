@@ -1,0 +1,145 @@
+/* Zgy UI Kit Web Materials — Refined Liquid Glass & Flat Surfaces.
+ * Rules:
+ * - Only elevated cards, glass toolbars/sidebars, and overlays use backdrop-filter.
+ * - Rows/list items/controls inside high-density lists NEVER use backdrop-filter.
+ * - Strictly prefer transform & opacity transitions; zero continuous repaint loops.
+ * - Zero flashy glows, zero bright white outlines, zero black-edge flicker.
+ */
+
+/* Subtle monochrome micro-grain texture encoded once as an SVG data URI. */
+[data-zgy-theme="liquid-dark"],
+[data-zgy-theme="frosted-dark"] {
+  --zgy-grain-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+}
+
+/* Optional calm graphite ambient backdrop for Liquid Glass theme roots. */
+.zgy-root--ambient[data-zgy-theme="liquid-dark"],
+.zgy-root--ambient[data-zgy-theme="frosted-dark"] {
+  background-color: var(--zgy-canvas);
+  background-image:
+    radial-gradient(ellipse 72% 52% at 18% 8%, rgba(88, 108, 134, 0.22), transparent 62%),
+    radial-gradient(ellipse 65% 48% at 84% 24%, rgba(74, 86, 104, 0.16), transparent 60%),
+    radial-gradient(ellipse 80% 56% at 52% 96%, rgba(56, 68, 86, 0.18), transparent 68%),
+    linear-gradient(160deg, #212429 0%, #17191d 48%, #121316 100%);
+}
+
+/* Flat themes ignore ambient textures cleanly and render calm solid canvas. */
+.zgy-root--ambient[data-zgy-theme="daiqing-dark"],
+.zgy-root--ambient[data-zgy-theme="heritage"] {
+  background-image: none;
+}
+
+/* Shared elevated glass surface (cards, sidebars, toolbars, overlays). */
+.zgy-surface {
+  position: relative;
+  border-radius: var(--zgy-r-surface);
+  background: var(--zgy-glass-surface);
+  border: 1px solid var(--zgy-soft-border);
+  box-shadow: var(--zgy-shadow-surface);
+}
+
+/* Liquid Glass optical layering: frosted transmission + quiet hairline rim + micro-grain. */
+[data-zgy-theme="liquid-dark"] .zgy-surface,
+[data-zgy-theme="frosted-dark"] .zgy-surface {
+  border-top-color: var(--zgy-glass-border-top);
+  border-left-color: rgba(255, 255, 255, 0.11);
+  border-right-color: var(--zgy-soft-border);
+  border-bottom-color: var(--zgy-glass-border-bottom);
+  box-shadow:
+    inset 0 1px 0 var(--zgy-glass-specular),
+    inset 0 -1px 0 var(--zgy-glass-caustic),
+    var(--zgy-shadow-surface);
+  backdrop-filter: blur(var(--zgy-glass-blur)) saturate(var(--zgy-glass-saturate));
+  -webkit-backdrop-filter: blur(var(--zgy-glass-blur)) saturate(var(--zgy-glass-saturate));
+}
+
+[data-zgy-theme="liquid-dark"] .zgy-surface::before,
+[data-zgy-theme="frosted-dark"] .zgy-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--zgy-grain-bg);
+  background-size: 64px 64px;
+  opacity: var(--zgy-glass-grain-opacity);
+  mix-blend-mode: overlay;
+}
+
+/* Strong frosted overlay surface (dialogs, menus, popovers, tooltips). */
+.zgy-overlay-surface {
+  position: relative;
+  border-radius: var(--zgy-r-panel);
+  background: var(--zgy-glass-surface-strong);
+  border: 1px solid var(--zgy-border);
+  box-shadow: var(--zgy-shadow-overlay);
+}
+
+[data-zgy-theme="liquid-dark"] .zgy-overlay-surface,
+[data-zgy-theme="frosted-dark"] .zgy-overlay-surface {
+  border-top-color: var(--zgy-glass-border-top);
+  border-bottom-color: var(--zgy-glass-border-bottom);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 var(--zgy-glass-caustic),
+    var(--zgy-shadow-overlay);
+  backdrop-filter: blur(var(--zgy-glass-blur)) saturate(var(--zgy-glass-saturate));
+  -webkit-backdrop-filter: blur(var(--zgy-glass-blur)) saturate(var(--zgy-glass-saturate));
+}
+
+/* Minimal quality disables backdrop-filter entirely to protect low-end GPUs. */
+[data-zgy-quality="minimal"] .zgy-surface,
+[data-zgy-quality="minimal"] .zgy-overlay-surface,
+[data-zgy-theme="daiqing-dark"] .zgy-surface,
+[data-zgy-theme="daiqing-dark"] .zgy-overlay-surface,
+[data-zgy-theme="heritage"] .zgy-surface,
+[data-zgy-theme="heritage"] .zgy-overlay-surface {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+[data-zgy-quality="minimal"] .zgy-surface::before,
+[data-zgy-quality="reduced"] .zgy-surface::before {
+  display: none;
+}
+
+/* Pointer-tracking subtle specular highlight for interactive Liquid Glass controls. */
+.zgy-specular {
+  position: relative;
+  overflow: hidden;
+}
+
+.zgy-specular::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--zgy-dur-hover) var(--zgy-ease-standard);
+  background: radial-gradient(
+    120px circle at var(--zgy-px, 50%) var(--zgy-py, 0%),
+    rgba(255, 255, 255, 0.14),
+    transparent 68%
+  );
+}
+
+[data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"]):not([data-zgy-quality="reduced"]):not([data-zgy-motion="reduced"])
+  .zgy-specular[data-zgy-hover="true"]:not(:disabled):not([aria-disabled="true"])::after,
+[data-zgy-theme="frosted-dark"]:not([data-zgy-quality="minimal"]):not([data-zgy-quality="reduced"]):not([data-zgy-motion="reduced"])
+  .zgy-specular[data-zgy-hover="true"]:not(:disabled):not([aria-disabled="true"])::after {
+  opacity: 1;
+}
+
+/* Compact hairline utility. */
+.zgy-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
