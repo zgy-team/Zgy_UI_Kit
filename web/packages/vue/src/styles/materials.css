@@ -1,9 +1,9 @@
-/* Zgy UI Kit Web Materials — Refined Liquid Glass & Flat Surfaces.
+/* Zgy UI Kit Web Materials — True Liquid Glass Optics & Studio Flat Surfaces.
  * Rules:
  * - Only elevated cards, glass toolbars/sidebars, and overlays use backdrop-filter.
  * - Rows/list items/controls inside high-density lists NEVER use backdrop-filter.
  * - Strictly prefer transform & opacity transitions; zero continuous repaint loops.
- * - Zero flashy glows, zero bright white outlines, zero black-edge flicker.
+ * - Zero flashy neon glow, zero opaque grey slab, zero black-edge flicker.
  */
 
 /* Subtle monochrome micro-grain texture encoded once as an SVG data URI. */
@@ -12,24 +12,30 @@
   --zgy-grain-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
 }
 
-/* Optional calm graphite ambient backdrop for Liquid Glass theme roots. */
+/* Sculpted obsidian-steel-sapphire studio lightfield + delicate architectural micro-grid
+ * so refractive Liquid Glass lenses reveal authentic optical depth without visual noise. */
 .zgy-root--ambient[data-zgy-theme="liquid-dark"],
 .zgy-root--ambient[data-zgy-theme="frosted-dark"] {
-  background-color: var(--zgy-canvas);
+  background-color: #0a0d13;
   background-image:
-    radial-gradient(ellipse 68% 48% at 16% 6%, rgba(102, 118, 140, 0.20), transparent 62%),
-    radial-gradient(ellipse 58% 44% at 86% 22%, rgba(82, 92, 108, 0.16), transparent 60%),
-    radial-gradient(ellipse 76% 52% at 50% 98%, rgba(62, 72, 88, 0.18), transparent 68%),
-    linear-gradient(155deg, #23262c 0%, #181a1f 48%, #121316 100%);
+    radial-gradient(ellipse 56% 48% at 14% 12%, rgba(88, 152, 232, 0.36), transparent 62%),
+    radial-gradient(ellipse 46% 42% at 86% 18%, rgba(202, 222, 248, 0.21), transparent 58%),
+    radial-gradient(ellipse 64% 48% at 52% 94%, rgba(56, 118, 174, 0.28), transparent 64%),
+    radial-gradient(ellipse 44% 34% at 68% 58%, rgba(138, 176, 224, 0.16), transparent 62%),
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(145deg, #131823 0%, #0d1018 52%, #090b10 100%);
+  background-size: auto, auto, auto, auto, 48px 48px, 48px 48px, auto;
+  background-attachment: fixed;
 }
 
-/* Flat themes ignore ambient textures cleanly and render calm solid canvas. */
+/* Flat themes ignore ambient textures cleanly and render calm solid studio canvas. */
 .zgy-root--ambient[data-zgy-theme="daiqing-dark"],
 .zgy-root--ambient[data-zgy-theme="heritage"] {
   background-image: none;
 }
 
-/* Shared elevated glass surface (cards, sidebars, toolbars, overlays). */
+/* Shared elevated surface (cards, sidebars, toolbars). */
 .zgy-surface {
   position: relative;
   border-radius: var(--zgy-r-surface);
@@ -40,17 +46,24 @@
   isolation: isolate;
 }
 
-/* Liquid Glass optical layering: frosted transmission + directional refractive rim + micro-grain. */
+/* True Dual-Lobe Fresnel Liquid Glass surface: translucent crystal + saturation boost + 135°/315° rims. */
 [data-zgy-theme="liquid-dark"] .zgy-surface,
 [data-zgy-theme="frosted-dark"] .zgy-surface {
-  border-color: rgba(255, 255, 255, 0.04);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 40%);
+  border-color: rgba(255, 255, 255, 0.06);
+  background: linear-gradient(
+    158deg,
+    rgba(255, 255, 255, 0.10) 0%,
+    rgba(28, 34, 46, 0.34) 36%,
+    rgba(16, 20, 28, 0.44) 100%
+  );
   box-shadow:
     inset 0 1px 0 var(--zgy-glass-specular),
+    inset 1px 0 0 rgba(255, 255, 255, 0.14),
     inset 0 -1px 0 var(--zgy-glass-caustic),
+    inset 0 18px 34px rgba(255, 255, 255, 0.03),
     var(--zgy-shadow-surface);
-  backdrop-filter: blur(var(--zgy-glass-blur)) saturate(var(--zgy-glass-saturate));
-  -webkit-backdrop-filter: blur(var(--zgy-glass-blur)) saturate(var(--zgy-glass-saturate));
+  backdrop-filter: blur(var(--zgy-glass-blur)) saturate(var(--zgy-glass-saturate)) brightness(var(--zgy-glass-brightness, 1.08));
+  -webkit-backdrop-filter: blur(var(--zgy-glass-blur)) saturate(var(--zgy-glass-saturate)) brightness(var(--zgy-glass-brightness, 1.08));
 }
 
 [data-zgy-theme="liquid-dark"] .zgy-surface::before,
@@ -67,7 +80,7 @@
   z-index: 0;
 }
 
-/* Directional 1px refractive hairline rim using border-box mask exclusion. */
+/* 135°/315° dual-lobe Fresnel refractive 1px rim (border-box mask exclusion + screen coherence). */
 [data-zgy-theme="liquid-dark"] .zgy-surface::after,
 [data-zgy-theme="frosted-dark"] .zgy-surface::after,
 [data-zgy-theme="liquid-dark"] .zgy-overlay-surface::after,
@@ -78,12 +91,13 @@
   padding: 1px;
   border-radius: inherit;
   pointer-events: none;
+  mix-blend-mode: screen;
   background: linear-gradient(
-    150deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.06) 36%,
-    rgba(255, 255, 255, 0.02) 64%,
-    rgba(190, 214, 242, 0.13) 100%
+    135deg,
+    rgba(255, 255, 255, 0.46) 0%,
+    rgba(255, 255, 255, 0.10) 32%,
+    rgba(255, 255, 255, 0.04) 64%,
+    rgba(182, 218, 255, 0.30) 100%
   );
   -webkit-mask:
     linear-gradient(#fff 0 0) content-box,
@@ -96,7 +110,7 @@
   z-index: 2;
 }
 
-/* Strong frosted overlay surface (dialogs, menus, popovers, tooltips). */
+/* Frosted floating overlay surface (dialogs, menus, popovers, tooltips, toasts). */
 .zgy-overlay-surface {
   position: relative;
   border-radius: var(--zgy-r-panel);
@@ -109,59 +123,101 @@
 
 [data-zgy-theme="liquid-dark"] .zgy-overlay-surface,
 [data-zgy-theme="frosted-dark"] .zgy-overlay-surface {
-  border-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
     inset 0 -1px 0 var(--zgy-glass-caustic),
     var(--zgy-shadow-overlay);
-  backdrop-filter: blur(var(--zgy-glass-blur)) saturate(var(--zgy-glass-saturate));
-  -webkit-backdrop-filter: blur(var(--zgy-glass-blur)) saturate(var(--zgy-glass-saturate));
+  backdrop-filter: blur(26px) saturate(var(--zgy-glass-saturate)) brightness(var(--zgy-glass-brightness, 1.06));
+  -webkit-backdrop-filter: blur(26px) saturate(var(--zgy-glass-saturate)) brightness(var(--zgy-glass-brightness, 1.06));
 }
 
-/* Subtle translucent crystal controls strictly for Liquid Glass (Flat themes remain solid). */
+/* Translucent crystal controls strictly for Liquid Glass (Flat themes remain crisp solid). */
 [data-zgy-theme="liquid-dark"] .zgy-btn--secondary:not(:disabled),
 [data-zgy-theme="frosted-dark"] .zgy-btn--secondary:not(:disabled) {
-  background: linear-gradient(180deg, rgba(64, 68, 78, 0.56), rgba(40, 43, 50, 0.62));
-  border-color: rgba(255, 255, 255, 0.13);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 1px 2px rgba(0, 0, 0, 0.22);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 55%, rgba(162, 204, 248, 0.08) 100%);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 4px 12px rgba(0, 0, 0, 0.24);
 }
 
 [data-zgy-theme="liquid-dark"] .zgy-btn--secondary:hover:not(:disabled),
 [data-zgy-theme="frosted-dark"] .zgy-btn--secondary:hover:not(:disabled) {
-  background: linear-gradient(180deg, rgba(78, 83, 95, 0.66), rgba(48, 52, 60, 0.70));
-  border-color: rgba(255, 255, 255, 0.18);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.23) 0%, rgba(255, 255, 255, 0.08) 55%, rgba(170, 212, 255, 0.14) 100%);
+  border-color: rgba(255, 255, 255, 0.34);
+  transform: translateY(-1px);
+}
+
+[data-zgy-theme="liquid-dark"] .zgy-btn--primary:not(:disabled),
+[data-zgy-theme="frosted-dark"] .zgy-btn--primary:not(:disabled) {
+  background: linear-gradient(165deg, rgba(96, 156, 224, 0.88) 0%, rgba(56, 108, 174, 0.86) 100%);
+  border-color: rgba(206, 228, 255, 0.46);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.44), 0 8px 20px rgba(48, 106, 184, 0.30);
+}
+
+[data-zgy-theme="liquid-dark"] .zgy-btn--primary:hover:not(:disabled),
+[data-zgy-theme="frosted-dark"] .zgy-btn--primary:hover:not(:disabled) {
+  transform: translateY(-1px);
 }
 
 [data-zgy-theme="liquid-dark"] .zgy-btn--accent-outline:not(:disabled),
 [data-zgy-theme="frosted-dark"] .zgy-btn--accent-outline:not(:disabled) {
-  background: rgba(38, 41, 48, 0.52);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.20);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 [data-zgy-theme="liquid-dark"] .zgy-select:not(:disabled),
 [data-zgy-theme="frosted-dark"] .zgy-select:not(:disabled) {
-  background: rgba(18, 20, 24, 0.56);
-  border-color: rgba(255, 255, 255, 0.11);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: rgba(14, 18, 26, 0.48);
+  border-color: rgba(255, 255, 255, 0.17);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 [data-zgy-theme="liquid-dark"] .zgy-tabs--segment .zgy-tabs__list,
 [data-zgy-theme="frosted-dark"] .zgy-tabs--segment .zgy-tabs__list {
-  background: rgba(14, 16, 20, 0.52);
-  border-color: rgba(255, 255, 255, 0.09);
+  background: rgba(10, 14, 22, 0.44);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 [data-zgy-theme="liquid-dark"] .zgy-tabs--segment .zgy-tabs__thumb,
 [data-zgy-theme="frosted-dark"] .zgy-tabs--segment .zgy-tabs__thumb {
-  background: linear-gradient(180deg, rgba(72, 76, 86, 0.72), rgba(50, 54, 62, 0.78));
-  border-color: rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 4px rgba(0, 0, 0, 0.30);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.24), rgba(146, 192, 248, 0.14));
+  border-color: rgba(255, 255, 255, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+
+[data-zgy-theme="liquid-dark"] .zgy-sidebar__indicator,
+[data-zgy-theme="frosted-dark"] .zgy-sidebar__indicator {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.18), rgba(140, 186, 242, 0.12));
+  border-color: rgba(255, 255, 255, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 4px 14px rgba(0, 0, 0, 0.24);
 }
 
 [data-zgy-theme="liquid-dark"] .zgy-switch:not(.zgy-switch--on):not(.zgy-switch--disabled) .zgy-switch__track,
 [data-zgy-theme="frosted-dark"] .zgy-switch:not(.zgy-switch--on):not(.zgy-switch--disabled) .zgy-switch__track {
-  background: rgba(14, 16, 20, 0.58);
-  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(10, 14, 22, 0.56);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.42), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+}
+
+[data-zgy-theme="liquid-dark"] .zgy-switch--on:not(.zgy-switch--disabled) .zgy-switch__track,
+[data-zgy-theme="frosted-dark"] .zgy-switch--on:not(.zgy-switch--disabled) .zgy-switch__track {
+  background: linear-gradient(90deg, rgba(74, 134, 206, 0.85), rgba(108, 174, 240, 0.90));
+  border-color: rgba(200, 228, 255, 0.48);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 0 14px rgba(84, 148, 224, 0.26);
+}
+
+[data-zgy-theme="liquid-dark"] .zgy-switch:not(.zgy-switch--disabled) .zgy-switch__thumb,
+[data-zgy-theme="frosted-dark"] .zgy-switch:not(.zgy-switch--disabled) .zgy-switch__thumb {
+  background: linear-gradient(160deg, #ffffff 0%, #e0ebfa 55%, #b8cde8 100%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+}
+
+[data-zgy-theme="liquid-dark"] .zgy-slider:not(.zgy-slider--disabled) .zgy-slider__thumb,
+[data-zgy-theme="frosted-dark"] .zgy-slider:not(.zgy-slider--disabled) .zgy-slider__thumb {
+  background: linear-gradient(160deg, #ffffff 0%, #dceaff 58%, #9cc4f2 100%);
+  border-color: rgba(255, 255, 255, 0.65);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 1px 1px #ffffff;
 }
 
 /* Minimal quality disables backdrop-filter, grain, and refractive rims to protect low-end GPUs. */
@@ -183,7 +239,7 @@
   display: none;
 }
 
-/* Pointer-tracking subtle specular highlight for interactive Liquid Glass controls. */
+/* Dual pointer-tracking specular highlight + opposing internal caustic bounce. */
 .zgy-specular {
   position: relative;
   overflow: hidden;
@@ -196,12 +252,10 @@
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
-  transition: opacity var(--zgy-dur-hover) var(--zgy-ease-standard);
-  background: radial-gradient(
-    120px circle at var(--zgy-px, 50%) var(--zgy-py, 0%),
-    rgba(255, 255, 255, 0.14),
-    transparent 68%
-  );
+  transition: opacity 180ms var(--zgy-ease-smooth);
+  background:
+    radial-gradient(120px circle at var(--zgy-px, 50%) var(--zgy-py, 0%), rgba(255, 255, 255, 0.24), transparent 64%),
+    radial-gradient(110px circle at var(--zgy-cx, 50%) var(--zgy-cy, 100%), rgba(164, 210, 255, 0.16), transparent 68%);
 }
 
 [data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"]):not([data-zgy-quality="reduced"]):not([data-zgy-motion="reduced"])
@@ -212,7 +266,7 @@
 }
 
 .zgy-specular:active:not(:disabled)::after {
-  opacity: 0.42;
+  opacity: 0.45;
 }
 
 /* Soft studio focus halo on interactive inputs (zero layout shift). */
@@ -224,10 +278,10 @@
   box-shadow: 0 0 0 3px var(--zgy-focus-ring);
 }
 
-/* Interruptible GPU-only overlay & notification transitions (auto 0ms in reduced/minimal). */
+/* Perceptible, silky interruptible GPU transitions (auto 0ms in reduced/minimal). */
 .zgy-fade-enter-active,
 .zgy-fade-leave-active {
-  transition: opacity var(--zgy-dur-hover) var(--zgy-ease-standard);
+  transition: opacity 160ms var(--zgy-ease-smooth);
 }
 .zgy-fade-enter-from,
 .zgy-fade-leave-to {
@@ -237,25 +291,25 @@
 .zgy-pop-enter-active,
 .zgy-pop-leave-active {
   transition:
-    opacity var(--zgy-dur-selection) var(--zgy-ease-standard),
-    transform var(--zgy-dur-selection) var(--zgy-ease-standard);
+    opacity 200ms var(--zgy-ease-smooth),
+    transform 240ms var(--zgy-ease-spring);
   transform-origin: top center;
 }
 .zgy-pop-enter-from,
 .zgy-pop-leave-to {
   opacity: 0;
-  transform: translateY(4px) scale(0.985);
+  transform: translateY(6px) scale(0.96);
 }
 
 .zgy-modal-enter-active,
 .zgy-modal-leave-active {
-  transition: opacity var(--zgy-dur-panel) var(--zgy-ease-standard);
+  transition: opacity 220ms var(--zgy-ease-smooth);
 }
 .zgy-modal-enter-active .zgy-dialog,
 .zgy-modal-leave-active .zgy-dialog {
   transition:
-    transform var(--zgy-dur-panel) var(--zgy-ease-standard),
-    opacity var(--zgy-dur-panel) var(--zgy-ease-standard);
+    transform 280ms var(--zgy-ease-spring),
+    opacity 200ms var(--zgy-ease-smooth);
 }
 .zgy-modal-enter-from,
 .zgy-modal-leave-to {
@@ -264,26 +318,56 @@
 .zgy-modal-enter-from .zgy-dialog,
 .zgy-modal-leave-to .zgy-dialog {
   opacity: 0;
-  transform: translateY(8px) scale(0.975);
+  transform: translateY(14px) scale(0.95);
 }
 
 .zgy-toast-enter-active,
 .zgy-toast-leave-active,
 .zgy-toast-move {
   transition:
-    transform var(--zgy-dur-toast) var(--zgy-ease-standard),
-    opacity var(--zgy-dur-toast) var(--zgy-ease-standard);
+    transform 260ms var(--zgy-ease-spring),
+    opacity 190ms var(--zgy-ease-smooth);
 }
 .zgy-toast-enter-from,
 .zgy-toast-leave-to {
   opacity: 0;
-  transform: translateY(10px) scale(0.97);
+  transform: translateY(16px) scale(0.94);
 }
 .zgy-toast-leave-active {
   position: relative;
 }
 
-/* Compact hairline utility. */
+.zgy-page-enter-active,
+.zgy-page-leave-active {
+  transition:
+    opacity 190ms var(--zgy-ease-smooth),
+    transform 240ms var(--zgy-ease-smooth);
+}
+.zgy-page-enter-from {
+  opacity: 0;
+  transform: translateY(8px) scale(0.994);
+}
+.zgy-page-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.997);
+}
+
+[data-zgy-motion="reduced"] .zgy-fade-enter-active,
+[data-zgy-motion="reduced"] .zgy-fade-leave-active,
+[data-zgy-motion="reduced"] .zgy-pop-enter-active,
+[data-zgy-motion="reduced"] .zgy-pop-leave-active,
+[data-zgy-motion="reduced"] .zgy-modal-enter-active,
+[data-zgy-motion="reduced"] .zgy-modal-leave-active,
+[data-zgy-motion="reduced"] .zgy-toast-enter-active,
+[data-zgy-motion="reduced"] .zgy-toast-leave-active,
+[data-zgy-motion="reduced"] .zgy-page-enter-active,
+[data-zgy-motion="reduced"] .zgy-page-leave-active,
+[data-zgy-quality="minimal"] .zgy-page-enter-active,
+[data-zgy-quality="minimal"] .zgy-page-leave-active {
+  transition-duration: 0ms !important;
+}
+
+/* Compact utility. */
 .zgy-sr-only {
   position: absolute;
   width: 1px;

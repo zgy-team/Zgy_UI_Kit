@@ -178,3 +178,172 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Optical Liquid Glass interactive stage */
+.demo-glass-stage {
+  position: relative;
+  min-height: 224px;
+  border-radius: var(--zgy-r-panel);
+  border: 1px solid var(--zgy-soft-border);
+  overflow: hidden;
+  background-color: #0b1019;
+  background-image:
+    radial-gradient(ellipse 46% 62% at 18% 24%, rgba(84, 152, 236, 0.42), transparent 64%),
+    radial-gradient(ellipse 40% 54% at 84% 76%, rgba(208, 174, 110, 0.28), transparent 64%),
+    radial-gradient(ellipse 36% 48% at 62% 18%, rgba(114, 192, 162, 0.24), transparent 62%),
+    linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: auto, auto, auto, 28px 28px, 28px 28px;
+  user-select: none;
+  touch-action: none;
+}
+
+.demo-glass-stage__rings {
+  position: absolute;
+  inset: -40px;
+  pointer-events: none;
+  background:
+    repeating-radial-gradient(
+      circle at 68% 52%,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 1px,
+      transparent 1px,
+      transparent 22px
+    );
+  opacity: 0.45;
+}
+
+.demo-glass-stage__bars {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 180px;
+  pointer-events: none;
+}
+
+.demo-glass-stage__bars span {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  opacity: 0.85;
+}
+
+.demo-glass-stage__copy {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  max-width: calc(100% - 268px);
+  min-width: 180px;
+  pointer-events: none;
+}
+
+.demo-glass-stage__kicker {
+  font-family: var(--zgy-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: rgba(212, 228, 248, 0.72);
+  margin-bottom: 4px;
+}
+
+.demo-glass-stage__headline {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: #f4f7fc;
+}
+
+.demo-glass-stage__sub {
+  margin-top: 6px;
+  font-size: 12px;
+  color: rgba(220, 230, 244, 0.72);
+}
+
+.demo-glass-lens-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  cursor: grab;
+  touch-action: none;
+}
+
+.demo-glass-lens-wrap:active {
+  cursor: grabbing;
+}
+
+.demo-glass-lens {
+  width: 292px;
+}
+
+.demo-glass-lens__inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 18px;
+}
+
+.demo-glass-lens__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-family: var(--zgy-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  background: rgba(108, 174, 248, 0.24);
+  color: #eaf3ff;
+  border: 1px solid rgba(196, 224, 255, 0.36);
+}
+
+.demo-glass-lens__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--zgy-text);
+}
+
+.demo-glass-lens__meta {
+  font-family: var(--zgy-font-mono);
+  font-size: 11px;
+  color: var(--zgy-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.demo-glass-pills {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 8px;
+  z-index: 3;
+}
+
+.demo-glass-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--zgy-text);
+  white-space: nowrap;
+}
+
+.demo-glass-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 11px;
+  color: var(--zgy-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-glass-labels strong {
+  color: var(--zgy-text);
+  font-family: var(--zgy-font-mono);
+}

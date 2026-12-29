@@ -100,10 +100,10 @@ const onClick = (event: MouseEvent) => {
   user-select: none;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   transition:
-    transform var(--zgy-dur-press) var(--zgy-ease-standard),
-    opacity var(--zgy-dur-hover) var(--zgy-ease-standard),
-    border-color var(--zgy-dur-hover) var(--zgy-ease-standard),
-    background-color var(--zgy-dur-hover) var(--zgy-ease-standard);
+    transform 210ms var(--zgy-ease-spring),
+    opacity 160ms var(--zgy-ease-smooth),
+    border-color 160ms var(--zgy-ease-smooth),
+    background-color 160ms var(--zgy-ease-smooth);
 }
 
 .zgy-btn--sm {
@@ -142,7 +142,7 @@ const onClick = (event: MouseEvent) => {
 }
 
 .zgy-btn:active:not(:disabled) {
-  transform: translateY(0.5px) scale(0.985);
+  transform: translateY(0.5px) scale(0.962);
   background: var(--zgy-input);
   border-color: var(--zgy-border);
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);

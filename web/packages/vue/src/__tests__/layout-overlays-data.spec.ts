@@ -41,9 +41,9 @@ describe("Layout & Navigation components", () => {
 
     await tabs[0].trigger("keydown", { key: "ArrowDown" });
     expect(wrapper.emitted("update:modelValue")?.[0]).toEqual(["data"]);
-    // First-paint guard disables indicator slide transition until mounted frame settles.
+    // First-paint jump() positions the spring indicator immediately without CSS slide-in.
     expect(wrapper.find(".zgy-sidebar__indicator").exists()).toBe(true);
-    expect(wrapper.find(".zgy-sidebar__indicator--ready").exists()).toBe(false);
+    expect(wrapper.find(".zgy-sidebar__indicator").attributes("style")).toContain("opacity: 1");
   });
 
   it("ZTabs supports line/segment variants and keyboard Arrow cycling", async () => {
@@ -187,10 +187,13 @@ describe("Teleported Overlays inherit scoped theme", () => {
     await ctx.find(".zone").trigger("contextmenu", { clientX: 20, clientY: 20 });
     await nextTick();
     const rootMenu = document.body.querySelector('[role="menu"]') as HTMLElement;
-    rootMenu.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    const parentItem = rootMenu.querySelector('[role="menuitem"]') as HTMLElement;
+    parentItem.dispatchEvent(new Event("pointerenter", { bubbles: true }));
     await nextTick();
     const subMenu = document.body.querySelector(".zgy-menu--sub") as HTMLElement;
     expect(subMenu).not.toBeNull();
+    expect(subMenu.style.left).toMatch(/px$/);
+    expect(subMenu.style.top).toMatch(/px$/);
     (subMenu.querySelector('[role="menuitem"]') as HTMLButtonElement).click();
     await nextTick();
     expect(ctxSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "usd" }));

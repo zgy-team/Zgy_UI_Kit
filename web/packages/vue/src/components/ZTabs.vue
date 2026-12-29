@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import type { ZgyIconName } from "@zgy-ui/tokens";
+import { useSpring } from "../composables/useSpring";
 import ZIcon from "./ZIcon.vue";
 
 export interface ZTabItem {
@@ -29,34 +30,42 @@ const emit = defineEmits<{
 
 const tabRefs = ref<Array<HTMLButtonElement | null>>([]);
 const thumbReady = ref(false);
-const thumbStyle = ref<Record<string, string>>({ opacity: "0" });
+const springX = useSpring(0, { stiffness: 420, damping: 32 });
+const springW = useSpring(0, { stiffness: 420, damping: 32 });
 
-const updateThumb = () => {
+const thumbStyle = computed(() => {
+  const stretch = 1 + Math.min(0.08, Math.abs(springX.velocity.value) * 0.00016);
+  return {
+    opacity: thumbReady.value ? "1" : "0",
+    width: `${springW.value.value.toFixed(2)}px`,
+    transform: `translate3d(${springX.value.value.toFixed(2)}px, 0, 0) scaleX(${stretch.toFixed(3)})`,
+  };
+});
+
+const updateThumb = (immediate = false) => {
   const idx = props.items.findIndex((t) => t.id === props.modelValue);
   const el = idx >= 0 ? tabRefs.value[idx] : null;
   if (!el) {
-    thumbStyle.value = { opacity: "0" };
+    thumbReady.value = false;
     return;
   }
-  thumbStyle.value = {
-    opacity: "1",
-    width: `${el.offsetWidth}px`,
-    transform: `translate3d(${el.offsetLeft}px, 0, 0)`,
-  };
+  if (immediate || !thumbReady.value) {
+    springX.jump(el.offsetLeft);
+    springW.jump(el.offsetWidth);
+    thumbReady.value = true;
+  } else {
+    springX.set(el.offsetLeft);
+    springW.set(el.offsetWidth);
+  }
   el.scrollIntoView?.({ block: "nearest", inline: "nearest" });
 };
 
 onMounted(() => {
-  nextTick(() => {
-    updateThumb();
-    requestAnimationFrame(() => {
-      thumbReady.value = true;
-    });
-  });
+  nextTick(() => updateThumb(true));
 });
 watch(
   () => [props.modelValue, props.variant, props.items.length],
-  () => nextTick(updateThumb),
+  () => nextTick(() => updateThumb(false)),
 );
 
 const select = (item: ZTabItem) => {
@@ -154,14 +163,8 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
   position: absolute;
   left: 0;
   pointer-events: none;
-  transition: none;
-}
-
-.zgy-tabs__thumb--ready {
-  transition:
-    transform var(--zgy-dur-selection) var(--zgy-ease-standard),
-    width var(--zgy-dur-selection) var(--zgy-ease-standard),
-    opacity var(--zgy-dur-hover) var(--zgy-ease-standard);
+  will-change: transform, width;
+  transition: opacity 150ms var(--zgy-ease-smooth);
 }
 
 .zgy-tabs--line .zgy-tabs__thumb {

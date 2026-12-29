@@ -84,6 +84,8 @@
   --zgy-dur-page: 170ms;
   --zgy-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
   --zgy-ease-emphasized: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --zgy-ease-spring: cubic-bezier(0.22, 1.16, 0.36, 1);
+  --zgy-ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
   --zgy-motion-scale: 1;
 }
 
@@ -142,6 +144,7 @@
   --zgy-progress-end: #4B909E;
   --zgy-glass-blur: 0px;
   --zgy-glass-saturate: 100%;
+  --zgy-glass-brightness: 1;
   --zgy-glass-surface: #111821;
   --zgy-glass-surface-strong: #17212C;
   --zgy-glass-border-top: #2B3D4F;
@@ -219,6 +222,7 @@
   --zgy-progress-end: #C7A464;
   --zgy-glass-blur: 0px;
   --zgy-glass-saturate: 100%;
+  --zgy-glass-brightness: 1;
   --zgy-glass-surface: #131722;
   --zgy-glass-surface-strong: #1A1F2E;
   --zgy-glass-border-top: #323A4E;
@@ -296,19 +300,20 @@
   --zgy-primary-border: #7098C4;
   --zgy-progress-start: #49729E;
   --zgy-progress-end: #6791BC;
-  --zgy-glass-blur: 18px;
-  --zgy-glass-saturate: 132%;
-  --zgy-glass-surface: rgba(30, 32, 37, 0.64);
-  --zgy-glass-surface-strong: rgba(24, 26, 31, 0.92);
-  --zgy-glass-border-top: rgba(255, 255, 255, 0.15);
-  --zgy-glass-border-bottom: rgba(255, 255, 255, 0.06);
-  --zgy-glass-specular: rgba(255, 255, 255, 0.12);
-  --zgy-glass-caustic: rgba(190, 212, 238, 0.07);
-  --zgy-glass-grain-opacity: 0.024;
-  --zgy-shadow-surface: 0 12px 32px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.22);
-  --zgy-shadow-overlay: 0 20px 48px rgba(0, 0, 0, 0.50), 0 4px 12px rgba(0, 0, 0, 0.28);
+  --zgy-glass-blur: 22px;
+  --zgy-glass-saturate: 168%;
+  --zgy-glass-brightness: 1.08;
+  --zgy-glass-surface: rgba(24, 28, 36, 0.36);
+  --zgy-glass-surface-strong: rgba(22, 26, 34, 0.72);
+  --zgy-glass-border-top: rgba(255, 255, 255, 0.38);
+  --zgy-glass-border-bottom: rgba(182, 214, 255, 0.20);
+  --zgy-glass-specular: rgba(255, 255, 255, 0.28);
+  --zgy-glass-caustic: rgba(176, 214, 255, 0.16);
+  --zgy-glass-grain-opacity: 0.018;
+  --zgy-shadow-surface: 0 16px 40px rgba(0, 0, 0, 0.42), 0 3px 10px rgba(0, 0, 0, 0.26);
+  --zgy-shadow-overlay: 0 24px 56px rgba(0, 0, 0, 0.56), 0 6px 16px rgba(0, 0, 0, 0.32);
   --zgy-scrim: rgba(8, 9, 12, 0.58);
-  --zgy-overlay-bg: rgba(22, 24, 29, 0.95);
+  --zgy-overlay-bg: rgba(18, 20, 26, 0.94);
   --zgy-table-stripe: rgba(255, 255, 255, 0.025);
   --zgy-tree-guide: rgba(255, 255, 255, 0.08);
   --zgy-status-bar-bg: rgba(20, 22, 27, 0.86);

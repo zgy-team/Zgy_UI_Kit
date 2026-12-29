@@ -45,8 +45,10 @@ const emit = defineEmits<{
 }>();
 
 const viewportRef = ref<HTMLElement | null>(null);
+const headerRef = ref<HTMLElement | null>(null);
 const scrollTop = ref(0);
 const measuredHeight = ref<number>(typeof props.height === "number" ? props.height : 300);
+const headerHeight = ref<number>(32);
 const sortKey = ref<string | null>(null);
 const sortDir = ref<"asc" | "desc" | "none">("none");
 let ro: ResizeObserver | null = null;
@@ -54,18 +56,24 @@ let scrollRaf = 0;
 let pendingScrollTop = 0;
 
 onMounted(() => {
+  if (headerRef.value && headerRef.value.offsetHeight > 0) {
+    headerHeight.value = headerRef.value.offsetHeight;
+  }
   if (typeof ResizeObserver !== "undefined" && viewportRef.value) {
     if (viewportRef.value.clientHeight > 0) {
       measuredHeight.value = viewportRef.value.clientHeight;
     }
     ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        if (entry.contentRect.height > 0) {
+        if (entry.target === viewportRef.value && entry.contentRect.height > 0) {
           measuredHeight.value = entry.contentRect.height;
+        } else if (entry.target === headerRef.value && entry.contentRect.height > 0) {
+          headerHeight.value = entry.contentRect.height;
         }
       }
     });
     ro.observe(viewportRef.value);
+    if (headerRef.value) ro.observe(headerRef.value);
   }
 });
 
@@ -78,9 +86,26 @@ onBeforeUnmount(() => {
   }
 });
 
+const parseMinColumnWidth = (width?: string): number => {
+  if (!width) return 120;
+  const minmax = width.match(/minmax\(\s*([\d.]+)px/i);
+  if (minmax) return Number(minmax[1]);
+  const px = width.match(/^([\d.]+)px$/i);
+  if (px) return Number(px[1]);
+  return 120;
+};
+
 const gridTemplate = computed(() =>
-  props.columns.map((c) => c.width || "minmax(100px, 1fr)").join(" "),
+  props.columns.map((c) => c.width || "minmax(120px, 1fr)").join(" "),
 );
+
+const minTableWidth = computed(() =>
+  props.columns.reduce((sum, col) => sum + parseMinColumnWidth(col.width), 0),
+);
+
+const innerStyle = computed(() => ({
+  minWidth: `${minTableWidth.value}px`,
+}));
 
 const toggleSort = (col: ZTableColumn) => {
   if (!col.sortable) return;
@@ -119,10 +144,12 @@ const resolveKey = (row: T, index: number): string | number => {
 
 const totalHeight = computed(() => sortedRows.value.length * props.rowHeight);
 
+const bodyHeight = computed(() => Math.max(props.rowHeight, measuredHeight.value - headerHeight.value));
+
 const windowRange = computed(() => {
   const count = sortedRows.value.length;
   if (count === 0) return { start: 0, end: 0 };
-  const visible = Math.ceil(measuredHeight.value / props.rowHeight);
+  const visible = Math.ceil(bodyHeight.value / props.rowHeight);
   const start = Math.max(0, Math.floor(scrollTop.value / props.rowHeight) - props.overscan);
   const end = Math.min(count, start + visible + props.overscan * 2);
   return { start, end };
@@ -141,6 +168,7 @@ const offsetY = computed(() => windowRange.value.start * props.rowHeight);
 
 const onScroll = (e: Event) => {
   const next = (e.target as HTMLElement).scrollTop;
+  if (next === pendingScrollTop) return;
   pendingScrollTop = next;
   if (!scrollRaf) {
     scrollTop.value = next;
@@ -187,8 +215,8 @@ const onKeyDown = (e: KeyboardEvent) => {
     const top = next * props.rowHeight;
     const bottom = top + props.rowHeight;
     if (top < el.scrollTop) el.scrollTop = scrollTop.value = top;
-    else if (bottom > el.scrollTop + measuredHeight.value) {
-      el.scrollTop = scrollTop.value = bottom - measuredHeight.value;
+    else if (bottom > el.scrollTop + bodyHeight.value) {
+      el.scrollTop = scrollTop.value = bottom - bodyHeight.value;
     }
   }
 };
@@ -206,85 +234,93 @@ const viewportStyle = computed(() => ({
 
 <template>
   <div class="zgy-table" role="table" :aria-label="ariaLabel">
-    <div class="zgy-table__header" role="row" :style="{ gridTemplateColumns: gridTemplate }">
-      <button
-        v-for="col in columns"
-        :key="col.key"
-        type="button"
-        role="columnheader"
-        class="zgy-table__th"
-        :class="[
-          `zgy-table__align--${col.align || 'left'}`,
-          { 'zgy-table__th--sortable': col.sortable },
-        ]"
-        :aria-sort="ariaSortFor(col)"
-        :disabled="!col.sortable"
-        @click="toggleSort(col)"
-      >
-        <span class="zgy-table__th-label">{{ col.label }}</span>
-        <ZIcon
-          v-if="col.sortable && sortKey === col.key && sortDir === 'asc'"
-          name="chevron-up"
-          :size="11"
-          class="zgy-table__sort-icon"
-        />
-        <ZIcon
-          v-else-if="col.sortable && sortKey === col.key && sortDir === 'desc'"
-          name="chevron-down"
-          :size="11"
-          class="zgy-table__sort-icon"
-        />
-      </button>
-    </div>
-
     <div
       ref="viewportRef"
       class="zgy-table__viewport"
       tabindex="0"
-      role="rowgroup"
       :style="viewportStyle"
       @scroll.passive="onScroll"
       @keydown="onKeyDown"
     >
-      <div v-if="sortedRows.length === 0" class="zgy-table__empty">
-        <slot name="empty">
-          <ZEmptyState :title="emptyTitle" :description="emptyDescription" />
-        </slot>
-      </div>
-      <div v-else class="zgy-table__spacer" :style="{ height: `${totalHeight}px` }">
-        <div class="zgy-table__window" :style="{ transform: `translate3d(0, ${offsetY}px, 0)` }">
-          <div
-            v-for="entry in visibleRows"
-            :key="entry.key"
-            role="row"
-            class="zgy-table__row"
-            :class="{
-              'zgy-table__row--striped': striped && entry.index % 2 === 1,
-              'zgy-table__row--selected': entry.selected,
-            }"
-            :style="{ height: `${rowHeight}px`, gridTemplateColumns: gridTemplate }"
-            :aria-selected="entry.selected ? 'true' : 'false'"
-            @click="selectIndex(entry.index)"
-            @dblclick="activateIndex(entry.index)"
+      <div class="zgy-table__inner" :style="innerStyle">
+        <div
+          ref="headerRef"
+          class="zgy-table__header"
+          role="row"
+          :style="{ gridTemplateColumns: gridTemplate }"
+        >
+          <button
+            v-for="col in columns"
+            :key="col.key"
+            type="button"
+            role="columnheader"
+            class="zgy-table__th"
+            :class="[
+              `zgy-table__align--${col.align || 'left'}`,
+              { 'zgy-table__th--sortable': col.sortable },
+            ]"
+            :aria-sort="ariaSortFor(col)"
+            :disabled="!col.sortable"
+            @click="toggleSort(col)"
           >
-            <div
-              v-for="col in columns"
-              :key="col.key"
-              role="cell"
-              class="zgy-table__cell"
-              :class="`zgy-table__align--${col.align || 'left'}`"
-            >
-              <slot
-                :name="`cell-${col.key}`"
-                :row="entry.row"
-                :column="col"
-                :value="entry.row[col.key]"
-                :index="entry.index"
+            <span class="zgy-table__th-label">{{ col.label }}</span>
+            <ZIcon
+              v-if="col.sortable && sortKey === col.key && sortDir === 'asc'"
+              name="chevron-up"
+              :size="11"
+              class="zgy-table__sort-icon"
+            />
+            <ZIcon
+              v-else-if="col.sortable && sortKey === col.key && sortDir === 'desc'"
+              name="chevron-down"
+              :size="11"
+              class="zgy-table__sort-icon"
+            />
+          </button>
+        </div>
+
+        <div class="zgy-table__body" role="rowgroup">
+          <div v-if="sortedRows.length === 0" class="zgy-table__empty">
+            <slot name="empty">
+              <ZEmptyState :title="emptyTitle" :description="emptyDescription" />
+            </slot>
+          </div>
+          <div v-else class="zgy-table__spacer" :style="{ height: `${totalHeight}px` }">
+            <div class="zgy-table__window" :style="{ transform: `translate3d(0, ${offsetY}px, 0)` }">
+              <div
+                v-for="entry in visibleRows"
+                :key="entry.key"
+                role="row"
+                class="zgy-table__row"
+                :class="{
+                  'zgy-table__row--striped': striped && entry.index % 2 === 1,
+                  'zgy-table__row--selected': entry.selected,
+                }"
+                :style="{ height: `${rowHeight}px`, gridTemplateColumns: gridTemplate }"
+                :aria-selected="entry.selected ? 'true' : 'false'"
+                @click="selectIndex(entry.index)"
+                @dblclick="activateIndex(entry.index)"
               >
-                <slot name="cell" :row="entry.row" :column="col" :value="entry.row[col.key]">
-                  {{ entry.row[col.key] }}
-                </slot>
-              </slot>
+                <div
+                  v-for="col in columns"
+                  :key="col.key"
+                  role="cell"
+                  class="zgy-table__cell"
+                  :class="`zgy-table__align--${col.align || 'left'}`"
+                >
+                  <slot
+                    :name="`cell-${col.key}`"
+                    :row="entry.row"
+                    :column="col"
+                    :value="entry.row[col.key]"
+                    :index="entry.index"
+                  >
+                    <slot name="cell" :row="entry.row" :column="col" :value="entry.row[col.key]">
+                      {{ entry.row[col.key] }}
+                    </slot>
+                  </slot>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -305,10 +341,22 @@ const viewportStyle = computed(() => ({
   overflow: hidden;
 }
 
+.zgy-table__inner {
+  width: 100%;
+}
+
 .zgy-table__header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: grid;
+  width: 100%;
   background: var(--zgy-surface);
   border-bottom: 1px solid var(--zgy-soft-border);
+}
+
+.zgy-table__body {
+  width: 100%;
 }
 
 .zgy-table__th {

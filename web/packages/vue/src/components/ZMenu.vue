@@ -63,6 +63,19 @@ const close = () => {
   submenuActiveIdx.value = -1;
 };
 
+const positionSubmenu = (item: ZMenuItem, base: HTMLElement | null) => {
+  if (!base || !item.children?.length) return false;
+  const r = base.getBoundingClientRect();
+  const width = 192;
+  const openLeft = r.right + width > window.innerWidth - 8 && r.left > width + 8;
+  submenuFlippedLeft.value = openLeft;
+  const left = openLeft ? Math.max(8, r.left - width - 4) : r.right + 4;
+  const estH = Math.min(300, item.children.length * 32 + 12);
+  const top = Math.max(8, Math.min(window.innerHeight - estH - 8, r.top - 4));
+  submenuStyle.value = { left: `${left}px`, top: `${top}px`, minWidth: `${width}px` };
+  return true;
+};
+
 const openSubmenuFor = (idx: number, rowEl?: HTMLElement | null) => {
   const item = props.items[idx];
   if (!item?.children?.length || item.disabled) {
@@ -70,20 +83,20 @@ const openSubmenuFor = (idx: number, rowEl?: HTMLElement | null) => {
     submenuActiveIdx.value = -1;
     return;
   }
+  // Compute position synchronously when the row element is available so the
+  // enter transition frame starts at the final screen coordinates.
+  const immediateBase =
+    rowEl ?? (menuRef.value?.querySelector(`[data-menu-idx="${idx}"]`) as HTMLElement | null);
+  const positioned = positionSubmenu(item, immediateBase);
   openSubmenuIdx.value = idx;
   submenuActiveIdx.value = item.children.findIndex((c) => !c.separator && !c.disabled);
-  nextTick(() => {
-    const base = rowEl ?? menuRef.value?.querySelector(`[data-menu-idx="${idx}"]`) as HTMLElement | null;
-    if (!base) return;
-    const r = base.getBoundingClientRect();
-    const width = 192;
-    const openLeft = r.right + width > window.innerWidth - 8 && r.left > width + 8;
-    submenuFlippedLeft.value = openLeft;
-    const left = openLeft ? Math.max(8, r.left - width - 4) : r.right + 4;
-    const estH = Math.min(300, item.children!.length * 32 + 12);
-    const top = Math.max(8, Math.min(window.innerHeight - estH - 8, r.top - 4));
-    submenuStyle.value = { left: `${left}px`, top: `${top}px`, minWidth: `${width}px` };
-  });
+  if (!positioned) {
+    nextTick(() => {
+      const base =
+        menuRef.value?.querySelector(`[data-menu-idx="${idx}"]`) as HTMLElement | null;
+      positionSubmenu(item, base);
+    });
+  }
 };
 
 const openFromTrigger = () => {

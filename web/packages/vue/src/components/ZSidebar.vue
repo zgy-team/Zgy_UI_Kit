@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { ZgyIconName } from "@zgy-ui/tokens";
+import { useSpring } from "../composables/useSpring";
 import ZIcon from "./ZIcon.vue";
 
 export interface ZSidebarItem {
@@ -34,7 +35,17 @@ const navRef = ref<HTMLElement | null>(null);
 const itemRefs = ref<Array<HTMLButtonElement | null>>([]);
 const isCompact = ref(false);
 const indicatorReady = ref(false);
-const indicatorStyle = ref<Record<string, string>>({ opacity: "0" });
+const indX = useSpring(0, { stiffness: 420, damping: 32 });
+const indY = useSpring(0, { stiffness: 420, damping: 32 });
+const indW = useSpring(0, { stiffness: 420, damping: 32 });
+const indH = useSpring(0, { stiffness: 420, damping: 32 });
+
+const indicatorStyle = computed(() => ({
+  opacity: indicatorReady.value ? "1" : "0",
+  width: `${indW.value.value.toFixed(2)}px`,
+  height: `${indH.value.value.toFixed(2)}px`,
+  transform: `translate3d(${indX.value.value.toFixed(2)}px, ${indY.value.value.toFixed(2)}px, 0)`,
+}));
 
 const horizontal = computed(
   () => props.orientation === "horizontal" || (props.orientation === "auto" && isCompact.value),
@@ -42,19 +53,25 @@ const horizontal = computed(
 
 let ro: ResizeObserver | null = null;
 
-const updateIndicator = () => {
+const updateIndicator = (immediate = false) => {
   const idx = props.items.findIndex((item) => item.id === props.modelValue);
   const el = idx >= 0 ? itemRefs.value[idx] : null;
   if (!el) {
-    indicatorStyle.value = { opacity: "0" };
+    indicatorReady.value = false;
     return;
   }
-  indicatorStyle.value = {
-    opacity: "1",
-    width: `${el.offsetWidth}px`,
-    height: `${el.offsetHeight}px`,
-    transform: `translate3d(${el.offsetLeft}px, ${el.offsetTop}px, 0)`,
-  };
+  if (immediate || !indicatorReady.value) {
+    indX.jump(el.offsetLeft);
+    indY.jump(el.offsetTop);
+    indW.jump(el.offsetWidth);
+    indH.jump(el.offsetHeight);
+    indicatorReady.value = true;
+  } else {
+    indX.set(el.offsetLeft);
+    indY.set(el.offsetTop);
+    indW.set(el.offsetWidth);
+    indH.set(el.offsetHeight);
+  }
 };
 
 const checkWidth = (width: number) => {
@@ -69,16 +86,11 @@ onMounted(() => {
       for (const entry of entries) {
         checkWidth(entry.contentRect.width);
       }
-      nextTick(updateIndicator);
+      nextTick(() => updateIndicator(true));
     });
     ro.observe(parent);
   }
-  nextTick(() => {
-    updateIndicator();
-    requestAnimationFrame(() => {
-      indicatorReady.value = true;
-    });
-  });
+  nextTick(() => updateIndicator(true));
 });
 
 onBeforeUnmount(() => {
@@ -88,7 +100,7 @@ onBeforeUnmount(() => {
 
 watch(
   () => [props.modelValue, props.items.length, horizontal.value],
-  () => nextTick(updateIndicator),
+  () => nextTick(() => updateIndicator(false)),
 );
 
 const select = (item: ZSidebarItem) => {
@@ -229,15 +241,8 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
   border: 1px solid var(--zgy-soft-border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   pointer-events: none;
-  transition: none;
-}
-
-.zgy-sidebar__indicator--ready {
-  transition:
-    transform var(--zgy-dur-selection) var(--zgy-ease-standard),
-    width var(--zgy-dur-selection) var(--zgy-ease-standard),
-    height var(--zgy-dur-selection) var(--zgy-ease-standard),
-    opacity var(--zgy-dur-hover) var(--zgy-ease-standard);
+  will-change: transform, width, height;
+  transition: opacity 150ms var(--zgy-ease-smooth);
 }
 
 .zgy-sidebar__item {

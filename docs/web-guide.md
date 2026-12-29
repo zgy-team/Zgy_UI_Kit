@@ -72,13 +72,13 @@ const quality = ref<ZgyQualityTier>("full");
   - `daiqing-dark`：黛青现代扁平深色（零模糊、清晰亮度层级）
   - `heritage`：藏青现代扁平深色（零模糊、沉金强调色）
 - **画质档位**（`quality`）：`full` / `reduced` / `minimal`。`minimal` 档自动关闭 `backdrop-filter`、微颗粒肌理与指针高光，动效立即收敛。可搭配零空转定时器的 `usePerformanceGuard()`（迟滞升降级，对齐 Python `zgy_ui.performance`）按实测帧耗时自动切换。
-- **减少动效**：自动响应系统 `prefers-reduced-motion: reduce`，也可通过 `reduced-motion` 属性显式开启；所有交互过渡优先使用 `transform` / `opacity`。
+- **减少动效**：自动响应系统 `prefers-reduced-motion: reduce`，也可通过 `reduced-motion` 属性显式开启；交互过渡与弹簧物理（`useSpring()`）自动收敛至即时生效，仅使用 `transform` / `opacity`。
 
 ## 组件清单
 
 | 分类 | 组件 / Composable |
 | --- | --- |
-| 基础与主题 | `ZThemeProvider`, `ZIcon`, `ZButton`, `ZDivider`, `ZBadge`, `ZAlert`, `ZSkeleton`, `ZProgress`, `ZCard`, `ZEmptyState` |
+| 基础与主题 | `ZThemeProvider`, `ZIcon`, `ZButton`, `ZDivider`, `ZBadge`, `ZAlert`, `ZSkeleton`, `ZProgress`, `ZCard`, `ZLiquidGlass`（SDF SVG `feDisplacementMap` 光学折射 + 三通道色散 + 弹簧弹性）, `ZEmptyState` |
 | 表单与输入 | `ZInput`, `ZTextarea`, `ZNumberInput`, `ZSlider`, `ZCheckbox`, `ZRadioGroup`, `ZSwitch`, `ZSearchField` |
 | 导航与布局 | `ZSidebar`（响应式自动切横向条）, `ZToolbar`, `ZStatusBar`, `ZTabs`（`line` / `segment`）, `ZSplitPane`（窄屏自动垂直堆叠） |
 | 弹层与反馈 | `ZSelect`（可搜索/分组下拉）, `ZMenu`（嵌套子菜单 / 右键菜单）, `ZPopover`（自动避让浮层）, `ZDialog`（焦点陷阱 + `Esc`）, `ZTooltip`, `ZToastContainer` + `useToast()` |

@@ -33,6 +33,8 @@ export {
 export type { ZgyThemeContext } from "./composables/useZgyTheme";
 export { useReducedMotion } from "./composables/useReducedMotion";
 export { usePointerSpecular } from "./composables/usePointerSpecular";
+export { useSpring } from "./composables/useSpring";
+export type { ZgySpringOptions } from "./composables/useSpring";
 export { useToast, pushToast, dismissToast, clearToasts } from "./composables/useToast";
 export type { ZToastAction, ZToastItem, ZToastTone } from "./composables/useToast";
 export { usePerformanceGuard } from "./composables/usePerformanceGuard";
@@ -56,7 +58,13 @@ export { default as ZAlert } from "./components/ZAlert.vue";
 export { default as ZSkeleton } from "./components/ZSkeleton.vue";
 export { default as ZProgress } from "./components/ZProgress.vue";
 export { default as ZCard } from "./components/ZCard.vue";
+export { default as ZLiquidGlass } from "./components/ZLiquidGlass.vue";
 export { default as ZEmptyState } from "./components/ZEmptyState.vue";
+export {
+  generateLiquidDisplacementMap,
+  supportsSvgBackdropRefraction,
+} from "./utils/liquidDisplacement";
+export type { ZLiquidGlassMode } from "./utils/liquidDisplacement";
 
 // Navigation & layout components.
 export { default as ZSidebar } from "./components/ZSidebar.vue";
@@ -118,6 +126,7 @@ export type { ZAlertProps, ZAlertTone } from "./components/ZAlert.vue";
 export type { ZSkeletonProps } from "./components/ZSkeleton.vue";
 export type { ZProgressProps, ZProgressTone } from "./components/ZProgress.vue";
 export type { ZCardProps } from "./components/ZCard.vue";
+export type { ZLiquidGlassProps } from "./components/ZLiquidGlass.vue";
 export type { ZEmptyStateProps } from "./components/ZEmptyState.vue";
 export type { ZSidebarItem, ZSidebarProps } from "./components/ZSidebar.vue";
 export type { ZToolbarProps } from "./components/ZToolbar.vue";

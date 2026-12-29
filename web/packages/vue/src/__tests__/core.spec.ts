@@ -19,6 +19,7 @@ import {
   ZThemeProvider,
   applyWebTheme,
   normalizeThemeId,
+  useSpring,
 } from "../index";
 
 describe("Theme & tokens foundation", () => {
@@ -42,6 +43,29 @@ describe("Theme & tokens foundation", () => {
     expect(el.getAttribute("data-zgy-theme")).toBe("heritage");
     expect(el.getAttribute("data-zgy-quality")).toBe("minimal");
     expect(el.getAttribute("data-zgy-motion")).toBe("reduced");
+  });
+
+  it("useSpring snaps immediately under reduced motion and supports jump()", async () => {
+    let api!: ReturnType<typeof useSpring>;
+    const Child = defineComponent({
+      setup() {
+        api = useSpring(0, { stiffness: 380, damping: 28 });
+        return () => h("span", String(api.value.value));
+      },
+    });
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () => h(ZThemeProvider, { theme: "liquid-dark", reducedMotion: true }, () => h(Child));
+        },
+      }),
+    );
+    api.set(100);
+    expect(api.value.value).toBe(100);
+    expect(api.running.value).toBe(false);
+    api.jump(42);
+    expect(api.value.value).toBe(42);
+    wrapper.unmount();
   });
 });
 

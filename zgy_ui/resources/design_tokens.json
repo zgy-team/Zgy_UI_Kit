@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "1.13.5",
+  "version": "1.13.6",
   "font_families": [
     "Microsoft YaHei UI",
     "PingFang SC",
@@ -148,7 +148,9 @@
     },
     "css_curves": {
       "standard": "cubic-bezier(0.22, 1, 0.36, 1)",
-      "emphasized": "cubic-bezier(0.34, 1.36, 0.64, 1)"
+      "emphasized": "cubic-bezier(0.34, 1.36, 0.64, 1)",
+      "spring": "cubic-bezier(0.22, 1.16, 0.36, 1)",
+      "smooth": "cubic-bezier(0.16, 1, 0.3, 1)"
     },
     "budget": 6,
     "design_fps": 60,

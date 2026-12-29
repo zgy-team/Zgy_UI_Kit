@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { useSpring } from "../composables/useSpring";
 import { useZgyTheme } from "../composables/useZgyTheme";
 
 export interface ZSliderProps {
@@ -62,6 +63,24 @@ const ratio = computed(() => {
   if (span <= 0) return 0;
   return Math.max(0, Math.min(1, (props.modelValue - props.min) / span));
 });
+
+const visualSpring = useSpring(ratio.value, { stiffness: 460, damping: 34, precision: 0.001 });
+
+watch(ratio, (next) => {
+  if (dragging.value || themeCtx.effectiveMotionReduced.value) {
+    visualSpring.jump(next);
+  } else {
+    visualSpring.set(next);
+  }
+});
+
+const visualRatio = computed(() =>
+  Math.max(0, Math.min(1, visualSpring.value.value)),
+);
+
+const bubbleTilt = computed(() =>
+  Math.max(-14, Math.min(14, visualSpring.velocity.value * 12)),
+);
 
 const snap = (raw: number) => {
   const clamped = Math.min(props.max, Math.max(props.min, raw));
@@ -171,14 +190,14 @@ const displayText = computed(() =>
 
 const fillStyle = computed(() =>
   props.orientation === "vertical"
-    ? { transform: `scaleY(${ratio.value})` }
-    : { transform: `scaleX(${ratio.value})` },
+    ? { transform: `scaleY(${visualRatio.value})` }
+    : { transform: `scaleX(${visualRatio.value})` },
 );
 
 const thumbStyle = computed(() =>
   props.orientation === "vertical"
-    ? { bottom: `${ratio.value * 100}%` }
-    : { left: `${ratio.value * 100}%` },
+    ? { bottom: `${visualRatio.value * 100}%` }
+    : { left: `${visualRatio.value * 100}%` },
 );
 
 const instant = computed(() => dragging.value || themeCtx.effectiveMotionReduced.value);
@@ -228,6 +247,7 @@ const instant = computed(() => dragging.value || themeCtx.effectiveMotionReduced
         <span
           v-if="showTooltip && (dragging || kbActive)"
           class="zgy-slider__bubble"
+          :style="orientation === 'horizontal' ? { transform: `translateX(-50%) rotate(${bubbleTilt.toFixed(1)}deg)` } : undefined"
           aria-hidden="true"
         >
           {{ displayText }}
@@ -295,7 +315,7 @@ const instant = computed(() => dragging.value || themeCtx.effectiveMotionReduced
   border-radius: inherit;
   background: linear-gradient(90deg, var(--zgy-progress-start), var(--zgy-progress-end));
   transform-origin: left center;
-  transition: transform var(--zgy-dur-selection) var(--zgy-ease-standard);
+  transition: none;
 }
 
 .zgy-slider--vertical .zgy-slider__fill {
@@ -316,10 +336,7 @@ const instant = computed(() => dragging.value || themeCtx.effectiveMotionReduced
   border: 1px solid rgba(0, 0, 0, 0.25);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   transform: translate(-50%, 0);
-  transition:
-    left var(--zgy-dur-selection) var(--zgy-ease-standard),
-    bottom var(--zgy-dur-selection) var(--zgy-ease-standard),
-    transform var(--zgy-dur-press) var(--zgy-ease-standard);
+  transition: transform 180ms var(--zgy-ease-spring);
 }
 
 .zgy-slider--vertical .zgy-slider__thumb {

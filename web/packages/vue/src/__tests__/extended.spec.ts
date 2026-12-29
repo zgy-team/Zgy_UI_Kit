@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { defineComponent, h, nextTick, ref } from "vue";
 import {
   ZAlert,
+  ZLiquidGlass,
   ZPopover,
   ZRadioGroup,
   ZSkeleton,
@@ -10,6 +11,7 @@ import {
   ZTable,
   ZThemeProvider,
   ZTree,
+  generateLiquidDisplacementMap,
 } from "../index";
 
 afterEach(() => {
@@ -175,5 +177,53 @@ describe("Extended gap-closing components", () => {
     expect(bar.find(".zgy-statusbar__dot--success").exists()).toBe(true);
     expect(bar.text()).toContain("Ready");
     expect(bar.text()).toContain("v1.13.5");
+  });
+
+  it("ZLiquidGlass gates optical mode by theme/quality and caches SDF displacement maps", () => {
+    const first = generateLiquidDisplacementMap(240, 110, "shader", 24);
+    const second = generateLiquidDisplacementMap(246, 114, "shader", 24);
+    expect(first.startsWith("data:image/")).toBe(true);
+    expect(second).toBe(first);
+
+    const liquid = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(ZThemeProvider, { theme: "liquid-dark", quality: "full" }, () =>
+              h(ZLiquidGlass, { mode: "shader", interactive: true }, () => h("span", "Lens")),
+            );
+        },
+      }),
+    );
+    expect(liquid.find(".zgy-liquid").classes()).toContain("zgy-liquid--active");
+    expect(liquid.find(".zgy-liquid__rim--screen").exists()).toBe(true);
+    expect(liquid.find(".zgy-liquid__rim--overlay").exists()).toBe(true);
+    expect(liquid.text()).toContain("Lens");
+
+    const flat = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(ZThemeProvider, { theme: "daiqing-dark", quality: "full" }, () =>
+              h(ZLiquidGlass, null, () => h("span", "Flat")),
+            );
+        },
+      }),
+    );
+    expect(flat.find(".zgy-liquid").classes()).toContain("zgy-liquid--flat");
+    expect(flat.find(".zgy-liquid__warp").exists()).toBe(false);
+
+    const minimal = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(ZThemeProvider, { theme: "liquid-dark", quality: "minimal" }, () =>
+              h(ZLiquidGlass, null, () => h("span", "Minimal")),
+            );
+        },
+      }),
+    );
+    expect(minimal.find(".zgy-liquid").classes()).toContain("zgy-liquid--flat");
+    expect(minimal.find(".zgy-liquid__rim").exists()).toBe(false);
   });
 });

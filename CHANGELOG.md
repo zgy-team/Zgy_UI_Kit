@@ -1,5 +1,17 @@
 # 更新记录
 
+## 1.13.6 · 真实光学 `ZLiquidGlass` 折射引擎与可打断弹簧物理动效
+- **新增真实光学折射组件 `ZLiquidGlass`**（参考 `rdev/liquid-glass-react` 架构，`@zgy-ui/vue` 达 **34** 个组件）：
+  - 新增分桶缓存 SDF 圆角棱边位移图生成器 `generateLiquidDisplacementMap()`（`web/packages/vue/src/utils/liquidDisplacement.ts`，支持 `shader` / `standard` / `prominent` 三种光学预设、尺寸/圆角分桶缓存上限 32 条与 SSR/`happy-dom` 安全回退，绝不逐帧生成画布）。
+  - SVG `<filter>` 仅作用于空背景 `.zgy-liquid__warp` 层（保持前景文字 100% 锐利），通过 `feImage` + 边缘遮罩 + R/G/B 三通道 `feDisplacementMap` 色散 + `feBlend mode="screen"` 合成真实边缘弯曲与色散；Firefox / Safari / `minimal` 档与扁平主题自动无损降级为磨砂/纯平表面。
+  - 叠加双层 `mix-blend-mode: screen` + `overlay` 指针追踪 `1.5px` 折射光边，并接入 4 通道 `useSpring` 阻尼弹簧弹性牵引与按压回弹。
+- **真实 Liquid Glass 光学重构与缺陷修复**（`design-tokens/tokens.json`、`materials.css`、`ZTable.vue`、`ZMenu.vue`、`ZStatusBar.vue`）：
+  - `liquid-dark` 升级为通透烟晶折射玻璃（`blur(22px) saturate(168%) brightness(1.08)`、雕塑感石墨蓝微网格光场、`overlay_bg` 提升至 `rgba(18,20,26,0.94)` 杜绝浮层透字）；`daiqing-dark` 与 `heritage` 维持纯色扁平零模糊。
+  - 修复 `ZTable` 窄屏表头与行宽度失步（共享横向滚动容器 + 粘性表头 + 最小列宽对齐）、`ZMenu` 子菜单悬停首帧定位（同步计算坐标）与 `ZStatusBar` 在 `380px` 窄屏下的文字重叠。
+- **可打断弹簧物理动效引擎 `useSpring`**（`web/packages/vue/src/composables/useSpring.ts`）：
+  - 零后台空转定时器阻尼弹簧求解器，中途重定向保留实时速度、静止自动停止 rAF、缩减动效与 `minimal` 档即时收敛；接入 `ZTabs`、`ZSidebar`、`ZSlider`、`ZLiquidGlass` 及页面/弹层过渡。
+- **演示站与实验室**：`web/apps/demo/` Overview 新增可拖曳 **`ZLiquidGlass`** 光学交互舞台（含实时位移/色散/模糊/弹性滑块）；同步升级独立 `generative_ui` Artifact `zgy-liquid-glass-motion-lab.html`。
+
 ## 1.13.5 · 补全高频 Web 组件缺口（33 组件）与主题语义令牌完善
 - **新增 5 个 Web 专属语义主题令牌**（`design-tokens/tokens.json`）：为 `liquid-dark`、`daiqing-dark`、`heritage` 分别定义 `overlay_bg`（`liquid-dark` 提升至 `rgba(22, 24, 29, 0.95)` 消除浮层透字）、`table_stripe`、`tree_guide`、`status_bar_bg`、`focus_ring`；Python API 1 零破坏。
 - **补全 7 个高频 Web 组件**（`@zgy-ui/vue` 共 **33** 个导出组件）：

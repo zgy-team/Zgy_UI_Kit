@@ -113,9 +113,9 @@ const toggle = () => {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.36);
   transform: translateX(0);
   transition:
-    transform var(--zgy-dur-selection) var(--zgy-ease-emphasized),
-    width var(--zgy-dur-press) var(--zgy-ease-standard),
-    background-color var(--zgy-dur-selection) var(--zgy-ease-standard);
+    transform 260ms var(--zgy-ease-spring),
+    width 140ms var(--zgy-ease-smooth),
+    background-color 220ms var(--zgy-ease-smooth);
 }
 
 .zgy-switch--sm .zgy-switch__thumb {

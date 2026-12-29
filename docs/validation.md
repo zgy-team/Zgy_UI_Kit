@@ -1,3 +1,29 @@
+# 1.13.6 真实光学 `ZLiquidGlass` 折射引擎与可打断弹簧物理动效验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。
+
+## 自动化验证与基准
+
+- `design-tokens/sync_tokens.py --check`：**PASS**（新增 `css_curves.spring` / `css_curves.smooth`；`liquid-dark.web` 升级 `glass_blur: 22px`、`glass_saturate: 168%`、`glass_brightness: 1.08`、`overlay_bg: rgba(18, 20, 26, 0.94)`）。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `125.00 kB` / `dist/zgy-ui.css` `93.08 kB` / graph chunk `36.46 kB`；`@zgy-ui/demo` `226.41 kB` / CSS `98.27 kB`）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**33 / 33 PASS**（4 个测试文件，598ms；覆盖 `useSpring`、`ZLiquidGlass` 主题/画质门控与 SDF 位移图分桶缓存、`ZMenu` 悬停子菜单定位）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `151.85 ms` / 切主题 `29.75 ms`；20k `ZList` 挂载 `11.08 ms` / 60 步滚动 med `0.01 ms` p95 `0.14 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `39.81 ms` / 过滤 p95 `14.39 ms`；`ZSlider` + `ZSplitPane` 100 次更新 med `0.34 ms` p95 `0.58 ms`；100n/150e 挂载 `134.12 ms` / 60 帧拖拽 med `1.42 ms` p95 `2.58 ms`；10k `ZTable` 挂载 `9.48 ms` / 排序 `12.0 ms` / 60 步滚动 med `0.02 ms` p95 `0.08 ms`（`maxDomRows=20`）。
+- Python 回归（顺序执行）：`unittest` **114 / 114 PASS**（50.035s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**（`PySide6`, `Python 3.13`）。
+
+## 真实 Chromium 视觉巡检与当轮修复
+
+- 在 `vite preview`（`http://localhost:4173`）完成多轮实景巡检，**0 未捕获 JS 异常**（仅尺寸从 `380` 切回 `Full` 时产生 1 条常规 Chromium `ResizeObserver loop completed` 提示），并当轮修复全部发现项：
+  1. `ZTable` 窄屏表头与行宽度失步 → 统一共享横向滚动容器、粘性表头与最小列宽，并在演示站中整宽展示（Full 与 `380` 横向滚动均对齐）。
+  2. `Actions Menu` / `Popover` 轻微透字 → `overlay_bg` 提升至 `rgba(18, 20, 26, 0.94)`，保持玻璃光边与清晰可读性。
+  3. `ZStatusBar` 在 `380` 窄屏下文字重叠 → 支持 `flex-wrap` 与安全截断，整齐换行无碰撞。
+  4. `ZMenu` 子菜单悬停首帧定位 → 在 `openSubmenuFor` 中同步计算 `(left, top)`，悬停 `Export Preset` 时子菜单准确贴合弹出。
+  5. `ZLiquidGlass` 首版 `EDGE_MASK` 有符号 alpha 裁切导致透镜内单侧暗斑 → 改为对称无裁切三通道 R/G/B `feDisplacementMap` 合成（中心 SDF 为中性 `0.5`），透镜内部纯净均匀透亮、四边圆角棱边弯曲自然无黑边；同时修正演示舞台单行参数宽度与 `Elastic Pill` 间距。
+  6. 确认切换至 `Daiqing Flat` 时 `ZLiquidGlass` 干净退回无模糊、无折射、无发光的纯扁平表面。
+- 交互式 `generative_ui` 实验室：已升级独立 HTML Artifact `zgy-liquid-glass-motion-lab.html`（对称 SDF 位移图 + 三通道 RGB `feDisplacementMap` + 双层 `screen`/`overlay` 光边 + 实时阻尼弹簧调参）。
+- 尚未实测边界：真实 Tauri 原生桌面打包窗口、长时间 GPU 合成帧率采样、Firefox / Safari 实际渲染回退、交互式 `maya.exe` GUI 停靠窗口、`mayapy`（Maya 2024–2027）下 `1.13.x` 复跑及物理 100 / 125 / 150% 多显示器。
+
+---
+
 # 1.13.5 补全 7 个高频 Web 组件缺口（33 组件）与主题语义令牌完善验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom`。

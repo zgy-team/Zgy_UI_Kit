@@ -34,11 +34,12 @@ withDefaults(defineProps<ZStatusBarProps>(), {
 <style scoped>
 .zgy-statusbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--zgy-sp-md);
+  gap: 4px var(--zgy-sp-md);
   min-height: 28px;
-  padding: 0 var(--zgy-sp-lg);
+  padding: 4px var(--zgy-sp-lg);
   border-radius: var(--zgy-r-md);
   border: 1px solid var(--zgy-hairline);
   background: var(--zgy-status-bar-bg);
@@ -52,6 +53,9 @@ withDefaults(defineProps<ZStatusBarProps>(), {
   align-items: center;
   gap: var(--zgy-sp-md);
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -67,6 +71,9 @@ withDefaults(defineProps<ZStatusBarProps>(), {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .zgy-statusbar__dot {

@@ -17,6 +17,7 @@ import {
   ZGraphNode,
   ZGraphPort,
   ZInput,
+  ZLiquidGlass,
   ZList,
   ZLogView,
   ZMenu,
@@ -50,6 +51,7 @@ import {
   type ZTreeNode,
   type ZgyQualityTier,
   type ZgyThemeId,
+  type ZLiquidGlassMode,
 } from "@zgy-ui/vue";
 
 const theme = ref<ZgyThemeId>("liquid-dark");
@@ -57,6 +59,46 @@ const quality = ref<ZgyQualityTier>("full");
 const reducedMotion = ref(false);
 const viewportMode = ref<"full" | "tablet" | "narrow">("full");
 const page = ref("overview");
+
+// Live optical Liquid Glass stage state
+const glassMode = ref<ZLiquidGlassMode>("shader");
+const glassDisplacement = ref(54);
+const glassAberration = ref(1.8);
+const glassBlur = ref(8);
+const glassElasticity = ref(0.16);
+const lensPos = ref({ x: 88, y: 54 });
+const lensDrag = ref<{ pid: number; startX: number; startY: number; origX: number; origY: number } | null>(null);
+const glassStageRef = ref<HTMLElement | null>(null);
+
+const onLensDown = (e: PointerEvent) => {
+  const el = e.currentTarget as HTMLElement;
+  el.setPointerCapture?.(e.pointerId);
+  lensDrag.value = {
+    pid: e.pointerId,
+    startX: e.clientX,
+    startY: e.clientY,
+    origX: lensPos.value.x,
+    origY: lensPos.value.y,
+  };
+};
+
+const onLensMove = (e: PointerEvent) => {
+  const drag = lensDrag.value;
+  if (!drag || drag.pid !== e.pointerId) return;
+  const stage = glassStageRef.value;
+  const maxX = stage ? Math.max(0, stage.clientWidth - 292) : 400;
+  const maxY = stage ? Math.max(0, stage.clientHeight - 104) : 140;
+  lensPos.value = {
+    x: Math.max(0, Math.min(maxX, Math.round(drag.origX + (e.clientX - drag.startX)))),
+    y: Math.max(0, Math.min(maxY, Math.round(drag.origY + (e.clientY - drag.startY)))),
+  };
+};
+
+const onLensUp = (e: PointerEvent) => {
+  if (lensDrag.value && lensDrag.value.pid === e.pointerId) {
+    lensDrag.value = null;
+  }
+};
 
 const sidebarItems: ZSidebarItem[] = [
   { id: "overview", label: "Overview", icon: "sparkles" },
@@ -510,8 +552,9 @@ const swatches = computed(() => {
         />
 
         <main class="demo-main">
+          <Transition name="zgy-page" mode="out-in">
           <!-- OVERVIEW -->
-          <template v-if="page === 'overview'">
+          <div v-if="page === 'overview'" key="overview" class="demo-stack">
             <div class="demo-grid">
               <ZCard variant="stat" title="Active Renderer">
                 <div class="demo-stat">Vue 3 + TS</div>
@@ -526,6 +569,120 @@ const swatches = computed(() => {
                 <div class="demo-label">~22 mounted DOM rows at any scroll offset</div>
               </ZCard>
             </div>
+
+            <ZCard
+              title="Liquid Glass Optical Engine"
+              subtitle="Cached SDF rounded-bevel SVG feDisplacementMap + 3-channel RGB dispersion + spring elasticity (drag the lens)"
+            >
+              <template #actions>
+                <ZButton
+                  size="sm"
+                  variant="ghost"
+                  :active="glassMode === 'shader'"
+                  @click="glassMode = 'shader'"
+                >
+                  Shader
+                </ZButton>
+                <ZButton
+                  size="sm"
+                  variant="ghost"
+                  :active="glassMode === 'standard'"
+                  @click="glassMode = 'standard'"
+                >
+                  Standard
+                </ZButton>
+                <ZButton
+                  size="sm"
+                  variant="ghost"
+                  :active="glassMode === 'prominent'"
+                  @click="glassMode = 'prominent'"
+                >
+                  Prominent
+                </ZButton>
+              </template>
+
+              <div ref="glassStageRef" class="demo-glass-stage">
+                <div class="demo-glass-stage__rings" aria-hidden="true" />
+                <div class="demo-glass-stage__bars" aria-hidden="true">
+                  <span style="background: linear-gradient(90deg, #5ba4f5, #9bd0ff)" />
+                  <span style="background: linear-gradient(90deg, #6fa88e, #c9a563)" />
+                  <span style="background: linear-gradient(90deg, #c4747c, #7c93b8)" />
+                </div>
+                <div class="demo-glass-stage__copy" aria-hidden="true">
+                  <div class="demo-glass-stage__kicker">SNELL REFRACTION · SDF BEZEL · RGB DISPERSION</div>
+                  <div class="demo-glass-stage__headline">Optical Liquid Glass</div>
+                  <div class="demo-glass-stage__sub">Drag the lens over lines, spectrum bars, and typography to inspect live edge bending.</div>
+                </div>
+
+                <div
+                  class="demo-glass-lens-wrap"
+                  :style="{ transform: `translate3d(${lensPos.x}px, ${lensPos.y}px, 0)` }"
+                  @pointerdown="onLensDown"
+                  @pointermove="onLensMove"
+                  @pointerup="onLensUp"
+                  @pointercancel="onLensUp"
+                >
+                  <ZLiquidGlass
+                    :mode="glassMode"
+                    :displacement-scale="glassDisplacement"
+                    :aberration-intensity="glassAberration"
+                    :blur-amount="glassBlur"
+                    :elasticity="glassElasticity"
+                    :corner-radius="26"
+                    interactive
+                    class="demo-glass-lens"
+                  >
+                    <div class="demo-glass-lens__inner">
+                      <span class="demo-glass-lens__badge">LIVE</span>
+                      <div>
+                        <div class="demo-glass-lens__title">Refractive Lens</div>
+                        <div class="demo-glass-lens__meta">{{ glassMode }} · scale {{ glassDisplacement }} · rgb {{ glassAberration.toFixed(1) }}</div>
+                      </div>
+                    </div>
+                  </ZLiquidGlass>
+                </div>
+
+                <div class="demo-glass-pills">
+                  <ZLiquidGlass
+                    :mode="glassMode"
+                    :displacement-scale="Math.round(glassDisplacement * 0.72)"
+                    :aberration-intensity="glassAberration"
+                    :blur-amount="Math.max(4, glassBlur - 2)"
+                    :elasticity="glassElasticity"
+                    :corner-radius="999"
+                    interactive
+                    @click="pushToast({ title: 'Optical Action', message: 'Elastic spring pill pressed', tone: 'info' })"
+                  >
+                    <span class="demo-glass-pill">Elastic Pill</span>
+                  </ZLiquidGlass>
+                  <ZLiquidGlass
+                    :mode="glassMode"
+                    :displacement-scale="Math.round(glassDisplacement * 0.72)"
+                    :aberration-intensity="glassAberration"
+                    :blur-amount="Math.max(4, glassBlur - 2)"
+                    :elasticity="glassElasticity"
+                    :corner-radius="999"
+                    interactive
+                    @click="lensPos = { x: 88, y: 54 }"
+                  >
+                    <span class="demo-glass-pill">Center Lens</span>
+                  </ZLiquidGlass>
+                </div>
+              </div>
+
+              <div class="demo-grid">
+                <ZSlider v-model="glassDisplacement" :min="0" :max="120" :default-value="54" show-value aria-label="Displacement scale" />
+                <ZSlider v-model="glassAberration" :min="0" :max="4" :step="0.1" :default-value="1.8" show-value aria-label="Chromatic aberration" />
+                <ZSlider v-model="glassBlur" :min="0" :max="24" :default-value="8" show-value aria-label="Blur amount" />
+                <ZSlider v-model="glassElasticity" :min="0" :max="0.4" :step="0.02" :default-value="0.16" show-value aria-label="Elasticity" />
+              </div>
+              <div class="demo-glass-labels">
+                <span>Displacement: <strong>{{ glassDisplacement }}</strong></span>
+                <span>Aberration: <strong>{{ glassAberration.toFixed(1) }}</strong></span>
+                <span>Blur: <strong>{{ glassBlur }}px</strong></span>
+                <span>Elasticity: <strong>{{ glassElasticity.toFixed(2) }}</strong></span>
+              </div>
+            </ZCard>
 
             <ZCard
               title="One Design System, Two Native Renderers"
@@ -554,10 +711,10 @@ const swatches = computed(() => {
               />
               <ZSkeleton variant="text" :lines="2" />
             </ZCard>
-          </template>
+          </div>
 
           <!-- CONTROLS -->
-          <template v-else-if="page === 'controls'">
+          <div v-else-if="page === 'controls'" key="controls" class="demo-stack">
             <div class="demo-grid">
               <ZCard title="Buttons & Feedback" subtitle="Pointer specular in Liquid Glass, crisp flat keycaps otherwise">
                 <div class="demo-row">
@@ -618,10 +775,10 @@ const swatches = computed(() => {
               <ZDivider />
               <ZRadioGroup v-model="radioVal" :options="radioOptions" orientation="horizontal" variant="card" />
             </ZCard>
-          </template>
+          </div>
 
           <!-- LAYOUT & OVERLAYS -->
-          <template v-else-if="page === 'layout'">
+          <div v-else-if="page === 'layout'" key="layout" class="demo-stack">
             <ZCard title="Tabs, Menus, Dialogs & Tooltips">
               <ZTabs
                 v-model="activeTab"
@@ -691,10 +848,10 @@ const swatches = computed(() => {
                 </ZSplitPane>
               </div>
             </ZCard>
-          </template>
+          </div>
 
           <!-- DATA & CONSOLE -->
-          <template v-else-if="page === 'data'">
+          <div v-else-if="page === 'data'" key="data" class="demo-stack">
             <ZCard title="Virtualized 20,000-Row List" subtitle="Constant DOM window; Ctrl/Shift multi-select; zero per-row blur">
               <template #actions>
                 <ZBadge tone="info">{{ selectedRows.length }} selected</ZBadge>
@@ -728,29 +885,28 @@ const swatches = computed(() => {
               <ZLogView :entries="logs" :height="220" @clear="logs = []" />
             </ZCard>
 
-            <div class="demo-grid">
-              <ZCard title="Sortable Virtual Table (1,000 rows)">
-                <ZTable
-                  v-model:selected-key="tableSelected"
-                  :columns="tableColumns"
-                  :rows="tableRows"
-                  :height="220"
-                />
-              </ZCard>
-              <ZCard title="Scene Hierarchy Tree">
-                <ZSearchField v-model="treeFilter" placeholder="Filter tree…" />
-                <ZTree
-                  v-model:selected-key="treeSelected"
-                  v-model:expanded-keys="treeExpanded"
-                  :nodes="treeNodes"
-                  :filter="treeFilter"
-                />
-              </ZCard>
-            </div>
-          </template>
+            <ZCard title="Sortable Virtual Table (1,000 rows)">
+              <ZTable
+                v-model:selected-key="tableSelected"
+                :columns="tableColumns"
+                :rows="tableRows"
+                :height="220"
+              />
+            </ZCard>
+
+            <ZCard title="Scene Hierarchy Tree">
+              <ZSearchField v-model="treeFilter" placeholder="Filter tree…" />
+              <ZTree
+                v-model:selected-key="treeSelected"
+                v-model:expanded-keys="treeExpanded"
+                :nodes="treeNodes"
+                :filter="treeFilter"
+              />
+            </ZCard>
+          </div>
 
           <!-- NODE GRAPH -->
-          <template v-else-if="page === 'graph'">
+          <div v-else-if="page === 'graph'" key="graph" class="demo-stack">
             <ZCard
               title="Node Editor Visual Primitives"
               subtitle="Pure UI building blocks — workflow compilation, DCC IPC, and execution stay in host apps"
@@ -837,7 +993,8 @@ const swatches = computed(() => {
                 </div>
               </div>
             </ZCard>
-          </template>
+          </div>
+          </Transition>
         </main>
       </div>
 
