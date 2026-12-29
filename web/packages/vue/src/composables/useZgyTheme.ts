@@ -1,11 +1,13 @@
 import { computed, inject, provide, ref, watchEffect, type ComputedRef, type InjectionKey, type Ref } from "vue";
 import { normalizeThemeId, type ZgyQualityTier, type ZgyThemeId, type ZgyThemeInput } from "@zgy-ui/tokens";
+import { supportsSvgBackdropRefraction } from "../utils/liquidDisplacement";
 
 export interface ZgyThemeContext {
   theme: ComputedRef<ZgyThemeId>;
   quality: ComputedRef<ZgyQualityTier>;
   reducedMotion: ComputedRef<boolean>;
   effectiveMotionReduced: ComputedRef<boolean>;
+  refractActive: ComputedRef<boolean>;
   setTheme: (next: ZgyThemeInput) => void;
   setQuality: (next: ZgyQualityTier) => void;
   setReducedMotion: (next: boolean) => void;
@@ -44,12 +46,16 @@ export function createZgyThemeContext(
   const effectiveMotionReduced = computed(
     () => reducedMotionRef.value || systemReduced.value || qualityRef.value === "minimal",
   );
+  const refractActive = computed(
+    () => theme.value === "liquid-dark" && quality.value === "full" && supportsSvgBackdropRefraction(),
+  );
 
   const ctx: ZgyThemeContext = {
     theme,
     quality,
     reducedMotion,
     effectiveMotionReduced,
+    refractActive,
     setTheme: (next) => {
       themeRef.value = normalizeThemeId(next);
     },
@@ -72,11 +78,15 @@ export function useZgyTheme(): ZgyThemeContext {
   const fallbackTheme = ref<ZgyThemeId>("liquid-dark");
   const fallbackQuality = ref<ZgyQualityTier>("full");
   const fallbackReduced = ref(false);
+  const refractActive = computed(
+    () => fallbackTheme.value === "liquid-dark" && fallbackQuality.value === "full" && supportsSvgBackdropRefraction(),
+  );
   return {
     theme: computed(() => fallbackTheme.value),
     quality: computed(() => fallbackQuality.value),
     reducedMotion: computed(() => fallbackReduced.value),
     effectiveMotionReduced: computed(() => fallbackReduced.value || fallbackQuality.value === "minimal"),
+    refractActive,
     setTheme: (next) => {
       fallbackTheme.value = normalizeThemeId(next);
     },
@@ -97,6 +107,7 @@ export function usePortalAttrs() {
     "data-zgy-theme": ctx.theme.value,
     "data-zgy-quality": ctx.quality.value,
     "data-zgy-motion": ctx.effectiveMotionReduced.value ? "reduced" : "full",
+    "data-zgy-refract": ctx.refractActive.value ? "on" : "off",
   }));
 }
 

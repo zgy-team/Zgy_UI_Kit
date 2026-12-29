@@ -126,6 +126,13 @@ body {
   border: 1px solid var(--zgy-hairline);
 }
 
+[data-zgy-theme="liquid-dark"] .demo-swatch,
+[data-zgy-theme="frosted-dark"] .demo-swatch {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(18, 24, 38, 0.28));
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
 .demo-swatch__chip {
   height: 26px;
   border-radius: 5px;

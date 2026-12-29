@@ -1,6 +1,6 @@
 {
   "name": "@zgy-ui/vue",
-  "version": "1.13.6",
+  "version": "1.13.7",
   "description": "Cross-platform Vue 3 + TypeScript UI component library for Zgy UI Kit (Liquid Glass & Flat themes).",
   "type": "module",
   "license": "Apache-2.0",

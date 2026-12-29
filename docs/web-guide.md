@@ -68,7 +68,7 @@ const quality = ref<ZgyQualityTier>("full");
 ## 主题、画质降级与动效
 
 - **主题 ID**（与 Python 完全一致）：
-  - `liquid-dark`（兼容别名 `frosted-dark`）：克制现代磨砂玻璃材质（`backdrop-filter` 仅用于卡片、工具栏/侧栏与弹层；列表行与常规输入绝不使用逐行模糊）
+  - `liquid-dark`（兼容别名 `frosted-dark`）：统一真实 **Liquid Glass** 光学材质（`ZThemeProvider` 共享缓存 SDF SVG `feDisplacementMap` 折射 + 清透低模糊晶面 + `1.5px` 菲涅耳光边，覆盖工具栏/侧栏/卡片/统计卡/状态栏/弹窗/菜单/按钮/节点；列表、表格、树与日志行内严格零逐行模糊）
   - `daiqing-dark`：黛青现代扁平深色（零模糊、清晰亮度层级）
   - `heritage`：藏青现代扁平深色（零模糊、沉金强调色）
 - **画质档位**（`quality`）：`full` / `reduced` / `minimal`。`minimal` 档自动关闭 `backdrop-filter`、微颗粒肌理与指针高光，动效立即收敛。可搭配零空转定时器的 `usePerformanceGuard()`（迟滞升降级，对齐 Python `zgy_ui.performance`）按实测帧耗时自动切换。

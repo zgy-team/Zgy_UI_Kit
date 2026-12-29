@@ -225,5 +225,37 @@ describe("Extended gap-closing components", () => {
     );
     expect(minimal.find(".zgy-liquid").classes()).toContain("zgy-liquid--flat");
     expect(minimal.find(".zgy-liquid__rim").exists()).toBe(false);
+
+    // ZThemeProvider stamps data-zgy-refract and propagates it to Teleported overlays.
+    expect(liquid.find(".zgy-root").attributes("data-zgy-refract")).toBe("off");
+    expect(flat.find(".zgy-root").attributes("data-zgy-refract")).toBe("off");
+    expect(minimal.find(".zgy-root").attributes("data-zgy-refract")).toBe("off");
+  });
+
+  it("ZThemeProvider propagates data-zgy-refract to Teleported ZPopover", async () => {
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(ZThemeProvider, { theme: "liquid-dark", quality: "full" }, () =>
+              h(
+                ZPopover,
+                { title: "Glass Popover" },
+                {
+                  default: () => h("button", "Toggle"),
+                  content: () => h("span", "Crystal body"),
+                },
+              ),
+            );
+        },
+      }),
+      { attachTo: document.body },
+    );
+    await wrapper.find("button").trigger("click");
+    await nextTick();
+    const panel = document.body.querySelector(".zgy-popover") as HTMLElement;
+    expect(panel).not.toBeNull();
+    expect(panel.getAttribute("data-zgy-refract")).toBe("off");
+    wrapper.unmount();
   });
 });

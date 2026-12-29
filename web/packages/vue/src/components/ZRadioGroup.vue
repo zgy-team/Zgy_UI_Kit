@@ -152,7 +152,8 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
 
 .zgy-radio--card.zgy-radio--checked {
   background: var(--zgy-selected);
-  border-color: var(--zgy-accent);
+  border-color: var(--zgy-highlight);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .zgy-radio--disabled {

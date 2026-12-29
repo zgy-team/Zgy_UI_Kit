@@ -1,3 +1,26 @@
+# 1.13.7 全库 `liquid-dark` 主题统一升级为真实光学液态玻璃验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。
+
+## 自动化验证与基准
+
+- `design-tokens/sync_tokens.py --check`：**PASS**（`liquid-dark.web` 升级为 `glass_blur: 11px`、`glass_saturate: 185%`、`glass_brightness: 1.10`、`glass_surface: rgba(20, 26, 38, 0.24)`、`glass_surface_strong: rgba(18, 24, 36, 0.44)`、`overlay_bg: rgba(14, 18, 28, 0.88)`、`status_bar_bg: rgba(18, 24, 36, 0.28)`）。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `127.90 kB` / `dist/zgy-ui.css` `100.25 kB` / graph chunk `40.19 kB`；`@zgy-ui/demo` `229.73 kB` / CSS `105.63 kB`）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**34 / 34 PASS**（4 个测试文件，902ms；新增 `ZThemeProvider` 向 Teleport `ZPopover` 传播 `data-zgy-refract` 属性断言）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `150.39 ms` / 切主题 `37.65 ms`；20k `ZList` 挂载 `13.01 ms` / 60 步滚动 med `0.01 ms` p95 `0.08 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `41.68 ms` / 过滤 p95 `17.5 ms`；`ZSlider` + `ZSplitPane` 100 次更新 med `0.51 ms` p95 `0.91 ms`；100n/150e 挂载 `145.67 ms` / 60 帧拖拽 med `1.37 ms` p95 `3.39 ms`；10k `ZTable` 挂载 `12.47 ms` / 排序 `11.4 ms` / 60 步滚动 med `0.03 ms` p95 `0.08 ms`（`maxDomRows=20`）。
+- Python 回归（顺序执行）：`unittest` **114 / 114 PASS**（50.978s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**（`PySide6`, `Python 3.13`）。
+
+## 真实 Chromium 视觉巡检与当轮精修
+
+- 在 `vite preview`（`http://localhost:4173`）全量巡检全部 5 个页面（`Overview` / `Controls` / `Layout & Overlays` / `Data & Console` / `Node Graph`）及 3 套主题，**0 未捕获 JS 异常**；确认 `data-zgy-refract="on"` 在 `Liquid Glass` 下正常挂载与合成（无黑边裁切），且在 `Daiqing Flat` / `Heritage Flat` 下为 `0` 零泄漏。
+- 当轮完成 3 项实景视觉精修：
+  1. `Actions Menu` / `Popover` 在 `rgba(16, 20, 30, 0.76)` 下存在背景文字透出 → 提升至 `overlay_bg: rgba(14, 18, 28, 0.88)` + `blur(22px)`，保持厚玻璃光边同时恢复清晰可读性。
+  2. 激活态按钮（`Shader` / `Full` 等）、选中单选卡片与过滤标签的生硬蓝色线框 → 替换为通透发光的晶面玻璃胶囊（`inset 0 1px 0 rgba(255,255,255,0.52)` 与低对比柔边），并同步柔和化输入框焦点边框。
+  3. 调整 `Overview` 光学舞台 `Refractive Lens` 默认坐标（`x: 148, y: 20`），避免默认压住 `Optical Liquid Glass` 大标题。
+- 尚未实测边界：真实 Tauri 原生桌面打包窗口、长时间 GPU 合成帧率采样、Firefox / Safari 实际回退效果、交互式 `maya.exe` GUI 停靠窗口、`mayapy`（Maya 2024–2027）下 `1.13.x` 复跑及物理 100 / 125 / 150% 多显示器。
+
+---
+
 # 1.13.6 真实光学 `ZLiquidGlass` 折射引擎与可打断弹簧物理动效验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。

@@ -1,5 +1,8 @@
 export type ZLiquidGlassMode = "shader" | "standard" | "prominent";
 
+export const SHARED_SURFACE_FILTER_ID = "zgy-liquid-surface-refract";
+export const SHARED_PILL_FILTER_ID = "zgy-liquid-pill-refract";
+
 const NEUTRAL_DISPLACEMENT_MAP =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 

@@ -150,7 +150,10 @@ const onClick = (event: MouseEvent) => {
 
 .zgy-btn--active:not(:disabled) {
   background: var(--zgy-selected);
-  border-color: var(--zgy-accent);
+  border-color: var(--zgy-highlight);
+  color: var(--zgy-text);
+  font-weight: var(--zgy-fw-section);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .zgy-btn--primary {

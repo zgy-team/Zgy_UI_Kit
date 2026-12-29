@@ -1,5 +1,14 @@
 # 更新记录
 
+## 1.13.7 · 全库 `liquid-dark` 主题统一升级为真实光学液态玻璃
+- **共享文档级 SVG 折射引擎**（`ZThemeProvider.vue`、`useZgyTheme.ts`、`liquidDisplacement.ts`）：
+  - 在 Chromium + `liquid-dark` + `quality="full"` 下由 `ZThemeProvider` 统一挂载唯一一份零尺寸共享 `<svg>`（含模块级防重入锁），定义 `zgy-liquid-surface-refract`（面板/浮层）与 `zgy-liquid-pill-refract`（工具栏）两个对称三通道 R/G/B `feDisplacementMap` 滤镜，并经 `usePortalAttrs()` 将 `data-zgy-refract` 自动传播至所有 Teleport 弹层。
+  - 滤镜严格仅作用于 `::before` 背景层（`z-index: -1` + `isolation: isolate`），保持前景文字 100% 锐利；Firefox / Safari / `reduced` / `minimal` 与两套扁平主题自动零成本关闭。
+- **全库液态玻璃厚度层级统一**（`design-tokens/tokens.json`、`materials.css`、`style.css`）：
+  - `liquid-dark` 令牌升级为清透折射晶面：`glass_blur: 11px`、`glass_saturate: 185%`、`glass_brightness: 1.10`、`glass_surface: rgba(20,26,38,0.24)`、`glass_surface_strong: rgba(18,24,36,0.44)`、`overlay_bg: rgba(14,18,28,0.88)`（配合 `blur(22px)` 兼顾厚玻璃质感与清晰可读）、`status_bar_bg: rgba(18,24,36,0.28)`。
+  - 统一 `ZToolbar`、`ZSidebar`、`ZCard`（含 `stat` / `inset` 统计卡）、`ZStatusBar`、`ZDialog`、`ZPopover`、`ZMenu`、`ZSelect`、`ZToastContainer`、`ZButton`（激活态改为透亮晶面胶囊、移除廉价蓝线框）、输入框、`ZAlert`、`ZRadioGroup`（选中卡片改为晶面柔光）、`ZLogView` 过滤标签、`ZGraphNode` 与演示站色板卡的晶透玻璃 + `inset: 0` 1.5px `overlay` 菲涅耳光边，消除割裂的实心灰底板。
+  - 升级整页 `ambient` 光场为柔和可折射建筑光带 + 低对比微网格/轮廓环；高密度列表/表格/树/日志行内严格保持零 `backdrop-filter` 与零 SVG 滤镜。
+
 ## 1.13.6 · 真实光学 `ZLiquidGlass` 折射引擎与可打断弹簧物理动效
 - **新增真实光学折射组件 `ZLiquidGlass`**（参考 `rdev/liquid-glass-react` 架构，`@zgy-ui/vue` 达 **34** 个组件）：
   - 新增分桶缓存 SDF 圆角棱边位移图生成器 `generateLiquidDisplacementMap()`（`web/packages/vue/src/utils/liquidDisplacement.ts`，支持 `shader` / `standard` / `prominent` 三种光学预设、尺寸/圆角分桶缓存上限 32 条与 SSR/`happy-dom` 安全回退，绝不逐帧生成画布）。

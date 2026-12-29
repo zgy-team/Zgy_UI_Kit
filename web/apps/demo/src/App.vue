@@ -66,7 +66,7 @@ const glassDisplacement = ref(54);
 const glassAberration = ref(1.8);
 const glassBlur = ref(8);
 const glassElasticity = ref(0.16);
-const lensPos = ref({ x: 88, y: 54 });
+const lensPos = ref({ x: 148, y: 20 });
 const lensDrag = ref<{ pid: number; startX: number; startY: number; origX: number; origY: number } | null>(null);
 const glassStageRef = ref<HTMLElement | null>(null);
 
@@ -663,7 +663,7 @@ const swatches = computed(() => {
                     :elasticity="glassElasticity"
                     :corner-radius="999"
                     interactive
-                    @click="lensPos = { x: 88, y: 54 }"
+                    @click="lensPos = { x: 148, y: 20 }"
                   >
                     <span class="demo-glass-pill">Center Lens</span>
                   </ZLiquidGlass>

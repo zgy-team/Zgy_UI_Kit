@@ -5,7 +5,7 @@ Qt-dependent symbols are resolved lazily on attribute access so CLI updaters
 and non-Qt hosts (such as Blender's stdlib bridge) can inspect version, tokens
 and theme metadata safely.
 """
-__version__ = "1.13.6"
+__version__ = "1.13.7"
 
 from .theme import PALETTE, THEMES, THEME_IDS, theme, theme_for, apply_theme, normalize_theme
 from .tokens import TOKENS, metrics_for
