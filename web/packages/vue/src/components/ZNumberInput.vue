@@ -183,6 +183,7 @@ const onKeyDown = (e: KeyboardEvent) => {
   color: inherit;
   font-family: var(--zgy-font-mono);
   font-size: var(--zgy-fs-small);
+  font-variant-numeric: tabular-nums;
   outline: none;
 }
 

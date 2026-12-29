@@ -111,16 +111,17 @@ defineExpose({ openAt, close });
     <slot :open="open" />
   </span>
   <Teleport to="body">
-    <div
-      v-if="open"
-      ref="menuRef"
-      role="menu"
-      tabindex="-1"
-      class="zgy-menu zgy-overlay-surface"
-      v-bind="portalAttrs"
-      :style="style"
-      @keydown="onKeyDown"
-    >
+    <Transition name="zgy-pop">
+      <div
+        v-if="open"
+        ref="menuRef"
+        role="menu"
+        tabindex="-1"
+        class="zgy-menu zgy-overlay-surface"
+        v-bind="portalAttrs"
+        :style="style"
+        @keydown="onKeyDown"
+      >
       <template v-for="(item, idx) in items" :key="item.id">
         <div v-if="item.separator" role="separator" class="zgy-menu__sep" />
         <button
@@ -148,6 +149,7 @@ defineExpose({ openAt, close });
         </button>
       </template>
     </div>
+    </Transition>
   </Teleport>
 </template>
 

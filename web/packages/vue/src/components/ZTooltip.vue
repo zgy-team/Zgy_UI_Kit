@@ -89,17 +89,19 @@ onBeforeUnmount(() => {
     <slot />
   </span>
   <Teleport to="body">
-    <div
-      v-if="visible"
-      :id="id"
-      ref="tipRef"
-      role="tooltip"
-      class="zgy-tooltip zgy-overlay-surface"
-      v-bind="portalAttrs"
-      :style="style"
-    >
-      {{ text }}
-    </div>
+    <Transition name="zgy-fade">
+      <div
+        v-if="visible"
+        :id="id"
+        ref="tipRef"
+        role="tooltip"
+        class="zgy-tooltip zgy-overlay-surface"
+        v-bind="portalAttrs"
+        :style="style"
+      >
+        {{ text }}
+      </div>
+    </Transition>
   </Teleport>
 </template>
 

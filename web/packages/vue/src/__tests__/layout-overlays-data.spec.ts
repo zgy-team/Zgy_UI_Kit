@@ -40,6 +40,9 @@ describe("Layout & Navigation components", () => {
 
     await tabs[0].trigger("keydown", { key: "ArrowDown" });
     expect(wrapper.emitted("update:modelValue")?.[0]).toEqual(["data"]);
+    // First-paint guard disables indicator slide transition until mounted frame settles.
+    expect(wrapper.find(".zgy-sidebar__indicator").exists()).toBe(true);
+    expect(wrapper.find(".zgy-sidebar__indicator--ready").exists()).toBe(false);
   });
 
   it("ZTabs supports line/segment variants and keyboard Arrow cycling", async () => {

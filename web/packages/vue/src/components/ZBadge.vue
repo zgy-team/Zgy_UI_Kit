@@ -31,6 +31,7 @@ withDefaults(defineProps<ZBadgeProps>(), {
   color: var(--zgy-muted);
   font-size: var(--zgy-fs-caption);
   font-weight: var(--zgy-fw-kicker);
+  font-variant-numeric: tabular-nums;
   line-height: 1.3;
   white-space: nowrap;
 }

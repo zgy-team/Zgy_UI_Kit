@@ -17,10 +17,10 @@
 .zgy-root--ambient[data-zgy-theme="frosted-dark"] {
   background-color: var(--zgy-canvas);
   background-image:
-    radial-gradient(ellipse 72% 52% at 18% 8%, rgba(88, 108, 134, 0.22), transparent 62%),
-    radial-gradient(ellipse 65% 48% at 84% 24%, rgba(74, 86, 104, 0.16), transparent 60%),
-    radial-gradient(ellipse 80% 56% at 52% 96%, rgba(56, 68, 86, 0.18), transparent 68%),
-    linear-gradient(160deg, #212429 0%, #17191d 48%, #121316 100%);
+    radial-gradient(ellipse 68% 48% at 16% 6%, rgba(102, 118, 140, 0.20), transparent 62%),
+    radial-gradient(ellipse 58% 44% at 86% 22%, rgba(82, 92, 108, 0.16), transparent 60%),
+    radial-gradient(ellipse 76% 52% at 50% 98%, rgba(62, 72, 88, 0.18), transparent 68%),
+    linear-gradient(155deg, #23262c 0%, #181a1f 48%, #121316 100%);
 }
 
 /* Flat themes ignore ambient textures cleanly and render calm solid canvas. */
@@ -36,15 +36,14 @@
   background: var(--zgy-glass-surface);
   border: 1px solid var(--zgy-soft-border);
   box-shadow: var(--zgy-shadow-surface);
+  background-clip: padding-box;
+  isolation: isolate;
 }
 
-/* Liquid Glass optical layering: frosted transmission + quiet hairline rim + micro-grain. */
+/* Liquid Glass optical layering: frosted transmission + directional refractive rim + micro-grain. */
 [data-zgy-theme="liquid-dark"] .zgy-surface,
 [data-zgy-theme="frosted-dark"] .zgy-surface {
-  border-top-color: var(--zgy-glass-border-top);
-  border-left-color: rgba(255, 255, 255, 0.11);
-  border-right-color: var(--zgy-soft-border);
-  border-bottom-color: var(--zgy-glass-border-bottom);
+  border-color: rgba(255, 255, 255, 0.04);
   box-shadow:
     inset 0 1px 0 var(--zgy-glass-specular),
     inset 0 -1px 0 var(--zgy-glass-caustic),
@@ -64,6 +63,36 @@
   background-size: 64px 64px;
   opacity: var(--zgy-glass-grain-opacity);
   mix-blend-mode: overlay;
+  z-index: 0;
+}
+
+/* Directional 1px refractive hairline rim using border-box mask exclusion. */
+[data-zgy-theme="liquid-dark"] .zgy-surface::after,
+[data-zgy-theme="frosted-dark"] .zgy-surface::after,
+[data-zgy-theme="liquid-dark"] .zgy-overlay-surface::after,
+[data-zgy-theme="frosted-dark"] .zgy-overlay-surface::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.06) 36%,
+    rgba(255, 255, 255, 0.02) 64%,
+    rgba(190, 214, 242, 0.13) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  z-index: 2;
 }
 
 /* Strong frosted overlay surface (dialogs, menus, popovers, tooltips). */
@@ -73,21 +102,68 @@
   background: var(--zgy-glass-surface-strong);
   border: 1px solid var(--zgy-border);
   box-shadow: var(--zgy-shadow-overlay);
+  background-clip: padding-box;
+  isolation: isolate;
 }
 
 [data-zgy-theme="liquid-dark"] .zgy-overlay-surface,
 [data-zgy-theme="frosted-dark"] .zgy-overlay-surface {
-  border-top-color: var(--zgy-glass-border-top);
-  border-bottom-color: var(--zgy-glass-border-bottom);
+  border-color: rgba(255, 255, 255, 0.05);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
     inset 0 -1px 0 var(--zgy-glass-caustic),
     var(--zgy-shadow-overlay);
   backdrop-filter: blur(var(--zgy-glass-blur)) saturate(var(--zgy-glass-saturate));
   -webkit-backdrop-filter: blur(var(--zgy-glass-blur)) saturate(var(--zgy-glass-saturate));
 }
 
-/* Minimal quality disables backdrop-filter entirely to protect low-end GPUs. */
+/* Subtle translucent crystal controls strictly for Liquid Glass (Flat themes remain solid). */
+[data-zgy-theme="liquid-dark"] .zgy-btn--secondary:not(:disabled),
+[data-zgy-theme="frosted-dark"] .zgy-btn--secondary:not(:disabled) {
+  background: linear-gradient(180deg, rgba(64, 68, 78, 0.56), rgba(40, 43, 50, 0.62));
+  border-color: rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+[data-zgy-theme="liquid-dark"] .zgy-btn--secondary:hover:not(:disabled),
+[data-zgy-theme="frosted-dark"] .zgy-btn--secondary:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(78, 83, 95, 0.66), rgba(48, 52, 60, 0.70));
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+[data-zgy-theme="liquid-dark"] .zgy-btn--accent-outline:not(:disabled),
+[data-zgy-theme="frosted-dark"] .zgy-btn--accent-outline:not(:disabled) {
+  background: rgba(38, 41, 48, 0.52);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+[data-zgy-theme="liquid-dark"] .zgy-select:not(:disabled),
+[data-zgy-theme="frosted-dark"] .zgy-select:not(:disabled) {
+  background: rgba(18, 20, 24, 0.56);
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+[data-zgy-theme="liquid-dark"] .zgy-tabs--segment .zgy-tabs__list,
+[data-zgy-theme="frosted-dark"] .zgy-tabs--segment .zgy-tabs__list {
+  background: rgba(14, 16, 20, 0.52);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+[data-zgy-theme="liquid-dark"] .zgy-tabs--segment .zgy-tabs__thumb,
+[data-zgy-theme="frosted-dark"] .zgy-tabs--segment .zgy-tabs__thumb {
+  background: linear-gradient(180deg, rgba(72, 76, 86, 0.72), rgba(50, 54, 62, 0.78));
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 4px rgba(0, 0, 0, 0.30);
+}
+
+[data-zgy-theme="liquid-dark"] .zgy-switch:not(.zgy-switch--on):not(.zgy-switch--disabled) .zgy-switch__track,
+[data-zgy-theme="frosted-dark"] .zgy-switch:not(.zgy-switch--on):not(.zgy-switch--disabled) .zgy-switch__track {
+  background: rgba(14, 16, 20, 0.58);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Minimal quality disables backdrop-filter, grain, and refractive rims to protect low-end GPUs. */
 [data-zgy-quality="minimal"] .zgy-surface,
 [data-zgy-quality="minimal"] .zgy-overlay-surface,
 [data-zgy-theme="daiqing-dark"] .zgy-surface,
@@ -99,7 +175,9 @@
 }
 
 [data-zgy-quality="minimal"] .zgy-surface::before,
-[data-zgy-quality="reduced"] .zgy-surface::before {
+[data-zgy-quality="reduced"] .zgy-surface::before,
+[data-zgy-quality="minimal"] .zgy-surface::after,
+[data-zgy-quality="minimal"] .zgy-overlay-surface::after {
   display: none;
 }
 
@@ -129,6 +207,65 @@
 [data-zgy-theme="frosted-dark"]:not([data-zgy-quality="minimal"]):not([data-zgy-quality="reduced"]):not([data-zgy-motion="reduced"])
   .zgy-specular[data-zgy-hover="true"]:not(:disabled):not([aria-disabled="true"])::after {
   opacity: 1;
+}
+
+/* Interruptible GPU-only overlay & notification transitions (auto 0ms in reduced/minimal). */
+.zgy-fade-enter-active,
+.zgy-fade-leave-active {
+  transition: opacity var(--zgy-dur-hover) var(--zgy-ease-standard);
+}
+.zgy-fade-enter-from,
+.zgy-fade-leave-to {
+  opacity: 0;
+}
+
+.zgy-pop-enter-active,
+.zgy-pop-leave-active {
+  transition:
+    opacity var(--zgy-dur-selection) var(--zgy-ease-standard),
+    transform var(--zgy-dur-selection) var(--zgy-ease-standard);
+  transform-origin: top center;
+}
+.zgy-pop-enter-from,
+.zgy-pop-leave-to {
+  opacity: 0;
+  transform: translateY(4px) scale(0.985);
+}
+
+.zgy-modal-enter-active,
+.zgy-modal-leave-active {
+  transition: opacity var(--zgy-dur-panel) var(--zgy-ease-standard);
+}
+.zgy-modal-enter-active .zgy-dialog,
+.zgy-modal-leave-active .zgy-dialog {
+  transition:
+    transform var(--zgy-dur-panel) var(--zgy-ease-standard),
+    opacity var(--zgy-dur-panel) var(--zgy-ease-standard);
+}
+.zgy-modal-enter-from,
+.zgy-modal-leave-to {
+  opacity: 0;
+}
+.zgy-modal-enter-from .zgy-dialog,
+.zgy-modal-leave-to .zgy-dialog {
+  opacity: 0;
+  transform: translateY(8px) scale(0.975);
+}
+
+.zgy-toast-enter-active,
+.zgy-toast-leave-active,
+.zgy-toast-move {
+  transition:
+    transform var(--zgy-dur-toast) var(--zgy-ease-standard),
+    opacity var(--zgy-dur-toast) var(--zgy-ease-standard);
+}
+.zgy-toast-enter-from,
+.zgy-toast-leave-to {
+  opacity: 0;
+  transform: translateY(10px) scale(0.97);
+}
+.zgy-toast-leave-active {
+  position: relative;
 }
 
 /* Compact hairline utility. */

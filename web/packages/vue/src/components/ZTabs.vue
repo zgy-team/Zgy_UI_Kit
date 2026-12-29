@@ -28,6 +28,7 @@ const emit = defineEmits<{
 }>();
 
 const tabRefs = ref<Array<HTMLButtonElement | null>>([]);
+const thumbReady = ref(false);
 const thumbStyle = ref<Record<string, string>>({ opacity: "0" });
 
 const updateThumb = () => {
@@ -52,7 +53,14 @@ const updateThumb = () => {
   }
 };
 
-onMounted(() => nextTick(updateThumb));
+onMounted(() => {
+  nextTick(() => {
+    updateThumb();
+    requestAnimationFrame(() => {
+      thumbReady.value = true;
+    });
+  });
+});
 watch(
   () => [props.modelValue, props.variant, props.items.length],
   () => nextTick(updateThumb),
@@ -88,7 +96,12 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
 <template>
   <div class="zgy-tabs" :class="`zgy-tabs--${variant}`">
     <div class="zgy-tabs__list" role="tablist" :aria-label="ariaLabel">
-      <div class="zgy-tabs__thumb" :style="thumbStyle" aria-hidden="true" />
+      <div
+        class="zgy-tabs__thumb"
+        :class="{ 'zgy-tabs__thumb--ready': thumbReady }"
+        :style="thumbStyle"
+        aria-hidden="true"
+      />
       <button
         v-for="(item, idx) in items"
         :key="item.id"
@@ -148,6 +161,10 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
   position: absolute;
   left: 0;
   pointer-events: none;
+  transition: none;
+}
+
+.zgy-tabs__thumb--ready {
   transition:
     transform var(--zgy-dur-selection) var(--zgy-ease-standard),
     width var(--zgy-dur-selection) var(--zgy-ease-standard),

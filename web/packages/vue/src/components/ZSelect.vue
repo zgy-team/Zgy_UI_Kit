@@ -166,14 +166,15 @@ useDismiss(open, () => [triggerRef.value, popoverRef.value], close);
     <ZIcon name="chevron-down" :size="13" class="zgy-select__caret" />
   </button>
   <Teleport to="body">
-    <div
-      v-if="open"
-      ref="popoverRef"
-      class="zgy-select__popover zgy-overlay-surface"
-      v-bind="portalAttrs"
-      :style="popoverStyle"
-      @keydown="onKeyDown"
-    >
+    <Transition name="zgy-pop">
+      <div
+        v-if="open"
+        ref="popoverRef"
+        class="zgy-select__popover zgy-overlay-surface"
+        v-bind="portalAttrs"
+        :style="popoverStyle"
+        @keydown="onKeyDown"
+      >
       <div v-if="searchable" class="zgy-select__search">
         <ZIcon name="search" :size="13" />
         <input
@@ -211,6 +212,7 @@ useDismiss(open, () => [triggerRef.value, popoverRef.value], close);
         <div v-if="filteredOptions.length === 0" class="zgy-select__empty">No matches</div>
       </div>
     </div>
+    </Transition>
   </Teleport>
 </template>
 

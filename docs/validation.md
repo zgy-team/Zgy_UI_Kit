@@ -1,3 +1,16 @@
+# 1.13.1 Liquid Glass 定向折射发丝边与可打断 GPU 过渡验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom`。
+
+- `design-tokens/sync_tokens.py --check`：**PASS**。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `76.31 kB` / `dist/zgy-ui.css` `67.23 kB`；`@zgy-ui/demo` `170.03 kB`）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**25 / 25 PASS**（515ms）。
+- Web DOM 基准：500 `ZButton` 挂载 `120.04 ms` / 切主题 `28.8 ms`；20k `ZList` 挂载 `9.57 ms` / 60 步滚动 med `2.02 ms` p95 `4.96 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `85.29 ms` / 过滤 p95 `14.88 ms`；`ZSlider` + `ZSplitPane` 100 次更新 p95 `0.49 ms`；100n/150e 挂载 `95.72 ms` / 60 帧拖拽 p95 `2.44 ms`。
+- Python 回归（顺序执行）：`unittest` **114 / 114 PASS**（46.355s），`smoke.py` **PASS**。
+- 尚未实测边界：真实浏览器 / Tauri WebView GPU 合成帧率、交互式 Maya GUI 及物理多屏高 DPI。
+
+---
+
 # 1.13.0 跨平台通用设计系统（共享令牌 + Vue 3 / Tauri Web 组件库 + PySide API 1 兼容）验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vue 3.5 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom`。

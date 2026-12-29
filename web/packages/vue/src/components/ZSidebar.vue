@@ -33,6 +33,7 @@ const emit = defineEmits<{
 const navRef = ref<HTMLElement | null>(null);
 const itemRefs = ref<Array<HTMLButtonElement | null>>([]);
 const isCompact = ref(false);
+const indicatorReady = ref(false);
 const indicatorStyle = ref<Record<string, string>>({ opacity: "0" });
 
 const horizontal = computed(
@@ -72,7 +73,12 @@ onMounted(() => {
     });
     ro.observe(parent);
   }
-  nextTick(updateIndicator);
+  nextTick(() => {
+    updateIndicator();
+    requestAnimationFrame(() => {
+      indicatorReady.value = true;
+    });
+  });
 });
 
 onBeforeUnmount(() => {
@@ -126,7 +132,12 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
       <slot name="header" />
     </div>
     <div class="zgy-sidebar__list" role="tablist" :aria-orientation="horizontal ? 'horizontal' : 'vertical'">
-      <div class="zgy-sidebar__indicator" :style="indicatorStyle" aria-hidden="true" />
+      <div
+        class="zgy-sidebar__indicator"
+        :class="{ 'zgy-sidebar__indicator--ready': indicatorReady }"
+        :style="indicatorStyle"
+        aria-hidden="true"
+      />
       <button
         v-for="(item, idx) in items"
         :key="item.id"
@@ -205,6 +216,10 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
   border: 1px solid var(--zgy-soft-border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   pointer-events: none;
+  transition: none;
+}
+
+.zgy-sidebar__indicator--ready {
   transition:
     transform var(--zgy-dur-selection) var(--zgy-ease-standard),
     width var(--zgy-dur-selection) var(--zgy-ease-standard),

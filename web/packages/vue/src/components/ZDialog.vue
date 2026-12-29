@@ -78,13 +78,14 @@ const panelStyle = computed(() => ({
 
 <template>
   <Teleport to="body">
-    <div
-      v-if="open"
-      class="zgy-dialog-backdrop"
-      v-bind="portalAttrs"
-      @pointerdown.self="onBackdrop"
-      @keydown="onKeyDown"
-    >
+    <Transition name="zgy-modal">
+      <div
+        v-if="open"
+        class="zgy-dialog-backdrop"
+        v-bind="portalAttrs"
+        @pointerdown.self="onBackdrop"
+        @keydown="onKeyDown"
+      >
       <div
         ref="dialogRef"
         role="dialog"
@@ -119,6 +120,7 @@ const panelStyle = computed(() => ({
         </footer>
       </div>
     </div>
+    </Transition>
   </Teleport>
 </template>
 

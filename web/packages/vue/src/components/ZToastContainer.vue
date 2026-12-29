@@ -60,7 +60,14 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <div v-if="toasts.length > 0" class="zgy-toasts" v-bind="portalAttrs" aria-live="polite">
+    <TransitionGroup
+      v-if="toasts.length > 0"
+      tag="div"
+      name="zgy-toast"
+      class="zgy-toasts"
+      v-bind="portalAttrs"
+      aria-live="polite"
+    >
       <div
         v-for="item in toasts"
         :key="item.id"
@@ -84,7 +91,7 @@ onBeforeUnmount(() => {
           <ZIcon name="close" :size="12" />
         </button>
       </div>
-    </div>
+    </TransitionGroup>
   </Teleport>
 </template>
 

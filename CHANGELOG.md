@@ -1,5 +1,14 @@
 # 更新记录
 
+## 1.13.1 · Liquid Glass 定向折射发丝边、半透晶面控件与可打断 GPU 过渡
+- **Liquid Glass 光学层次精修**（`web/packages/vue/src/styles/materials.css`）：
+  - 为 `.zgy-surface` 与 `.zgy-overlay-surface` 新增 `mask-composite: exclude` 1px 定向渐变折射发丝边（150° 高光至冷灰底缘反光），`minimal` 画质与两套扁平主题自动关闭。
+  - 仅在 `liquid-dark` 下将次按钮、`accent-outline`、`ZSelect`、`ZTabs` 分段器与关闭态 `ZSwitch` 轨道升级为柔和半透暗晶材质；`daiqing-dark` 与 `heritage` 保持纯色扁平。
+  - 为弹层增加 `background-clip: padding-box; isolation: isolate` 杜绝圆角溢出与黑边闪烁。
+- **可打断 GPU 过渡与首帧去闪烁**：
+  - 为 `ZDialog`（`zgy-modal`）、`ZSelect` / `ZMenu`（`zgy-pop`）、`ZTooltip`（`zgy-fade`）与 `ZToastContainer`（`TransitionGroup` `zgy-toast`）接入纯 `transform`/`opacity` 过渡，时长绑定令牌并自动收敛至 `0ms`（`reduced` / `minimal`）。
+  - 修复 `ZSidebar` 与 `ZTabs` 选中指示器首帧从 `(0, 0)` 滑入的跳动，并在 `ZNumberInput`、`ZBadge`、`ZLogView` 统一 `tabular-nums`。
+
 ## 1.13.0 · 跨平台通用设计系统（共享令牌 + Vue 3 / Tauri Web 组件库 + 保留 PySide API 1）
 - **单一权威设计令牌与同步管线**（`design-tokens/`）：
   - 新增 `design-tokens/tokens.json`（涵盖字体、字号/行高、间距、圆角、控件高度、z-index、状态色、动效时长与 CSS 曲线、三套主题与 Web 光学/端口令牌）与 27 个 16×16 几何 SVG 图标源 `design-tokens/icons/*.svg`。
