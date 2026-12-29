@@ -12,6 +12,28 @@ importers:
         specifier: ^5.7.3
         version: 5.7.3
 
+  apps/demo:
+    dependencies:
+      '@zgy-ui/tokens':
+        specifier: workspace:*
+        version: link:../../packages/tokens
+      '@zgy-ui/vue':
+        specifier: workspace:*
+        version: link:../../packages/vue
+      vue:
+        specifier: ^3.5.13
+        version: 3.5.48(typescript@5.7.3)
+    devDependencies:
+      '@vitejs/plugin-vue':
+        specifier: ^5.2.1
+        version: 5.2.1(vite@6.4.6(@types/node@22.20.8)(tsx@4.23.16))(vue@3.5.48(typescript@5.7.3))
+      vite:
+        specifier: ^6.1.0
+        version: 6.4.6(@types/node@22.20.8)(tsx@4.23.16)
+      vue-tsc:
+        specifier: ^2.2.2
+        version: 2.2.2(typescript@5.7.3)
+
   packages/tokens: {}
 
   packages/vue:

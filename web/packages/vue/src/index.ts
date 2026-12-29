@@ -70,6 +70,27 @@ export { default as ZToastContainer } from "./components/ZToastContainer.vue";
 export { default as ZList } from "./components/ZList.vue";
 export { default as ZLogView } from "./components/ZLogView.vue";
 
+// Purely visual node-editor primitives (also exported from @zgy-ui/vue/graph).
+export {
+  ZGraphNode,
+  ZGraphPort,
+  ZGraphEdge,
+  ZBreadcrumb,
+  ZCommandSearch,
+} from "./graph/index";
+export type {
+  ZGraphNodeProps,
+  ZGraphNodeStatus,
+  ZGraphPortProps,
+  ZGraphPortShape,
+  ZGraphPortTone,
+  ZGraphEdgeProps,
+  ZBreadcrumbItem,
+  ZBreadcrumbProps,
+  ZCommandSearchItem,
+  ZCommandSearchProps,
+} from "./graph/index";
+
 // Component prop types.
 export type { ZThemeProviderProps } from "./components/ZThemeProvider.vue";
 export type { ZIconProps } from "./components/ZIcon.vue";

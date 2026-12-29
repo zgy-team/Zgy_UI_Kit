@@ -1,0 +1,577 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import {
+  THEMES,
+  TOKENS_VERSION,
+  ZBadge,
+  ZBreadcrumb,
+  ZButton,
+  ZCard,
+  ZCheckbox,
+  ZCommandSearch,
+  ZDialog,
+  ZDivider,
+  ZEmptyState,
+  ZGraphEdge,
+  ZGraphNode,
+  ZGraphPort,
+  ZInput,
+  ZList,
+  ZLogView,
+  ZMenu,
+  ZNumberInput,
+  ZProgress,
+  ZSearchField,
+  ZSelect,
+  ZSlider,
+  ZSplitPane,
+  ZSidebar,
+  ZSwitch,
+  ZTabs,
+  ZTextarea,
+  ZThemeProvider,
+  ZToastContainer,
+  ZToolbar,
+  ZTooltip,
+  pushToast,
+  type ZBreadcrumbItem,
+  type ZCommandSearchItem,
+  type ZLogEntry,
+  type ZMenuItem,
+  type ZSidebarItem,
+  type ZgyQualityTier,
+  type ZgyThemeId,
+} from "@zgy-ui/vue";
+
+const theme = ref<ZgyThemeId>("liquid-dark");
+const quality = ref<ZgyQualityTier>("full");
+const reducedMotion = ref(false);
+const viewportMode = ref<"full" | "tablet" | "narrow">("full");
+const page = ref("overview");
+
+const sidebarItems: ZSidebarItem[] = [
+  { id: "overview", label: "Overview", icon: "sparkles" },
+  { id: "controls", label: "Controls", icon: "sliders" },
+  { id: "layout", label: "Layout & Overlays", icon: "layers" },
+  { id: "data", label: "Data & Console", icon: "terminal", badge: "20k" },
+  { id: "graph", label: "Node Graph", icon: "node" },
+];
+
+const frameStyle = computed(() => {
+  if (viewportMode.value === "narrow") return { maxWidth: "380px" };
+  if (viewportMode.value === "tablet") return { maxWidth: "740px" };
+  return { maxWidth: "1280px" };
+});
+
+const themeOptions = [
+  { value: "liquid-dark", label: "Liquid Glass" },
+  { value: "daiqing-dark", label: "Daiqing Flat" },
+  { value: "heritage", label: "Heritage Flat" },
+];
+
+const qualityOptions = [
+  { value: "full", label: "Full" },
+  { value: "reduced", label: "Reduced" },
+  { value: "minimal", label: "Minimal" },
+];
+
+// Controls state
+const textVal = ref("Shot_040_LookDev");
+const noteVal = ref("Unified design tokens drive both Python/PySide and Vue/Tauri renderers.");
+const numVal = ref(24.0);
+const sliderVal = ref(68);
+const searchVal = ref("");
+const checkA = ref(true);
+const checkB = ref(false);
+const taskA = ref(true);
+const taskB = ref(false);
+const switchA = ref(true);
+const switchB = ref(false);
+
+// Layout & Overlays state
+const activeTab = ref("line-a");
+const segmentTab = ref("seg-1");
+const splitRatio = ref(0.42);
+const selectVal = ref<string | number>("tauri");
+const dialogOpen = ref(false);
+const menuItems = ref<ZMenuItem[]>([
+  { id: "refresh", label: "Refresh Preview", icon: "refresh", shortcut: "R" },
+  { id: "grid", label: "Snap to Grid", checked: true },
+  { id: "sep", separator: true },
+  { id: "external", label: "Open Docs", icon: "external" },
+  { id: "delete", label: "Reset Workspace", icon: "trash", danger: true },
+]);
+
+const onMenuSelect = (item: ZMenuItem) => {
+  if (item.id === "grid") {
+    item.checked = !item.checked;
+  }
+  pushToast({
+    title: item.label || item.id,
+    message: item.id === "grid" ? `Snap is now ${item.checked ? "ON" : "OFF"}` : "Menu action triggered",
+    tone: item.danger ? "warning" : "info",
+  });
+};
+
+// Data & Console state
+const listQuery = ref("");
+const selectedRow = ref<string | number | null>(2);
+const allRows = Array.from({ length: 20_000 }, (_, i) => ({
+  id: i,
+  label: `asset_${String(i).padStart(5, "0")}.usd`,
+  category: ["Character", "Environment", "LookDev", "FX"][i % 4],
+  status: i % 11 === 0 ? "warning" : i % 3 === 0 ? "success" : "neutral",
+}));
+
+const filteredRows = computed(() => {
+  const q = listQuery.value.trim().toLowerCase();
+  if (!q) return allRows;
+  return allRows.filter(
+    (r) => r.label.toLowerCase().includes(q) || r.category.toLowerCase().includes(q),
+  );
+});
+
+const logs = ref<ZLogEntry[]>(
+  Array.from({ length: 5_000 }, (_, i) => ({
+    id: i,
+    timestamp: `14:${String(Math.floor(i / 60) % 60).padStart(2, "0")}:${String(i % 60).padStart(2, "0")}`,
+    level: i % 25 === 0 ? "error" : i % 7 === 0 ? "warn" : i % 5 === 0 ? "debug" : "info",
+    source: ["tokens", "layout", "graph", "renderer"][i % 4],
+    message: `Sample console event #${i} — zero per-row backdrop blur`,
+  })),
+);
+
+const appendLogs = () => {
+  const base = logs.value.length;
+  const extra: ZLogEntry[] = Array.from({ length: 100 }, (_, i) => ({
+    id: base + i,
+    timestamp: new Date().toTimeString().slice(0, 8),
+    level: i % 20 === 0 ? "error" : i % 6 === 0 ? "warn" : "info",
+    source: "live",
+    message: `Appended stream entry #${base + i}`,
+  }));
+  logs.value = [...logs.value, ...extra];
+  pushToast({ title: "Appended 100 log entries", tone: "success" });
+};
+
+// Node Graph visual primitives state (purely UI — zero workflow/execution logic)
+interface DemoNode {
+  id: string;
+  title: string;
+  subtitle: string;
+  x: number;
+  y: number;
+  accent: string;
+  status: "idle" | "running" | "success" | "warning" | "error";
+  collapsed: boolean;
+}
+const graphNodes = ref<DemoNode[]>([
+  { id: "src", title: "Asset Input", subtitle: "Geometry", x: 36, y: 80, accent: "#6D9BC9", status: "success", collapsed: false },
+  { id: "fx", title: "Surface Filter", subtitle: "Subgraph", x: 320, y: 40, accent: "#6FA88E", status: "running", collapsed: false },
+  { id: "out", title: "Viewport Out", subtitle: "Display", x: 604, y: 120, accent: "#C9A563", status: "idle", collapsed: false },
+]);
+const selectedNodeId = ref<string | null>("fx");
+const selectedEdgeId = ref<string | null>("e1");
+const pickerOpen = ref(false);
+
+const graphPath = ref<ZBreadcrumbItem[]>([
+  { id: "root", label: "Workspace", icon: "layers" },
+  { id: "lookdev", label: "LookDev Graph" },
+]);
+
+const pickerItems: ZCommandSearchItem[] = [
+  { id: "input", label: "Asset Input", category: "Source", description: "Visual placeholder node", shortcut: "I", icon: "folder" },
+  { id: "filter", label: "Surface Filter", category: "Style", description: "Parameter card node", shortcut: "F", icon: "sliders" },
+  { id: "merge", label: "Merge Node", category: "Utility", description: "Multi-input layout node", shortcut: "M", icon: "node" },
+  { id: "output", label: "Viewport Out", category: "Sink", description: "Terminal preview node", shortcut: "O", icon: "play" },
+];
+
+const onNodeDrag = (id: string, delta: { dx: number; dy: number }) => {
+  const target = graphNodes.value.find((n) => n.id === id);
+  if (!target) return;
+  target.x = Math.max(0, Math.round(target.x + delta.dx));
+  target.y = Math.max(0, Math.round(target.y + delta.dy));
+};
+
+const addPickerNode = (item: ZCommandSearchItem) => {
+  const id = `n-${Date.now()}`;
+  graphNodes.value.push({
+    id,
+    title: item.label,
+    subtitle: item.category || "Node",
+    x: 160 + (graphNodes.value.length % 4) * 40,
+    y: 220 + (graphNodes.value.length % 3) * 28,
+    accent: "#4D78A8",
+    status: "idle",
+    collapsed: false,
+  });
+  selectedNodeId.value = id;
+  pickerOpen.value = false;
+  pushToast({ title: `Added "${item.label}"`, message: "Visual node primitive only", tone: "info" });
+};
+
+const onBreadcrumbSelect = (_item: ZBreadcrumbItem, index: number) => {
+  graphPath.value = graphPath.value.slice(0, index + 1);
+};
+
+const drillIntoSubgraph = () => {
+  if (graphPath.value.length < 4) {
+    graphPath.value.push({ id: `sub-${graphPath.value.length}`, label: `Subgraph ${graphPath.value.length - 1}` });
+  }
+};
+
+const edgeCoords = computed(() => {
+  const map = new Map(graphNodes.value.map((n) => [n.id, n]));
+  const src = map.get("src");
+  const fx = map.get("fx");
+  const out = map.get("out");
+  const list = [];
+  if (src && fx) list.push({ id: "e1", x1: src.x + 220, y1: src.y + 62, x2: fx.x, y2: fx.y + 62, active: true, label: "data" });
+  if (fx && out) list.push({ id: "e2", x1: fx.x + 220, y1: fx.y + 62, x2: out.x, y2: out.y + 62, active: false, label: "out" });
+  return list;
+});
+
+const swatches = computed(() => {
+  const c = THEMES[theme.value].colors;
+  return [
+    ["canvas", c.canvas],
+    ["surface", c.surface],
+    ["panel", c.panel],
+    ["accent", c.accent],
+    ["good", c.good],
+    ["warn", c.warn],
+    ["danger", c.danger],
+    ["text", c.text],
+  ];
+});
+</script>
+
+<template>
+  <ZThemeProvider
+    class="demo-shell"
+    :theme="theme"
+    :quality="quality"
+    :reduced-motion="reducedMotion"
+    ambient
+  >
+    <div class="demo-frame" :style="frameStyle">
+      <ZToolbar aria-label="Showcase controls">
+        <template #start>
+          <div class="demo-brand">
+            <div class="demo-brand__mark">Z</div>
+            <div>
+              <div class="demo-brand__title">Zgy UI Kit</div>
+              <div class="demo-brand__sub">v{{ TOKENS_VERSION }} · Vue 3 + Tauri Design System</div>
+            </div>
+          </div>
+        </template>
+        <template #end>
+          <div style="width: 140px">
+            <ZSelect v-model="theme" :options="themeOptions" aria-label="Theme" />
+          </div>
+          <div style="width: 112px">
+            <ZSelect v-model="quality" :options="qualityOptions" aria-label="Quality tier" />
+          </div>
+          <ZSwitch v-model="reducedMotion" size="sm" label="Reduce Motion" />
+          <ZButton
+            size="sm"
+            variant="ghost"
+            :active="viewportMode === 'full'"
+            @click="viewportMode = 'full'"
+          >
+            Full
+          </ZButton>
+          <ZButton
+            size="sm"
+            variant="ghost"
+            :active="viewportMode === 'tablet'"
+            @click="viewportMode = 'tablet'"
+          >
+            740
+          </ZButton>
+          <ZButton
+            size="sm"
+            variant="ghost"
+            :active="viewportMode === 'narrow'"
+            @click="viewportMode = 'narrow'"
+          >
+            380
+          </ZButton>
+        </template>
+      </ZToolbar>
+
+      <div class="demo-body" :class="{ 'demo-body--compact': viewportMode === 'narrow' }">
+        <ZSidebar
+          v-model="page"
+          :items="sidebarItems"
+          :orientation="viewportMode === 'narrow' ? 'horizontal' : 'auto'"
+          aria-label="Sections"
+        />
+
+        <main class="demo-main">
+          <!-- OVERVIEW -->
+          <template v-if="page === 'overview'">
+            <div class="demo-grid">
+              <ZCard variant="stat" title="Active Renderer">
+                <div class="demo-stat">Vue 3 + TS</div>
+                <div class="demo-label">Zero PySide / DCC runtime dependency</div>
+              </ZCard>
+              <ZCard variant="stat" title="Material Mode">
+                <div class="demo-stat">{{ theme === "liquid-dark" ? "Liquid Glass" : "Flat" }}</div>
+                <div class="demo-label">Quality tier: {{ quality }}</div>
+              </ZCard>
+              <ZCard variant="stat" title="Virtual List">
+                <div class="demo-stat">20,000 rows</div>
+                <div class="demo-label">~22 mounted DOM rows at any scroll offset</div>
+              </ZCard>
+            </div>
+
+            <ZCard
+              title="One Design System, Two Native Renderers"
+              subtitle="Shared canonical tokens drive both Python/PySide (zgy_ui) and Web/Vue (@zgy-ui/vue)"
+            >
+              <div class="demo-row">
+                <ZBadge tone="info" dot>Tokens v{{ TOKENS_VERSION }}</ZBadge>
+                <ZBadge tone="success" dot>WCAG Keyboard Focus</ZBadge>
+                <ZBadge tone="warning">Liquid Glass Optical</ZBadge>
+                <ZBadge tone="danger">Zero Global CSS</ZBadge>
+              </div>
+              <ZProgress :value="sliderVal" :max="100" show-label />
+              <div class="demo-swatch-grid">
+                <div v-for="[name, color] in swatches" :key="name" class="demo-swatch">
+                  <div class="demo-swatch__chip" :style="{ background: color }" />
+                  <span class="demo-swatch__name">{{ name }}</span>
+                </div>
+              </div>
+            </ZCard>
+          </template>
+
+          <!-- CONTROLS -->
+          <template v-else-if="page === 'controls'">
+            <div class="demo-grid">
+              <ZCard title="Buttons & Feedback" subtitle="Pointer specular in Liquid Glass, crisp flat keycaps otherwise">
+                <div class="demo-row">
+                  <ZButton variant="primary" icon="play" @click="pushToast({ title: 'Primary action', tone: 'success' })">Primary</ZButton>
+                  <ZButton variant="secondary">Secondary</ZButton>
+                  <ZButton variant="accent-outline">Outline</ZButton>
+                  <ZButton variant="ghost">Ghost</ZButton>
+                  <ZButton variant="danger">Danger</ZButton>
+                  <ZButton disabled>Disabled</ZButton>
+                  <ZButton loading>Loading</ZButton>
+                </div>
+                <ZDivider />
+                <div class="demo-row">
+                  <ZSwitch v-model="switchA" label="Hardware Transform" />
+                  <ZSwitch v-model="switchB" label="Auto-Save" />
+                  <ZSwitch :model-value="true" disabled label="Locked" />
+                </div>
+              </ZCard>
+
+              <ZCard title="Inputs & Numeric Controls">
+                <div class="demo-stack">
+                  <ZSearchField v-model="searchVal" placeholder="Search assets…" shortcut="⌘K" />
+                  <ZInput v-model="textVal" clearable placeholder="Asset name" />
+                  <ZNumberInput v-model="numVal" :min="0" :max="120" :step="1" :precision="1" unit="fps" />
+                  <ZSlider v-model="sliderVal" :min="0" :max="100" show-value aria-label="Opacity" />
+                  <ZTextarea v-model="noteVal" :rows="2" />
+                </div>
+              </ZCard>
+            </div>
+
+            <ZCard title="Checkboxes & Task Rows" collapsible>
+              <div class="demo-row">
+                <ZCheckbox v-model="checkA" label="Include tokens" />
+                <ZCheckbox v-model="checkB" label="Verbose output" />
+                <ZCheckbox :model-value="false" indeterminate label="Partial group" />
+                <ZCheckbox :model-value="true" disabled label="Disabled checked" />
+              </div>
+              <div class="demo-stack">
+                <ZCheckbox v-model="taskA" variant="task" label="Synchronize design-tokens/tokens.json across Python and Web" />
+                <ZCheckbox v-model="taskB" variant="task" label="Verify narrow-screen layout at 380px viewport width" />
+              </div>
+            </ZCard>
+          </template>
+
+          <!-- LAYOUT & OVERLAYS -->
+          <template v-else-if="page === 'layout'">
+            <ZCard title="Tabs, Menus, Dialogs & Tooltips">
+              <ZTabs
+                v-model="activeTab"
+                :items="[
+                  { id: 'line-a', label: 'Inspector', icon: 'sliders' },
+                  { id: 'line-b', label: 'Parameters', icon: 'sparkles' },
+                  { id: 'line-c', label: 'Disabled', disabled: true },
+                ]"
+              >
+                <div class="demo-row">
+                  <ZTabs
+                    v-model="segmentTab"
+                    variant="segment"
+                    :items="[
+                      { id: 'seg-1', label: 'Day' },
+                      { id: 'seg-2', label: 'Week' },
+                      { id: 'seg-3', label: 'Month' },
+                    ]"
+                  />
+                  <ZMenu :items="menuItems" @select="onMenuSelect">
+                    <ZButton icon="menu">Actions Menu</ZButton>
+                  </ZMenu>
+                  <ZButton variant="primary" @click="dialogOpen = true">Open Dialog</ZButton>
+                  <ZTooltip text="Tooltip teleports cleanly with inherited scoped theme tokens.">
+                    <ZButton variant="ghost" icon="info">Hover Tooltip</ZButton>
+                  </ZTooltip>
+                  <ZButton
+                    variant="accent-outline"
+                    @click="pushToast({ title: 'Synced', message: 'Toast inherits current theme', tone: 'info' })"
+                  >
+                    Trigger Toast
+                  </ZButton>
+                </div>
+              </ZTabs>
+            </ZCard>
+
+            <ZCard title="Responsive Split Pane" subtitle="Auto-stacks vertically below 480px; double-click handle to reset">
+              <div style="height: 180px">
+                <ZSplitPane v-model="splitRatio">
+                  <template #first>
+                    <ZCard variant="inset" title="Target Host" :padded="true">
+                      <ZSelect
+                        v-model="selectVal"
+                        searchable
+                        :options="[
+                          { value: 'tauri', label: 'Tauri Desktop', description: 'Vue 3 WebView' },
+                          { value: 'maya', label: 'Autodesk Maya', description: 'PySide2 / PySide6' },
+                          { value: 'standalone', label: 'Standalone Python', description: 'PySide6' },
+                        ]"
+                      />
+                    </ZCard>
+                  </template>
+                  <template #second>
+                    <ZEmptyState
+                      title="Clean Pane Separation"
+                      description="Drag the center handle or press ArrowLeft / ArrowRight when focused."
+                      action-label="Show Toast"
+                      @action="pushToast({ title: `Ratio: ${(splitRatio * 100).toFixed(0)}%` })"
+                    />
+                  </template>
+                </ZSplitPane>
+              </div>
+            </ZCard>
+          </template>
+
+          <!-- DATA & CONSOLE -->
+          <template v-else-if="page === 'data'">
+            <ZCard title="Virtualized 20,000-Row List" subtitle="Constant DOM window; zero per-row backdrop blur">
+              <ZSearchField v-model="listQuery" placeholder="Filter 20,000 assets…" />
+              <ZList
+                v-model:selected-key="selectedRow"
+                :items="filteredRows"
+                :height="240"
+                :item-height="34"
+                empty-title="No matching assets"
+                empty-description="Try clearing your search filter."
+              >
+                <template #item="{ item }">
+                  <div class="demo-list-row">
+                    <span class="demo-list-row__name">{{ item.label }}</span>
+                    <ZBadge :tone="item.status === 'success' ? 'success' : item.status === 'warning' ? 'warning' : 'neutral'">
+                      {{ item.category }}
+                    </ZBadge>
+                  </div>
+                </template>
+              </ZList>
+            </ZCard>
+
+            <ZCard title="Studio Log Console (5,000+ entries)">
+              <template #actions>
+                <ZButton size="sm" icon="plus" @click="appendLogs">Append 100</ZButton>
+              </template>
+              <ZLogView :entries="logs" :height="220" @clear="logs = []" />
+            </ZCard>
+          </template>
+
+          <!-- NODE GRAPH -->
+          <template v-else-if="page === 'graph'">
+            <ZCard
+              title="Node Editor Visual Primitives"
+              subtitle="Pure UI building blocks — workflow compilation, DCC IPC, and execution stay in host apps"
+            >
+              <template #actions>
+                <ZButton size="sm" icon="search" @click="pickerOpen = true">Add Node</ZButton>
+                <ZButton size="sm" variant="ghost" @click="drillIntoSubgraph">Drill Down</ZButton>
+              </template>
+              <ZBreadcrumb :items="graphPath" @select="onBreadcrumbSelect" />
+              <div class="demo-canvas" @click="selectedNodeId = null; selectedEdgeId = null">
+                <div class="demo-canvas__stage">
+                  <svg class="demo-canvas__svg">
+                    <ZGraphEdge
+                      v-for="edge in edgeCoords"
+                      :key="edge.id"
+                      :id="edge.id"
+                      :x1="edge.x1"
+                      :y1="edge.y1"
+                      :x2="edge.x2"
+                      :y2="edge.y2"
+                      :active="edge.active"
+                      :label="edge.label"
+                      :selected="selectedEdgeId === edge.id"
+                      @select="selectedEdgeId = $event"
+                    />
+                  </svg>
+                  <ZGraphNode
+                    v-for="node in graphNodes"
+                    :key="node.id"
+                    :id="node.id"
+                    :title="node.title"
+                    :subtitle="node.subtitle"
+                    :x="node.x"
+                    :y="node.y"
+                    :accent="node.accent"
+                    :status="node.status"
+                    :selected="selectedNodeId === node.id"
+                    collapsible
+                    v-model:collapsed="node.collapsed"
+                    @select="selectedNodeId = $event"
+                    @drag="onNodeDrag"
+                  >
+                    <template #inputs>
+                      <ZGraphPort id="in" direction="input" label="In" tone="data" :connected="node.id !== 'src'" />
+                    </template>
+                    <template #outputs>
+                      <ZGraphPort id="out" direction="output" label="Out" tone="num" :connected="node.id !== 'out'" />
+                    </template>
+                  </ZGraphNode>
+                </div>
+              </div>
+            </ZCard>
+          </template>
+        </main>
+      </div>
+    </div>
+
+    <ZDialog
+      v-model:open="dialogOpen"
+      title="Confirm Action"
+      description="Teleported dialog inherits theme, quality tier, and motion preferences."
+      confirm-label="Apply"
+      cancel-label="Cancel"
+      @confirm="dialogOpen = false; pushToast({ title: 'Confirmed', tone: 'success' })"
+    >
+      <p style="margin: 0; color: var(--zgy-muted)">
+        Press <kbd>Escape</kbd> or click outside to close. Keyboard focus is trapped inside this modal.
+      </p>
+    </ZDialog>
+
+    <ZDialog
+      v-model:open="pickerOpen"
+      title="Node Picker"
+      description="Filterable visual command search palette"
+      :show-footer="false"
+      :width="460"
+    >
+      <ZCommandSearch :items="pickerItems" @select="addPickerNode" @escape="pickerOpen = false" />
+    </ZDialog>
+
+    <ZToastContainer />
+  </ZThemeProvider>
+</template>

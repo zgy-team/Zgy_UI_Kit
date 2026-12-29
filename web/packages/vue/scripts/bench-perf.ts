@@ -34,7 +34,7 @@ function percentile(values: number[], p: number): number {
 
 async function run() {
   const { createApp, h, nextTick, ref } = await import("vue");
-  const { ZButton, ZList, ZLogView, ZSlider, ZSplitPane, ZThemeProvider } = await import("../dist/index.js");
+  const { ZButton, ZGraphEdge, ZGraphNode, ZList, ZLogView, ZSlider, ZSplitPane, ZThemeProvider } = await import("../dist/index.js");
   const root = document.createElement("div");
   document.body.appendChild(root);
 
@@ -187,6 +187,67 @@ async function run() {
       case: "ZSlider + ZSplitPane (100 updates)",
       detail: `med ${percentile(frameTimes, 50)}ms / p95`,
       valueMs: percentile(frameTimes, 95),
+    });
+    app.unmount();
+    root.innerHTML = "";
+  }
+
+  // 5. 100 ZGraphNode + 150 ZGraphEdge mount + 60-frame drag position update
+  {
+    const nodes = ref(
+      Array.from({ length: 100 }, (_, i) => ({
+        id: `n${i}`,
+        title: `Node ${i}`,
+        x: (i % 10) * 240,
+        y: Math.floor(i / 10) * 140,
+      })),
+    );
+    const edges = Array.from({ length: 150 }, (_, i) => ({
+      id: `e${i}`,
+      from: i % 100,
+      to: (i + 1 + (i % 3)) % 100,
+    }));
+    const t0 = performance.now();
+    const app = createApp({
+      setup() {
+        return () =>
+          h(ZThemeProvider, { theme: "liquid-dark" }, () =>
+            h("div", { style: { position: "relative", width: "2600px", height: "1600px" } }, [
+              h(
+                "svg",
+                { width: 2600, height: 1600 },
+                edges.map((e) => {
+                  const a = nodes.value[e.from];
+                  const b = nodes.value[e.to];
+                  return h(ZGraphEdge, { key: e.id, id: e.id, x1: a.x + 220, y1: a.y + 40, x2: b.x, y2: b.y + 40 });
+                }),
+              ),
+              ...nodes.value.map((n) => h(ZGraphNode, { key: n.id, id: n.id, title: n.title, x: n.x, y: n.y })),
+            ]),
+          );
+      },
+    });
+    app.mount(root);
+    await nextTick();
+    const mountMs = performance.now() - t0;
+
+    const dragTimes: number[] = [];
+    for (let f = 0; f < 60; f += 1) {
+      const s0 = performance.now();
+      nodes.value[0].x += 4;
+      nodes.value[0].y += 2;
+      await nextTick();
+      dragTimes.push(performance.now() - s0);
+    }
+    results.push({
+      case: "100 nodes + 150 edges mount",
+      detail: "node graph initial render",
+      valueMs: Number(mountMs.toFixed(2)),
+    });
+    results.push({
+      case: "Node drag (60 frames, 100n/150e)",
+      detail: `med ${percentile(dragTimes, 50)}ms / p95`,
+      valueMs: percentile(dragTimes, 95),
     });
     app.unmount();
   }
