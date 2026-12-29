@@ -9,7 +9,7 @@
 统一设计令牌、Liquid Glass 光学材质与克制动效，让 DCC 工具保持清晰、一致、可访问的界面。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.12.0-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.12.1-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#兼容性)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-618EA5)](#兼容性)
 
@@ -29,7 +29,7 @@
 
 - [x] 单一设计令牌源：字体、字号、间距、圆角、控件高度、状态与动效时长
 - [x] 一套 Liquid Glass 物理晶体光学主题（凸超椭圆斯涅尔折射、中性黑曜石烟晶卡片、135°/315° 对角双菲涅耳高光与内全反射厚度边），以及黛青、藏青两套现代扁平主题；无装饰背景图
-- [x] 按钮、输入框、数字输入、下拉框、滑块、复选框、单选框、开关、搜索框、标签页 / 侧栏、卡片 / 分组框、滚动条、进度条、树 / 列表 / 表格 / 轻量委托、菜单、Tooltip、弹窗、通知、状态徽章、状态栏、空状态、单行省略文本与分割器
+- [x] 按钮、输入框、数字输入、下拉框、滑块、复选框、单选框、开关、搜索框、标签页 / 侧栏、卡片 / 分组框、流式换行布局、滚动条、进度条、树 / 列表 / 表格 / 轻量委托、菜单、Tooltip、弹窗、通知、状态徽章、状态栏、空状态、单行省略文本与自动堆叠分割器
 - [x] 主题只改变表现，不改变布局：切换主题不引发布局跳动，命中区域保持稳定
 - [x] 每个控件保留 Qt 原生键盘、焦点与禁用语义；隐藏或缩减动效时动画立即收敛
 - [x] 交互预览、真实 Qt 截图、完整状态矩阵与最小调用示例
@@ -45,7 +45,7 @@
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.12.0"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.12.1"
 ```
 
 ```python
@@ -113,15 +113,16 @@ Liquid 主题为应用内光学模拟，不采集桌面或宿主视口，也不�
 
 ## 真实效果与验证
 
-- Windows 11 · Python 3.13.15 · PySide6 6.8.3 · Qt offscreen：107 项单元测试全部通过（含指针追踪高光、对侧焦散、微弹性偏移与零透镜重建回归）。
-- 独立 smoke：3 套主题 × 3 种响应式宽度、4 个交互页、搜索筛选、标签页 / 树 / 表格 / 分割器 / 省略文本、原生圆角菜单、弹窗继承/销毁与 4 档画质切换全部通过；未设置 QApplication 全局 QSS。
-- 20,000 行虚拟模型：`QTableView` 默认滚动 p95 11.46ms，`CompactItemDelegate` p95 16.86ms，进程 RSS 55.0 MiB，停止后 0 个活动动画。
-- 光学、导航与滚动基准：`bench_liquid` p95 16.81ms（max 18.14ms，>25ms 0 次，缓存 1/1/1/1/1/3）；`bench_navigation 330` p95 16.78ms（max 18.93ms，>25ms 0 次，缓存 7 → 7）；`bench_scroll` p95 19.08ms；详见 [验证记录](docs/validation.md)。
+- Windows 11 · Python 3.13.15 · PySide6 6.8.3 · Qt offscreen：108 项单元测试全部通过（含 `FlowLayout` 窄屏自动折行、`GlassSplitter` 自动垂直堆叠、指针追踪高光、对侧焦散、微弹性偏移与零透镜重建回归）。
+- 独立 smoke：3 套主题 × 3 种响应式宽度、4 个交互页、搜索筛选、标签页 / 树 / 表格 / 自动堆叠分割器 / 省略文本、原生圆角菜单、弹窗继承/销毁与 4 档画质切换全部通过；未设置 QApplication 全局 QSS。
+- 20,000 行虚拟模型：`QTableView` 默认滚动 p95 11.76ms，`CompactItemDelegate` p95 15.45ms，进程 RSS 54.9 MiB，停止后 0 个活动动画。
+- 光学、导航与滚动基准：`bench_motion` max 21.40ms（>25ms 0 次）；`bench_liquid` p95 16.77ms（max 19.98ms，>25ms 0 次，缓存 1/1/1/1/1/3）；`bench_navigation 330` p95 16.91ms（max 17.93ms，>25ms 0 次，缓存 7 → 7）；`bench_scroll` p95 18.62ms；详见 [验证记录](docs/validation.md)。
 
 ## 最近更新
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **1.12.1** | 新增窄屏响应式流式换行布局 `FlowLayout` 与 `GlassSplitter(stack_below=...)` 自动垂直堆叠；补齐 `QTreeView::branch:selected:!active` 失焦分支底色与 `QTabBar QToolButton` 溢出箭头样式；紧凑玻璃栏角部高光随高度自适应缩放 |
 | **1.12.0** | 升级 Liquid Glass 动态指针追踪晶体高光、对侧内折射焦散与悬停微弹性（零布局偏移、零透镜重建）；统一 `LiquidButton` 仅键盘焦点框；新增真实 Qt 四态交互图 |
 | **1.11.0** | 第一性原理重构 Liquid Glass 物理晶体光学：凸超椭圆斯涅尔折射（n=1.68）、中性黑曜石烟晶卡片、135°/315° 对角双菲涅耳锐利高光、1.5–3px 内全反射厚度边与刷新光学折射对照图 |
 | **1.10.0** | 重调黛青 / 藏青两套纯扁平配色；补齐 `QRadioButton` / `QGroupBox` / `QTextEdit` / `QStatusBar` / `StatusBadge` / `CompactItemDelegate`、演示画质控制与 CI 回归 |

@@ -1,3 +1,29 @@
+# 1.12.1 窄屏响应式流式布局、自动堆叠分割器与边角精修验证
+
+环境：Windows（win32）· Python 3.13.15 · PySide6 6.8.3 · `QT_QPA_PLATFORM=offscreen`。真实 Maya / PySide2、真实 Blender 进程及物理多屏显示器本轮未执行。
+
+## 自动化与目视检查
+
+- `python -m unittest discover -s tests -v`：108 项全部通过（45.199s），零警告；新增 `test_flow_layout_wraps_and_splitter_auto_stacks_when_narrow` 覆盖 `FlowLayout` 窄屏自动折行、`heightForWidth()` 增长及 `GlassSplitter(stack_below=...)` 水平/垂直无抖动切换。
+- `python smoke.py` 与 `examples/blender_companion.py --probe / --demo-pipe` 全部通过（报告版本 `1.12.1`）；`QApplication.styleSheet()` 为空。
+- 真实 Qt 离屏多宽度目视检查：验证 `demo.py` 350×650 窄停靠面板与 880×680 标准窗口，确认按钮组与状态徽章自动折行零右边缘裁切、`GlassSplitter` 在 `< 460px` 时自动切换垂直上下堆叠、失焦选中 `QTreeView` 分支区无背景接缝、紧凑玻璃条角部高光克制清晰；并同步刷新 `docs/component-studio.png`、`component-flat.png`、`component-heritage.png`、`component-overlays-data.png`。
+
+## 性能回归基准
+
+- `python -m tools.bench_motion`（压力）：136 ticks / 28 retarget，median 16.05ms，p95 18.49ms，max 21.40ms，>25ms 0 次，idle_running 0。
+- `python -m tools.bench_liquid`：149 ticks / 11 retarget，median 16.03ms，p95 16.77ms，max 19.98ms，>25ms 0 次，缓存 `1/1/1/1/1/3`，idle_running 0。
+- `python -m tools.bench_navigation 330`：148 ticks / 15 次切换，p95 16.91ms，max 17.93ms，>25ms 0 次，缓存 `7 → 7`，idle 0。
+- `python -m tools.bench_scroll`：40 步滚动 median 16.88ms，p95 18.62ms，滚动构建 4 次，停稳后 21 次。
+- `python -m tools.bench_large_model 20000`（1.0×）：加载 86.9ms，默认滚动 med 10.64ms / p95 11.76ms，轻量委托 med 14.56ms / p95 15.45ms，筛选 max 294.58ms，主题切换 max 38.76ms，RSS 38.1 → 51.5 → 54.9 MiB，idle 0。
+
+## 尚未实测的边界
+
+- 真实 Maya 2024（PySide2 / Qt5）与 Maya 2025（PySide6）宿主内的窄停靠面板折行、分割器拖拽与窗口销毁。
+- 真实 Blender 安装环境内由 `bpy` Operator 启动/退出外部伴生进程的交互体验。
+- 真实物理 100 / 125 / 150% 显示器及 Linux X11 / Wayland 下的 GPU 帧率与原生圆角窗口遮罩。
+
+---
+
 # 1.12.0 动态指针追踪高光、对侧内折射焦散与微弹性交互验证
 
 环境：Windows（win32）· Python 3.13.15 · PySide6 6.8.3 · `QT_QPA_PLATFORM=offscreen`。真实 Maya / PySide2、真实 Blender 进程及物理多屏显示器本轮未执行。

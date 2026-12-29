@@ -67,7 +67,8 @@ root.resize(680, 420)
 root.show()
 ```
 
-- `GlassSplitter` 保持原生拖动与折叠语义，手柄居中绘制克制的握把条，悬停/按压不改变命中区域。
+- `GlassSplitter` 保持原生拖动与折叠语义，手柄居中绘制克制的握把条，悬停/按压不改变命中区域；传入 `stack_below=460` 可在窄屏停靠面板下自动切换为垂直堆叠。
+- `FlowLayout` 用于窄屏易溢出的多按钮或徽章行，按容器宽度自动换行且不创建定时器。
 - `ElidedLabel` 在窄容器内按 `ElideRight` / `ElideMiddle` / `ElideLeft` 自动省略，仅在文本确实被截断时把完整文本写入 `toolTip`，不覆盖调用方显式设置的提示。
 - 高密度万级表格/树可调用 `view.setItemDelegate(CompactItemDelegate(view))` 跳过逐单元格 QSS 伪状态求值，保留原生行内编辑、图标、前景色、禁用态，并在单元格文本省略时自动显示完整 Tooltip。
 

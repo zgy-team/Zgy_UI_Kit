@@ -469,14 +469,126 @@ class _SplitterHandle(w.QSplitterHandle):
 
 
 class GlassSplitter(w.QSplitter):
-    """Native QSplitter with a token-styled grip handle and full Qt semantics."""
+    """Native QSplitter with a token-styled grip handle and optional narrow stacking.
 
-    def __init__(self, orientation=c.Qt.Horizontal, parent=None):
+    Setting ``stack_below > 0`` (or calling ``setAutoStackWidth(px)``) switches
+    a horizontal splitter to vertical automatically in narrow dock panels while
+    preserving children and native handle dragging.
+    """
+
+    def __init__(self, orientation=c.Qt.Horizontal, parent=None, *, stack_below=0):
         super().__init__(orientation, parent)
+        self._preferred_orientation = orientation
+        self._stack_below = max(0, int(stack_below))
         self.setHandleWidth(CONTROL["splitter_handle"])
+
+    def autoStackWidth(self):
+        return self._stack_below
+
+    def setAutoStackWidth(self, width):
+        self._stack_below = max(0, int(width))
+        self._sync_orientation(self.width())
+
+    def _sync_orientation(self, width):
+        if self._stack_below <= 0 or self._preferred_orientation != c.Qt.Horizontal or width <= 0:
+            return
+        target = c.Qt.Vertical if width < self._stack_below else c.Qt.Horizontal
+        if self.orientation() != target:
+            self.setOrientation(target)
+
+    def resizeEvent(self, event):
+        self._sync_orientation(event.size().width())
+        super().resizeEvent(event)
 
     def createHandle(self):
         return _SplitterHandle(self.orientation(), self)
+
+
+class FlowLayout(w.QLayout):
+    """Responsive wrapping layout for button rows, badges and filter chips.
+
+    Wraps children cleanly onto multiple rows in narrow dock panels so action
+    bars never clip past the right viewport edge. Pure Qt layout, zero timers.
+    """
+
+    def __init__(self, parent=None, margin=0, h_spacing=None, v_spacing=None):
+        super().__init__(parent)
+        self._items = []
+        self._h_space = SPACING["sm"] if h_spacing is None else int(h_spacing)
+        self._v_space = SPACING["sm"] if v_spacing is None else int(v_spacing)
+        self.setContentsMargins(margin, margin, margin, margin)
+
+    def __del__(self):
+        while self._items:
+            item = self.takeAt(0)
+            if item is None:
+                break
+
+    def addItem(self, item):
+        self._items.append(item)
+
+    def count(self):
+        return len(self._items)
+
+    def itemAt(self, index):
+        if 0 <= index < len(self._items):
+            return self._items[index]
+        return None
+
+    def takeAt(self, index):
+        if 0 <= index < len(self._items):
+            return self._items.pop(index)
+        return None
+
+    def expandingDirections(self):
+        return c.Qt.Orientations(0) if hasattr(c.Qt, "Orientations") else c.Qt.Orientation(0)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, width):
+        return self._do_layout(c.QRect(0, 0, max(1, width), 0), test_only=True)
+
+    def setGeometry(self, rect):
+        super().setGeometry(rect)
+        self._do_layout(rect, test_only=False)
+
+    def sizeHint(self):
+        return self.minimumSize()
+
+    def minimumSize(self):
+        size = c.QSize()
+        for item in self._items:
+            widget = item.widget()
+            if widget is not None and widget.isHidden():
+                continue
+            size = size.expandedTo(item.minimumSize())
+        margins = self.contentsMargins()
+        size += c.QSize(margins.left() + margins.right(), margins.top() + margins.bottom())
+        return size
+
+    def _do_layout(self, rect, test_only):
+        margins = self.contentsMargins()
+        effective = rect.adjusted(margins.left(), margins.top(), -margins.right(), -margins.bottom())
+        x = effective.x()
+        y = effective.y()
+        line_height = 0
+        for item in self._items:
+            widget = item.widget()
+            if widget is not None and widget.isHidden():
+                continue
+            hint = item.sizeHint()
+            next_x = x + hint.width() + self._h_space
+            if next_x - self._h_space > effective.right() + 1 and line_height > 0:
+                x = effective.x()
+                y = y + line_height + self._v_space
+                next_x = x + hint.width() + self._h_space
+                line_height = 0
+            if not test_only:
+                item.setGeometry(c.QRect(c.QPoint(x, y), hint))
+            x = next_x
+            line_height = max(line_height, hint.height())
+        return y + line_height - rect.y() + margins.bottom()
 
 
 class ElidedLabel(w.QLabel):

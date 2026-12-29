@@ -9,7 +9,7 @@ from zgy_ui.performance import QUALITY_MODES, performance_snapshot, set_quality_
 from zgy_ui.liquid import LiquidComboBox
 from zgy_ui.controls import (
     SearchField, MotionSlider, EmptyState, Divider,
-    GlassSplitter, ElidedLabel, CompactItemDelegate, StatusBadge,
+    GlassSplitter, FlowLayout, ElidedLabel, CompactItemDelegate, StatusBadge,
 )
 from zgy_ui.overlays import GlassMenu, GlassDialog, confirm_dialog, message_dialog, attach_tooltip
 from zgy_ui.widgets import SidebarPages, GlassCard, GlassCheckBox, label, button, row, scroll_page
@@ -36,16 +36,30 @@ class ResponsiveHeader(w.QWidget):
 
 
 def _page_heading(layout, title, subtitle, kicker=None):
-    heading = w.QHBoxLayout()
-    heading.setSpacing(10)
-    text = w.QVBoxLayout()
-    text.setSpacing(1)
-    text.addWidget(label(title, "title", False))
-    text.addWidget(label(subtitle, "muted"))
-    heading.addLayout(text, 1)
+    block = w.QVBoxLayout()
+    block.setSpacing(2)
+    top = w.QHBoxLayout()
+    top.setSpacing(8)
+    title_lbl = label(title, "title", True)
+    title_lbl.setMinimumWidth(0)
+    top.addWidget(title_lbl, 1)
     if kicker:
-        heading.addWidget(label(kicker, "kicker", False), 0, c.Qt.AlignVCenter)
-    layout.addLayout(heading)
+        kicker_lbl = ElidedLabel(kicker, c.Qt.ElideRight, "kicker")
+        kicker_lbl.setMaximumWidth(150)
+        top.addWidget(kicker_lbl, 0, c.Qt.AlignVCenter)
+    block.addLayout(top)
+    sub_lbl = label(subtitle, "muted", True)
+    sub_lbl.setMinimumWidth(0)
+    block.addWidget(sub_lbl)
+    layout.addLayout(block)
+
+
+def _flow(layout, *widgets):
+    flow = FlowLayout(h_spacing=7, v_spacing=7)
+    for widget in widgets:
+        flow.addWidget(widget)
+    layout.addLayout(flow)
+    return flow
 
 
 def build_demo():
@@ -264,7 +278,7 @@ def build_demo():
     split_layout = w.QVBoxLayout(split_tab)
     split_layout.setContentsMargins(0, 0, 0, 0)
     split_layout.setSpacing(8)
-    splitter = GlassSplitter(c.Qt.Horizontal)
+    splitter = GlassSplitter(c.Qt.Horizontal, stack_below=460)
     splitter.setAccessibleName("树与表格分割器")
     tree = w.QTreeWidget()
     tree.setHeaderLabels(["组件分类"])
@@ -329,12 +343,10 @@ def build_demo():
     states.content.addWidget(label("按钮状态", "fieldLabel", False))
     disabled_button = button("已禁用", lambda: None, "primary")
     disabled_button.setEnabled(False)
-    state_row = row(states.content, button("主要操作", lambda: None, "primary"), button("次要操作", lambda: None, "accentOutline"),
-                    button("幽灵操作", lambda: None, "ghost"), button("危险操作", lambda: None, "danger"), disabled_button)
-    state_row.addStretch(1)
-    badges = row(states.content, StatusBadge("中性", "neutral"), StatusBadge("信息", "info"),
-                 StatusBadge("已完成", "success"), StatusBadge("警告", "warning"), StatusBadge("失败", "danger"))
-    badges.addStretch(1)
+    _flow(states.content, button("主要操作", lambda: None, "primary"), button("次要操作", lambda: None, "accentOutline"),
+          button("幽灵操作", lambda: None, "ghost"), button("危险操作", lambda: None, "danger"), disabled_button)
+    _flow(states.content, StatusBadge("中性", "neutral"), StatusBadge("信息", "info"),
+          StatusBadge("已完成", "success"), StatusBadge("警告", "warning"), StatusBadge("失败", "danger"))
     states.content.addWidget(Divider())
     states.content.addWidget(label("进度状态", "fieldLabel", False))
     second = AnimatedProgressBar()
@@ -342,8 +354,8 @@ def build_demo():
     second.setValue(100)
     second.setTextVisible(False)
     states.content.addWidget(second)
-    row(states.content, label("导出完成", "muted", False),
-        button("发送通知", lambda: toast.show_message("导出完成，共 24 个文件", tone="success"), "accentOutline")).setStretch(0, 1)
+    _flow(states.content, label("导出完成", "muted", False),
+          button("发送通知", lambda: toast.show_message("导出完成，共 24 个文件", tone="success"), "accentOutline"))
     col.addWidget(states)
 
     overlays_card = GlassCard("菜单、弹窗与 Tooltip")
@@ -393,21 +405,19 @@ def build_demo():
     confirm_btn = button("确认弹窗", open_confirm, "primary")
     info_btn = button("消息弹窗", open_info, "ghost")
     attach_tooltip(info_btn, "打开模态提示弹窗，验证 Esc / Enter 原生语义与主题同步。")
-    overlay_row = row(overlays_card.content, menu_btn, confirm_btn, info_btn)
-    overlay_row.addStretch(1)
+    _flow(overlays_card.content, menu_btn, confirm_btn, info_btn)
     overlays_card.content.addWidget(Divider())
     perf_status = ElidedLabel("", c.Qt.ElideRight, "status")
 
     def refresh_perf():
         snap = performance_snapshot(root)
         perf_status.setText(
-            "画质模式：{} · 当前档位：{} · 采样 {} · p95 {:.1f}ms · 降级 {} / 恢复 {}".format(
+            "画质：{} · 当前：{} · 采样 {} · p95 {:.1f}ms".format(
                 snap["mode"], snap["tier"], snap["samples"], snap["p95_ms"],
-                snap["degrade_count"], snap["recover_count"],
             )
         )
 
-    perf_row = row(overlays_card.content, perf_status, button("刷新状态", refresh_perf, "ghost"))
+    perf_row = row(overlays_card.content, perf_status, button("刷新", refresh_perf, "ghost"))
     perf_row.setStretch(0, 1)
     col.addWidget(overlays_card)
     col.addWidget(toast)
@@ -421,7 +431,9 @@ def build_demo():
 
     quality.currentIndexChanged.connect(on_quality_changed)
     theme.currentIndexChanged.connect(lambda value: apply_theme(root, THEME_IDS[value]))
-    apply_theme(root, THEME_IDS[0])
+    default_idx = THEME_IDS.index("liquid-dark") if "liquid-dark" in THEME_IDS else 0
+    theme.setCurrentIndex(default_idx)
+    apply_theme(root, THEME_IDS[default_idx])
     refresh_perf()
     return root
 

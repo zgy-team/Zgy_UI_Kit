@@ -9,14 +9,14 @@ Zgy UI Kit 是基于 PySide2 / PySide6 的独立 Qt 组件库，不依赖 Maya A
 - 无 pip：下载仓库的 `tools/cache_install.py`，在宿主外执行。例如：
 
 ```bash
-python tools/cache_install.py --cache ./ui-cache --version 1.12.0
+python tools/cache_install.py --cache ./ui-cache --version 1.12.1
 ```
 
-本地缓存目录为 `ui-cache/v1.12.0`。新的版本使用独立路径；不要在同一个进程中热切换模块或混用 Qt 绑定。旧版本可离线回退。
+本地缓存目录为 `ui-cache/v1.12.1`。新的版本使用独立路径；不要在同一个进程中热切换模块或混用 Qt 绑定。旧版本可离线回退。
 
 ```python
 import sys
-sys.path.insert(0, r"./ui-cache/v1.12.0")
+sys.path.insert(0, r"./ui-cache/v1.12.1")
 import zgy_ui
 ```
 
@@ -37,7 +37,8 @@ import zgy_ui
 | `MotionSlider` | 水平 / 垂直滑块：视觉游标缓动，保留原生键盘、滚轮与拖动语义 |
 | `EmptyState` | 空状态：图标、标题、说明与可选动作按钮，窄屏自动换行 |
 | `Divider` | 1px 水平 / 垂直分割线 |
-| `GlassSplitter` | 水平 / 垂直分割器：居中握把条与原生拖动语义 |
+| `GlassSplitter` | 水平 / 垂直分割器：居中握把条、原生拖动语义与可选 `stack_below` 窄屏自动堆叠 |
+| `FlowLayout` | 响应式流式换行布局：按钮栏、徽章与标签在窄屏下自动换行不裁切 |
 | `ElidedLabel` | 单行省略文本：窄屏自动省略并仅在截断时提供完整 Tooltip |
 | `CompactItemDelegate` | 高密度树/表格/列表轻量委托：缓存主题色、自动省略并提示完整单元格文本、保留原生行内编辑 |
 | `StatusBadge` | 语义胶囊徽章（`neutral` / `info` / `success` / `warning` / `danger`） |

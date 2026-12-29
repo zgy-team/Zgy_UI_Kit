@@ -12,7 +12,7 @@ from zgy_ui.tokens import CONTROL
 from zgy_ui.motion import MotionValue, motion_scale, set_motion_scale
 from zgy_ui.widgets import GlassCard
 from zgy_ui.liquid import LiquidSwitch, LiquidSegments
-from zgy_ui.controls import GlassSplitter, ElidedLabel, CompactItemDelegate, StatusBadge
+from zgy_ui.controls import GlassSplitter, FlowLayout, ElidedLabel, CompactItemDelegate, StatusBadge
 from zgy_ui.overlays import GlassMenu, GlassDialog, confirm_dialog, message_dialog, attach_tooltip
 
 APP = w.QApplication.instance() or w.QApplication([])
@@ -412,6 +412,43 @@ class OverlayAndDataTests(unittest.TestCase):
             wait(30)
             self.assertFalse(group.grab().isNull())
         self.assertEqual(APP.styleSheet(), "")
+
+    def test_flow_layout_wraps_and_splitter_auto_stacks_when_narrow(self):
+        container = w.QWidget()
+        flow = FlowLayout(container, margin=4, h_spacing=6, v_spacing=6)
+        buttons = []
+        for i in range(6):
+            b = w.QPushButton(f"Action {i}")
+            b.setMinimumWidth(90)
+            flow.addWidget(b)
+            buttons.append(b)
+        self.box.addWidget(container)
+
+        splitter = GlassSplitter(c.Qt.Horizontal, stack_below=460)
+        splitter.addWidget(w.QLabel("Left pane"))
+        splitter.addWidget(w.QLabel("Right pane"))
+        self.box.addWidget(splitter, 1)
+
+        # Wide: single or few rows, horizontal splitter.
+        self.root.resize(680, 520)
+        wait(60)
+        self.assertEqual(splitter.orientation(), c.Qt.Horizontal)
+        wide_y_rows = {b.geometry().y() for b in buttons}
+
+        # Narrow: buttons wrap cleanly inside container width (zero right overflow),
+        # and splitter automatically stacks vertically.
+        self.root.resize(320, 520)
+        wait(60)
+        self.assertEqual(splitter.orientation(), c.Qt.Vertical)
+        narrow_y_rows = {b.geometry().y() for b in buttons}
+        self.assertGreater(len(narrow_y_rows), len(wide_y_rows))
+        for b in buttons:
+            self.assertLessEqual(b.geometry().right(), container.width())
+
+        # Widening restores horizontal orientation cleanly.
+        self.root.resize(680, 520)
+        wait(60)
+        self.assertEqual(splitter.orientation(), c.Qt.Horizontal)
 
 
 if __name__ == "__main__":

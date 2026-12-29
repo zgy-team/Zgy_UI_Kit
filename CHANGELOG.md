@@ -1,5 +1,13 @@
 # 更新记录
 
+## 1.12.1 · 窄屏响应式流式布局、自动堆叠分割器与边角精修
+- 新增 `FlowLayout`（`zgy_ui.controls`，并从 `zgy_ui` 顶层惰性导出）：标准 Qt 响应式流式换行布局，解决窄屏停靠面板（`350px`）下多按钮操作条与徽章行向右溢出裁切的问题，零定时器。
+- 增强 `GlassSplitter`：新增可选 `stack_below` / `setAutoStackWidth(px)` 阈值，窄屏自动由水平分栏切换为垂直堆叠，拉宽后自动恢复水平分栏并保留全部子控件。
+- 视觉与样式精修：
+  - `zgy_ui/resources/glass.qss` 补齐 `QTreeView::branch:selected:!active`（消除非活动树选中行分支区与单元格底色接缝）与 `QTabBar QToolButton`（美化窄屏标签栏溢出滚动按钮）。
+  - `zgy_ui/material.py` 按紧凑尺寸动态缩放玻璃圆角高光半径，使窄屏顶栏更克制柔和。
+  - `demo.py` 默认同步展示 `Liquid Glass` 主题、接入 `FlowLayout` 与 `GlassSplitter(stack_below=460)`、优化页眉窄屏换行与省略。
+
 ## 1.12.0 · 动态指针追踪高光、对侧内折射焦散与微弹性交互
 - **Liquid Glass 动态光学交互升级**（`zgy_ui/interaction.py`、`zgy_ui/liquid.py`）：
   - `surface_rect()` 引入悬停指针方向微弹性倾斜（严格限定 `<= 0.85px` 视觉位移，零布局跳动、零命中区域偏移，静止与释放回弹归零）。

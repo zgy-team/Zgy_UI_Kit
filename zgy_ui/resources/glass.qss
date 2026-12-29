@@ -119,6 +119,7 @@ QTreeWidget::item:disabled, QTreeView::item:disabled, QTableWidget::item:disable
 QTreeView::branch { background:transparent; }
 QTreeView::branch:hover { background:{{control_bg}}; }
 QTreeView::branch:selected { background:{{selected}}; }
+QTreeView::branch:selected:!active { background:{{control_hover}}; }
 QTreeView::branch:has-children:!has-siblings:closed, QTreeView::branch:closed:has-children:has-siblings { image:url("{{arrow_right}}"); }
 QTreeView::branch:open:has-children:!has-siblings, QTreeView::branch:open:has-children:has-siblings { image:url("{{arrow}}"); }
 QHeaderView { background:transparent; }
@@ -138,6 +139,8 @@ QTabBar::tab:hover { background:{{control_bg}}; color:{{text}}; }
 QTabBar::tab:selected { background:{{surface}}; color:{{text}}; border-color:{{soft_border}}; border-bottom-color:{{surface}}; font-weight:{{fw_section}}; }
 QTabBar::tab:focus { border-color:{{accent}}; }
 QTabBar::tab:disabled { color:{{disabled}}; background:transparent; border-color:transparent; }
+QTabBar QToolButton { background:{{surface}}; border:1px solid {{soft_border}}; border-radius:{{r_sm}}; min-height:{{sp_xl}}; padding:{{sp_xxs}}; }
+QTabBar QToolButton:hover { background:{{control_hover}}; }
 QSplitter::handle { background:transparent; border-radius:{{r_hair}}; }
 QSplitter::handle:horizontal { width:{{splitter_handle}}; }
 QSplitter::handle:vertical { height:{{splitter_handle}}; }
