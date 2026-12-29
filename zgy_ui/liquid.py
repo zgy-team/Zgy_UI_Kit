@@ -14,6 +14,7 @@ from .qt import QtCore as c,QtGui as g,QtWidgets as w
 from .material import backdrop_for, GlassSurface, scrolling_material
 from .theme import theme_for
 from .motion import MotionValue,motion_scale
+from .performance import quality_tier
 from .interaction import InteractionState,surface_rect,paint_feedback
 
 
@@ -97,18 +98,21 @@ def _channel(image,index,x,y):
     return values[y0,x0]*(1-a)*(1-b)+values[y0,x0+1]*a*(1-b)+values[y0+1,x0]*(1-a)*b+values[y0+1,x0+1]*a*b
 
 
-def render_lens(backdrop,rect,radius=21.,readable=False,strength=21.):
+def render_lens(backdrop,rect,radius=21.,readable=False,strength=21.,quality="full"):
     """Render one cached lens, in app-root coordinates. Returns QPixmap or None."""
-    if np is None:return None
+    if np is None or quality=="minimal":return None
     # Source and geometry are static during material generation. Interactive
     # controls reuse this texture and move/illuminate it by compositing.
     backdrop.ensure()
     rgb,readable_source,clear_source=_source(backdrop)
     width=max(2.,float(rect.width()));height=max(2.,float(rect.height()))
-    # Supersample only tiny optical parts (switch thumbs). Full control and
-    # panel caches retain the prior work/memory ceiling.
-    cap=1.5 if max(width,height)<=32. else 1.
-    ratio=min(cap,720./max(width,height), np.sqrt(170000./(width*height)))
+    # Supersample only tiny optical parts (switch thumbs). Under reduced
+    # quality, trim cache resolution and skip chromatic dispersion.
+    if quality=="reduced":
+        ratio=min(.65,480./max(width,height),np.sqrt(70000./(width*height)))
+    else:
+        cap=1.5 if max(width,height)<=32. else 1.
+        ratio=min(cap,720./max(width,height), np.sqrt(170000./(width*height)))
     ow=max(2,round(width*ratio));oh=max(2,round(height*ratio))
     x,y,sdf,nx,ny,edge,displacement=lens_map(width,height,radius,ow,oh,strength)
     sx=(rgb.shape[1]-1)/max(1,backdrop.root.width())
@@ -118,7 +122,7 @@ def render_lens(backdrop,rect,radius=21.,readable=False,strength=21.):
     u=(rect.x()+x+nx*displacement)*sx
     v=(rect.y()+y+ny*displacement)*sy
     color=_sample(readable_source if readable else clear_source,u,v)
-    if not readable and strength>0:
+    if not readable and strength>0 and quality=="full":
         # Very small dispersion; no rainbow outlines.
         red=_channel(rgb,0,u+nx*edge*1.0*sx,v+ny*edge*1.0*sy)
         blue=_channel(rgb,2,u-nx*edge*.8*sx,v-ny*edge*.8*sy)
@@ -175,6 +179,9 @@ class LensCache:
         backdrop=backdrop_for(self.widget)
         if backdrop is None or not available():return None
         if not force and not backdrop.identifier.startswith("liquid-"):return None
+        tier=quality_tier(self.widget)
+        if tier=="minimal":
+            self.clear();return None
         if backdrop.optical_resizing:return self.pixmap
         backdrop.ensure()
         pos=self.widget.mapTo(backdrop.root,c.QPoint(0,0))
@@ -188,8 +195,10 @@ class LensCache:
             if old is not None and old[:2]==key[:2] and old[2][2:]==key[2][2:] and old[3]==key[3]:
                 return self.pixmap
             return None
-        if key!=self.key:
-            self.pixmap=render_lens(backdrop,absolute,radius,readable)
+        if key!=self.key or self.pixmap is None:
+            # Never invalidate an already-cached lens when stepping full->reduced;
+            # apply reduced resolution only to newly built caches.
+            self.pixmap=render_lens(backdrop,absolute,radius,readable,quality=tier)
             self.key=key;self.build_count+=1
         return self.pixmap
 
@@ -516,12 +525,15 @@ class _GlassPopupList(w.QListView):
     def _pixmap(self):
         backdrop=backdrop_for(self.combo)
         if not backdrop or not available() or not backdrop.identifier.startswith("liquid-"):return None
+        tier=quality_tier(self.combo)
+        if tier=="minimal":
+            self._material=None;self._key=None;return None
         backdrop.ensure()
         vp=self.viewport();pos=backdrop.root.mapFromGlobal(vp.mapToGlobal(c.QPoint(0,0)))
         r=c.QRectF(pos.x(),pos.y(),vp.width(),vp.height())
         key=(id(backdrop),backdrop.build_count,r.x(),r.y(),r.width(),r.height())
-        if key!=self._key:
-            self._material=render_lens(backdrop,r,12,readable=True)
+        if key!=self._key or self._material is None:
+            self._material=render_lens(backdrop,r,12,readable=True,quality=tier)
             self._key=key;self.material_builds+=1
         return self._material
 

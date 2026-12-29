@@ -10,6 +10,7 @@ from .qt import QtCore as c, QtGui as g, QtWidgets as w
 from .theme import THEMES, THEME_IDS, apply_theme, normalize_theme, stylesheet
 from .tokens import RADIUS, SPACING
 from .motion import MotionValue, motion_scale, set_motion_scale
+from .performance import quality_mode, set_quality_tier
 from .widgets import MotionButton, label, role
 from .controls import Divider
 
@@ -180,6 +181,7 @@ class GlassDialog(w.QDialog):
         apply_theme(self, resolved)
         if parent is not None:
             set_motion_scale(self, motion_scale(parent))
+            set_quality_tier(self, quality_mode(parent))
         self.setMinimumWidth(280)
         self.resize(420, 210)
 

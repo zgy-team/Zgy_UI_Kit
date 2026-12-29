@@ -6,48 +6,24 @@ small image only when the theme/size changes. Glass panels sample that same
 blurred image; they never blur the window or allocate a full-size offscreen
 buffer per frame. No QGraphicsBlurEffect, native acrylic or host screenshot.
 """
-import random
 from .qt import QtCore as c, QtGui as g, QtWidgets as w
+from .performance import quality_tier
 
-# The light field is intentionally restrained. Contrasting broad light pools
-# make the frosted material perceptible without displaying stripes behind text.
+# Material parameters for the active Liquid Glass theme and flat fallbacks.
 ENVIRONMENTS={
     "daiqing-dark": {
-        "base":"#081520","edge":"#050C15",
-        "lights":((.10,.10,.66,"#397F98",.70),(.88,.18,.60,"#596D9A",.46),
-                  (.78,.90,.52,"#1C8090",.58),(.33,.67,.33,"#274D67",.32)),
         "tint":(39,68,83,34),"frost":(192,228,244,43),"rim":(202,235,249,78),
-        "shadow":(0,6,12,55),"grain":.021,
-    },
-    "daiqing-light": {
-        "base":"#DBE8EF","edge":"#EEF4F8",
-        "lights":((.17,.04,.77,"#91BBDB",.80),(.90,.29,.68,"#8CC8CC",.61),
-                  (.72,.98,.72,"#B7BEDC",.65),(.05,.78,.63,"#B1DCE5",.63)),
-        "tint":(247,252,255,69),"frost":(255,255,255,115),"rim":(255,255,255,195),
-        "shadow":(38,71,91,35),"grain":.019,
+        "shadow":(0,6,12,55),
     },
     "heritage": {
-        "base":"#141E29","edge":"#0C131B",
-        "lights":((.14,.10,.68,"#435C73",.62),(.91,.26,.53,"#83714B",.27),
-                  (.81,.94,.60,"#4A6460",.42),(.26,.66,.64,"#354554",.34)),
         "tint":(65,69,77,33),"frost":(242,232,213,34),"rim":(242,232,213,69),
-        "shadow":(0,4,9,53),"grain":.020,
+        "shadow":(0,4,9,53),
+    },
+    "liquid-dark": {
+        "tint":(27,44,61,100),"frost":(206,235,250,52),"rim":(222,245,255,50),
+        "shadow":(0,8,18,69),
     },
 }
-
-
-ENVIRONMENTS["liquid-dark"] = dict(ENVIRONMENTS["daiqing-dark"],
-    base="#101A29",edge="#141E30",
-    lights=((.12,.14,.66,"#426F87",.59),(.90,.14,.68,"#59648D",.40),
-            (.73,.95,.63,"#327B80",.40),(.31,.70,.46,"#385774",.34)),
-    tint=(27,44,61,100),frost=(206,235,250,52),rim=(222,245,255,50),
-    shadow=(0,8,18,69))
-ENVIRONMENTS["liquid-light"] = dict(ENVIRONMENTS["daiqing-light"],
-    base="#E4EDF3",edge="#E8EDF4",
-    lights=((.15,.06,.72,"#A0C2D9",.65),(.88,.16,.63,"#B7B1D5",.46),
-            (.77,.94,.71,"#A0D1D0",.56),(.09,.76,.66,"#CBE8EB",.53)),
-    tint=(249,253,255,102),frost=(255,255,255,112),rim=(255,255,255,183),
-    shadow=(38,64,86,42))
 
 
 def environment(name):
@@ -56,17 +32,6 @@ def environment(name):
 
 def _alpha(color,a):
     color=g.QColor(color);color.setAlphaF(max(0.,min(1.,a)));return color
-
-
-def _grain_pixmap():
-    size=48;im=g.QImage(size,size,g.QImage.Format_ARGB32)
-    rnd=random.Random(712)
-    for y in range(size):
-        for x in range(size):
-            # Fixed, high-frequency grain; no glitter or per-frame generation.
-            v=rnd.randrange(0,256)
-            im.setPixelColor(x,y,g.QColor(v,v,v,rnd.randrange(75,170)))
-    return g.QPixmap.fromImage(im)
 
 
 class MaterialBackdrop(w.QWidget):
@@ -276,12 +241,11 @@ class GlassSurface(w.QFrame):
         if backdrop and backdrop.identifier.startswith("liquid-"):
             # A quieter body and broad internal reflection give cards their
             # own elevation over the backdrop, without an opaque panel.
-            liquid_light=backdrop.identifier=="liquid-light"
             body=g.QLinearGradient(r.topLeft(),r.bottomLeft())
-            body.setColorAt(0,g.QColor(241,250,255,26 if liquid_light else 19))
+            body.setColorAt(0,g.QColor(241,250,255,19))
             body.setColorAt(.40,g.QColor(241,250,255,5))
             body.setColorAt(.82,g.QColor(4,15,28,0))
-            body.setColorAt(1,g.QColor(4,15,28,15 if liquid_light else 30))
+            body.setColorAt(1,g.QColor(4,15,28,30))
             p.fillRect(r,body)
         reflection=g.QLinearGradient(r.topLeft(),r.bottomRight())
         reflection.setColorAt(0,g.QColor(*e["frost"]))
@@ -290,14 +254,10 @@ class GlassSurface(w.QFrame):
         p.fillRect(r,reflection)
         sheen=g.QRadialGradient(c.QPointF(r.left()+r.width()*.13,r.top()-r.height()*.22),
                                max(48.,r.width()*.64))
-        sheen.setColorAt(0,_alpha(g.QColor(*e["frost"]),.13 if backdrop and backdrop.identifier=="daiqing-light" else .065))
+        sheen.setColorAt(0,_alpha(g.QColor(*e["frost"]),.065))
         sheen.setColorAt(.48,_alpha(g.QColor(*e["frost"]),.025))
         sheen.setColorAt(1,_alpha(g.QColor(*e["frost"]),0))
         p.fillRect(r,sheen)
-        if backdrop and backdrop._grain:
-            p.setOpacity(e["grain"])
-            p.drawTiledPixmap(r,backdrop._grain,c.QPointF(0,0))
-            p.setOpacity(1.)
         p.restore()
         edge=g.QLinearGradient(r.topLeft(),r.bottomRight())
         edge.setColorAt(0,g.QColor(*e["rim"]))
@@ -307,7 +267,7 @@ class GlassSurface(w.QFrame):
         p.drawPath(shape)
         if backdrop and backdrop.identifier.startswith("liquid-"):
             cap=g.QRadialGradient(c.QPointF(r.left()+r.width()*.23,r.top()),max(35.,r.width()*.62))
-            cap.setColorAt(0,g.QColor(227,248,255,94 if backdrop.identifier=="liquid-dark" else 120))
+            cap.setColorAt(0,g.QColor(227,248,255,94))
             cap.setColorAt(.48,g.QColor(227,248,255,28));cap.setColorAt(1,g.QColor(227,248,255,0))
             p.setPen(g.QPen(g.QBrush(cap),1.05));p.drawPath(shape)
             inner=r.adjusted(1.5,1.5,-1.5,-1.5)
@@ -322,13 +282,16 @@ class GlassSurface(w.QFrame):
         from .theme import theme_for
         backdrop=backdrop_for(self)
         t=theme_for(self)
-        if not backdrop or backdrop.identifier!="liquid-dark":
-            # Flat themes render solid surfaces directly; no lens or texture cache.
+        tier=quality_tier(self)
+        if not backdrop or backdrop.identifier!="liquid-dark" or tier=="minimal":
+            # Flat themes and minimal-quality degradation render solid surfaces directly.
             self._material_key=None;self._material_pixmap=None;self._scroll_preview=False
             p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
-            p.setPen(g.QPen(g.QColor(t["border"]),.7));p.setBrush(g.QColor(t["surface"]))
+            is_liq=bool(backdrop and backdrop.identifier=="liquid-dark")
+            p.setPen(g.QPen(g.QColor(t["soft_border" if is_liq else "border"]),.7))
+            p.setBrush(g.QColor(t["panel" if is_liq else "surface"]))
             r=c.QRectF(self.rect()).adjusted(.5,.5,-.5,-.5)
-            radius=min(self.radius,8.,r.width()/2,r.height()/2)
+            radius=min(self.radius,self.radius if is_liq else 8.,r.width()/2,r.height()/2)
             p.drawRoundedRect(r,max(0.,radius),max(0.,radius));p.end();return
         e=environment(backdrop.identifier if backdrop else "daiqing-dark")
         if backdrop:
@@ -353,7 +316,7 @@ class GlassSurface(w.QFrame):
             if use_optical and not resizing and not scrolling:
                 from .liquid import render_lens
                 optical=render_lens(backdrop,c.QRectF(pos.x(),pos.y(),self.width(),self.height()),
-                    self.radius,readable=True)
+                    self.radius,readable=True,quality=tier)
             self._material_pixmap=optical if optical is not None else self._render_material(backdrop,t,e,pos)
             # Force a proper refractive rebuild after a temporary Frost fallback.
             self._material_key=None if resizing else key

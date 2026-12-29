@@ -4,6 +4,7 @@ import math
 from .qt import QtCore as c, QtGui as g, QtWidgets as w
 from .theme import theme_for,is_liquid
 from .motion import MotionValue, blend, active_motion_count, motion_scale
+from .performance import quality_tier
 from .material import GlassSurface,ScrollMaterialController
 from .interaction import InteractionState,surface_rect,paint_feedback
 
@@ -472,7 +473,7 @@ class PageCue(w.QWidget):
 
     def play(self):
         if (not is_liquid(self) or not self.parentWidget().isVisible() or motion_scale(self)==0
-                or active_motion_count(self)>3):
+                or quality_tier(self)!="full" or active_motion_count(self)>3):
             self._motion.to(0.,immediate=True);return
         self._fit()
         self.show();self.raise_()

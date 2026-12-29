@@ -9,14 +9,14 @@ Zgy UI Kit 是基于 PySide2 / PySide6 的独立 Qt 组件库，不依赖 Maya A
 - 无 pip：下载仓库的 `tools/cache_install.py`，在宿主外执行。例如：
 
 ```bash
-python tools/cache_install.py --cache ./ui-cache --version 1.8.0
+python tools/cache_install.py --cache ./ui-cache --version 1.9.0
 ```
 
-本地缓存目录为 `ui-cache/v1.8.0`。新的版本使用独立路径；不要在同一个进程中热切换模块或混用 Qt 绑定。旧版本可离线回退。
+本地缓存目录为 `ui-cache/v1.9.0`。新的版本使用独立路径；不要在同一个进程中热切换模块或混用 Qt 绑定。旧版本可离线回退。
 
 ```python
 import sys
-sys.path.insert(0, r"./ui-cache/v1.8.0")
+sys.path.insert(0, r"./ui-cache/v1.9.0")
 import zgy_ui
 ```
 
@@ -45,6 +45,7 @@ import zgy_ui
 | `tokens.TOKENS` / `metrics_for()` | 设计令牌快照：主题无关的字体、字号、间距、圆角、控件高度与动效 |
 | `LiquidSurface` / `LiquidButton` / `LiquidSwitch` / `LiquidSegments` / `LiquidComboBox` | 可选光学折射控件 |
 | `MotionValue` / `set_motion_scale()` | 可取消动画和窗口级缩减动效 |
+| `set_quality_tier()` / `quality_tier()` / `performance_snapshot()` | 窗口级自适应性能降级（`auto` / `full` / `reduced` / `minimal`），零后台空转定时器 |
 
 ```python
 from zgy_ui.qt import QtWidgets
@@ -116,7 +117,7 @@ card.content.addWidget(empty)
 
 - Maya 2024：使用宿主提供的 PySide2；Maya 2025+：PySide6。不要在 Maya 创建第二个 QApplication 或执行独立事件循环。参考 [Maya 本地引导](../examples/maya_bootstrap.py)。
 - 独立应用：选择一个兼容的 Qt 绑定。启动独立 QApplication，并仅由其所有者退出。Linux 的最小系统镜像可能缺少 Qt 所需的 libEGL/OpenGL、字体等运行库，须先安装系统依赖；更新 CLI 本身不需要 Qt 运行库。
-- Blender 与其他 DCC：若宿主具备兼容 PySide 及事件循环，可在经验证的独立 Qt 窗口使用。Blender 的 bpy 原生面板不是 Qt 控件，不能直接替换；后续提供适配示例。
+- Blender 与其他 DCC：Blender 原生 `bpy` 面板不是 Qt 控件，不能直接嵌入 `QWidget`。请使用独立进程伴生窗口与 JSON-lines 协议桥接，参见 [Blender 宿主适配说明](blender-host.md) 与 [examples/blender_companion.py](../examples/blender_companion.py)。
 
 ## 开发与验证
 
@@ -125,12 +126,15 @@ python -m unittest discover -s tests -v
 python smoke.py
 python -m tools.bench_motion
 python -m tools.bench_data 5000
+python -m tools.bench_large_model 20000
+python examples/blender_companion.py --demo-pipe
 python -m tools.component_studio docs   # 重新生成真实 Qt 截图
 ```
 
 设置 `QT_QPA_PLATFORM=offscreen` 可进行隔离测试。执行 `python demo.py` 或 `python liquid_demo.py` 查看独立演示。
 
-- [组件与状态手册](components.md) · [光学原理](liquid-optics.md) · [微交互](interaction.md) · [导航](navigation.md) · [下拉边缘](popup-window.md)
+- [架构边界与 API 契约](architecture.md) · [组件与状态手册](components.md) · [Blender 适配](blender-host.md)
+- [光学原理](liquid-optics.md) · [微交互](interaction.md) · [导航](navigation.md) · [下拉边缘](popup-window.md)
 - [滚动性能](scroll-material.md) · [切页验收](page-transition.md) · [组件精修](component-polish.md)
 - [测试与性能](validation.md) · [发布契约](release-contract.md) · [协作规范](../AGENTS.md)
 

@@ -1,3 +1,41 @@
+# 1.9.0 性能自适应降级、Blender 伴生适配与架构边界验证
+
+环境：Windows（win32）· Python 3.13.15 · PySide6 6.8.3 · `QT_QPA_PLATFORM=offscreen`。真实 Maya / PySide2、真实 Blender 进程及物理多屏显示器本轮未执行。
+
+## 自动化
+
+- `python -m unittest discover -s tests -v`：104 项全部通过（含新增 `tests/test_performance_and_hosts.py` 4 项）。
+- 新增回归覆盖：`PerformanceGuard` 迟滞升降级（单/双帧抖动不振荡、持续超时降级 `full → reduced → minimal`、持续恢复 `minimal → reduced → full`、窗口隔离不串扰）、`reduced` 档动画预算减半与低分辨率透镜缓存复用、`minimal` 档跳过 NumPy 光学并即时收敛动效同时保留原生控件状态、`GlassDialog` 继承父窗画质模式、独立子进程 `import zgy_ui` 零 Qt 加载验证、以及 `examples/blender_companion.py` 纯标准库宿主侧导入与真实子进程 JSON-lines 协议往返（`ready → ping/pong → set_items → set_theme → select_current → quit`）。
+- 调优记录：初版降级把 `tier` 放进缓存键导致 `full → reduced` 触发导航缓存重建（7 → 14）且 24ms 阈值低于 Windows 2×15.6ms 定时器量化间隔；修正为保留已缓存透镜（仅新建缓存按 `reduced` 降分辨率）并将阈值校准至 34ms p95 / 36ms 连续后，导航与光学基准均恢复零多余重建。
+- `python smoke.py` 与 `python examples/blender_companion.py --probe / --demo-pipe` 全部通过；无 `ResourceWarning`，`QApplication.styleSheet()` 为空。
+
+## 20,000 行虚拟模型、过滤、主题切换与 RSS 基准
+
+`python -m tools.bench_large_model 20000`（`QAbstractTableModel` + `QSortFilterProxyModel` + `QTableView` + `SearchField`，60 步离屏软件滚动 + 实时筛选 + 三套主题切换 + 降级验证）：
+
+| 缩放 | 加载耗时 | 滚动 median | 滚动 p95 | 实时筛选 max | 三主题切换 max | 初始 → 加载 → 结束 RSS | 残留动画 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.00 | 139.3ms | 30.92ms | 37.51ms | 392.71ms | 42.81ms | 37.5 → 51.3 → 53.8 MiB | 0 |
+| 1.25 | 132.8ms | 28.86ms | 37.64ms | 483.92ms | 48.69ms | 37.3 → 52.7 → 55.1 MiB | 0 |
+| 1.50 | 113.6ms | 24.75ms | 31.25ms | 368.29ms | 34.31ms | 37.6 → 54.6 → 57.0 MiB | 0 |
+
+注：对照实测（同 20,000 行 4 列离屏软件 `grab()`）中，无任何 QSS 的原生 `QTableView` + Python `QAbstractTableModel` 滚动 median 为 19.73ms / p95 24.18ms，启用主题 QSS 后为 27.41ms / p95 30.67ms；主要耗时来自 Python 模型 `data()` 桥接与软件渲染整视口抓图，内存增量仅约 14–17 MiB。
+
+## 光学、导航与事件循环回归基准
+
+- `python -m tools.bench_motion`（压力模式）：131 ticks / 28 retarget，median 15.77ms，p95 27.98ms，max 42.27ms，idle_running 0。
+- `python -m tools.bench_liquid`：149 ticks / 11 retarget，median 16.00ms，p95 17.07ms，max 18.75ms，>25ms 0 次，idle_running 0；backdrop / track / 左滑块 / 右滑块 / 按钮均为 1 次构建，选区 3 次。
+- `python -m tools.bench_navigation 330`：149 ticks / 15 次切换，p95 16.68ms，max 18.58ms，>25ms 0 次，idle 0，缓存 7 → 7。
+- `python -m tools.bench_scroll`：40 步滚动 median 22.46ms，p95 28.06ms，滚动构建 4 次，停稳后 21 次。
+
+## 尚未实测的边界
+
+- 真实 Maya 2024（PySide2 / Qt5）与 Maya 2025（PySide6）宿主内的窗口嵌入、自适应降级触发与销毁表现。
+- 真实 Blender 安装环境内由 `bpy` Operator 启动与关闭外部伴生进程的体验与权限边界。
+- 真实物理 100 / 125 / 150% 显示器与 Linux X11 / Wayland 下的实际 GPU 帧率与窗口遮罩。
+
+---
+
 # 1.8.0 数据视图、标签页、分割器与弹层组件验证
 
 环境：Windows（win32）· Python 3.13.15 · PySide6 6.8.3 · `QT_QPA_PLATFORM=offscreen`。真实 Maya / PySide2 宿主及物理多屏显示器本轮未执行。

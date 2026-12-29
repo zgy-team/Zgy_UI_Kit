@@ -1,5 +1,12 @@
 # 更新记录
 
+## 1.9.0 · 性能自适应降级、Blender 伴生适配与架构边界
+- 新增 `zgy_ui.performance`：窗口级 `PerformanceGuard`（零空转定时器、无后台线程），支持 `full` / `reduced` / `minimal` 三档画质与 `auto` 迟滞升降级（防止单帧抖动振荡），并通过 `set_quality_tier()`、`quality_tier()`、`record_frame_time()`、`performance_snapshot()`、`reset_performance()` 暴露显式控制与观测接口。
+- 动效与光学层接入性能守卫：`reduced` 档将每窗动画预算减半、缩小透镜缓存分辨率并关闭边缘色散、跳过切页光带；`minimal` 档跳过 NumPy 光学折射并即时收敛动效，同时完整保留原生控件交互与业务状态；`GlassDialog` 自动继承父窗口画质策略。
+- 新增 Blender 独立进程伴生窗口适配示例 [examples/blender_companion.py](examples/blender_companion.py) 与 [docs/blender-host.md](docs/blender-host.md)：明确区分 Blender 纯标准库宿主侧（零 Qt 导入）与外部 PySide 伴生进程，通过 `stdin`/`stdout` JSON-lines 双向通信，不假装 `bpy` 原生 UI 支持 Qt。
+- 统一包入口与 dead-code 清理：`zgy_ui/__init__.py` 通过惰性 `__getattr__` 统一导出公开组件与性能 API，保持顶层 `import zgy_ui` 零 Qt 加载；清除 `zgy_ui/material.py` 中已确认无调用的旧颗粒生成函数与退役浅色环境表；新增 [docs/architecture.md](docs/architecture.md) 明确模块分层、API 1 预检契约与未来 API 2 目录规划。
+- 新增 `tests/test_performance_and_hosts.py` 与 `tools/bench_large_model.py`（20,000 行 `QAbstractTableModel` + `QSortFilterProxyModel` 滚动、筛选、主题切换、RSS 与降级验证）。
+
 ## 1.8.0 · 数据视图、标签页、分割器与弹层组件
 - 新增 `zgy_ui.overlays`：`GlassMenu`（本地主题继承、Windows/Qt5/Qt6 圆角原生窗口遮罩、勾选/禁用/分隔线/子菜单 `addGlassMenu`）、`GlassDialog`（继承父窗口主题与动效策略、标题/正文/操作栏、原生 `Esc` 取消与默认按钮 `Enter` 确认、关闭立即收敛动效）、`confirm_dialog()`、`message_dialog()` 与 `attach_tooltip()`（长文本 HTML 安全转义与自动换行）。
 - 扩展 `zgy_ui.controls`：新增 `GlassSplitter`（保留原生拖动/折叠语义，居中绘制克制握把条并响应悬停/按压）、`ElidedLabel`（支持 `ElideRight`/`ElideMiddle`/`ElideLeft` 单行省略，仅在截断时自动填充完整 Tooltip 且不覆盖用户显式提示，窄屏与大字号下无水平溢出）。

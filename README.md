@@ -9,11 +9,11 @@
 统一设计令牌、Liquid Glass 光学材质与克制动效，让 DCC 工具保持清晰、一致、可访问的界面。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.8.0-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.9.0-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#兼容性)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-618EA5)](#兼容性)
 
-[下载](https://github.com/zgy-team/Zgy_UI_Kit/releases) · [接入指南](docs/usage.md) · [组件手册](docs/components.md) · [更新记录](CHANGELOG.md)
+[下载](https://github.com/zgy-team/Zgy_UI_Kit/releases) · [接入指南](docs/usage.md) · [组件手册](docs/components.md) · [架构契约](docs/architecture.md) · [更新记录](CHANGELOG.md)
 
 </div>
 
@@ -36,15 +36,16 @@
 - [x] 固定版本、离线缓存、SHA256 校验与离线回退的更新通道
 - [x] PySide2 / PySide6 双运行时兼容，不创建额外 QApplication
 - [x] 树 / 表格 / 标签页 / 分割器 / 菜单 / 对话框 / Tooltip 的完整状态文档与预览
-- [ ] 真实物理 100 / 125 / 150% 显示器压测与性能自动降级策略
-- [ ] Blender 等宿主原生 UI 适配示例（不假设其原生界面支持 Qt）
+- [x] 窗口级性能自适应降级（`full` / `reduced` / `minimal`，零后台空转定时器）与 20,000 行虚拟模型基准
+- [x] Blender 独立进程伴生窗口适配示例（纯标准库桥接，不假设其原生 `bpy` UI 支持 Qt）
+- [ ] 真实物理 100 / 125 / 150% 显示器及真实 Maya 2024 / 2025 宿主窗口集成验收
 
 ## 快速开始
 
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.8.0"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.9.0"
 ```
 
 ```python
@@ -106,21 +107,22 @@ window.show()
 | --- | --- |
 | Windows · Maya 2024 / 2025 | PySide2 / PySide6，沿用宿主绑定；本轮未在真实 Maya 中执行 |
 | 独立 Python 桌面应用 | PySide2 / PySide6；Windows、Linux；Windows + PySide6 6.8.3 已实测 |
-| Blender / 其他 DCC | Blender 无 Qt 时可用独立更新查询；原生 bpy UI 不是 Qt 控件，需独立伴生窗口并自行适配事件循环 |
+| Blender / 其他 DCC | 原生 `bpy` 面板非 Qt；提供纯标准库 IPC 伴生窗口示例（[Blender 适配](docs/blender-host.md)）与离线更新查询 |
 
 Liquid 主题为应用内光学模拟，不采集桌面或宿主视口，也不使用 Apple 原生 API。NumPy 可选，缺失时自动回退。
 
 ## 真实效果与验证
 
-- Windows 11 · Python 3.13.15 · PySide6 6.8.3 · Qt offscreen：100 项单元测试全部通过。
+- Windows 11 · Python 3.13.15 · PySide6 6.8.3 · Qt offscreen：104 项单元测试全部通过（含顶层 `import zgy_ui` 零 Qt 加载验证与 Blender 伴生子进程往返验证）。
 - 独立 smoke：3 套主题 × 3 种响应式宽度、4 个交互页、搜索筛选、标签页 / 树 / 表格 / 分割器 / 省略文本、原生圆角菜单与弹窗继承/销毁全部通过；未设置 QApplication 全局 QSS。
-- 5,000 行表格 / 列表滚动与 20 轮弹窗创建销毁基准（100% / 125% / 150% `QT_SCALE_FACTOR`）：表格滚动 p95 6.62–10.31ms，列表滚动 p95 4.93–6.29ms，弹窗创建销毁 p95 12.52–13.89ms，进程 RSS 稳定（变化 -0.2 至 +1.5 MiB），停止后 0 个活动动画。
-- 压力事件循环基准：p95 19.56ms、最大 27.26ms、停止后 0 个活动动画；详见 [验证记录](docs/validation.md)。
+- 性能自适应与 20,000 行虚拟模型（`QAbstractTableModel` + `QSortFilterProxyModel`，100% / 125% / 150% `QT_SCALE_FACTOR`）：加载 113.6–139.3ms、进程 RSS 53.8–57.0 MiB、滚动 p95 31.25–37.64ms（离屏软件渲染），模拟持续超时可平滑降级 `full → reduced → minimal` 并自动恢复，停止后 0 个活动动画。
+- 光学与导航基准：`bench_liquid` p95 17.07ms（max 18.75ms，缓存无重建）；`bench_navigation 330` p95 16.68ms（max 18.58ms，缓存 7 → 7）；详见 [验证记录](docs/validation.md)。
 
 ## 最近更新
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **1.9.0** | 新增窗口级性能自适应降级（`zgy_ui.performance`，零空转定时器）；新增 Blender 独立伴生窗口适配示例与架构契约文档；统一 `zgy_ui` 惰性公开入口并清理无用旧代码；新增 20,000 行虚拟模型压测 |
 | **1.8.0** | 新增 `GlassMenu`、`GlassDialog`、`confirm_dialog` / `message_dialog`、`attach_tooltip`、`GlassSplitter`、`ElidedLabel`；补齐标签页 / 树 / 表格 / 菜单 / Tooltip 状态与文档；修复扁平主题开关与分段器轨道对比度；新增 5,000 行数据视图与弹窗销毁基准 |
 | **1.7.0** | 统一设计令牌；新增搜索框、可视化滑块、空状态、分割器；补全输入 / 列表 / 菜单状态样式；交互演示与三套主题真实截图更新 |
 | 1.6.1 | 移除装饰性背景与昼主题；Liquid Glass 聚焦控件局部光学，另保留黛青、藏青纯色扁平主题 |

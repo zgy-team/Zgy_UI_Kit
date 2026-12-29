@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """Bounded, cancelable Qt micro-interactions; no animation worker or polling."""
 import math
+import time
 from .qt import QtCore as c
 from .tokens import MOTION
+from .performance import quality_tier, record_frame_time
 
 DURATION = dict(MOTION["durations"])
 POLICY_PROPERTY = "zgyMotionScale"
@@ -36,7 +38,11 @@ def _has_budget(widget):
     # No timer or registry: scan only before scheduling a transition, and only
     # within the owning tool. Burst updates snap once the per-window budget
     # is exhausted rather than starting dozens of repainting animations.
-    return active_motion_count(widget)<DEFAULT_BUDGET
+    tier = quality_tier(widget)
+    if tier == "minimal":
+        return False
+    limit = max(1, DEFAULT_BUDGET // 2) if tier == "reduced" else DEFAULT_BUDGET
+    return active_motion_count(widget) < limit
 
 
 def set_motion_scale(root, scale):
@@ -69,6 +75,7 @@ class MotionValue(c.QObject):
         self._anim.setEasingCurve(c.QEasingCurve.OutCubic)
         self._anim.valueChanged.connect(self._set)
         self._anim.finished.connect(self._finish)
+        self._last_tick=None
         widget.installEventFilter(self)
 
     @property
@@ -76,16 +83,23 @@ class MotionValue(c.QObject):
         return self._anim.state()==c.QAbstractAnimation.Running
 
     def _set(self,value):
+        if self.running:
+            now=time.perf_counter()
+            if self._last_tick is not None:
+                record_frame_time(self._widget,(now-self._last_tick)*1000.0)
+            self._last_tick=now
         value=float(value)
         if value != self.value:
             self.value=value
             self._changed(value)
 
     def _finish(self):
+        self._last_tick=None
         self._set(self.target)
         self.settled.emit(self.target)
 
     def settle(self):
+        self._last_tick=None
         self._anim.stop()
         self._finish()
 
@@ -96,11 +110,13 @@ class MotionValue(c.QObject):
         if target == self.target and self.running and not immediate:
             return
         self._anim.stop()
+        self._last_tick=None
         self.target=target
         scale=motion_scale(self._widget)
+        tier=quality_tier(self._widget)
         duration_ms = DURATION.get(duration, 155) if isinstance(duration,str) else int(duration)
         duration_ms=max(1,round(min(500,max(0,duration_ms))*scale))
-        if (immediate or scale==0 or self.value==target or
+        if (immediate or scale==0 or tier=="minimal" or self.value==target or
                 not self._widget.isVisible() or not self._widget.isEnabled() or not _has_budget(self._widget)):
             self._finish()
             return

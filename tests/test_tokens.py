@@ -304,7 +304,7 @@ class ControlTests(unittest.TestCase):
         self.assertEqual(vertical.width(), 1)
         self.assertEqual(horizontal.property("dqRole"), "divider")
         import zgy_ui
-        self.assertEqual(zgy_ui.__version__, "1.8.0")
+        self.assertEqual(zgy_ui.__version__, "1.9.0")
 
 
 if __name__ == "__main__":
