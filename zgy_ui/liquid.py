@@ -11,7 +11,7 @@ try:
 except ImportError:
     np=None
 from .qt import QtCore as c,QtGui as g,QtWidgets as w
-from .material import backdrop_for, GlassSurface
+from .material import backdrop_for, GlassSurface, scrolling_material
 from .theme import theme_for
 from .motion import MotionValue,motion_scale
 from .interaction import InteractionState,surface_rect,paint_feedback
@@ -172,6 +172,13 @@ class LensCache:
         absolute=c.QRectF(rect).translated(pos.x(),pos.y())
         key=(id(backdrop),backdrop.build_count,tuple(round(x,2) for x in
              (absolute.x(),absolute.y(),absolute.width(),absolute.height(),radius)),bool(readable))
+        if scrolling_material(self.widget):
+            # Reuse same-scene/same-size optics during scrolling. Newly
+            # exposed controls use the existing theme fallback until idle.
+            old=self.key
+            if old is not None and old[:2]==key[:2] and old[2][2:]==key[2][2:] and old[3]==key[3]:
+                return self.pixmap
+            return None
         if key!=self.key:
             self.pixmap=render_lens(backdrop,absolute,radius,readable)
             self.key=key;self.build_count+=1
@@ -183,10 +190,11 @@ def set_liquid_backdrop(root,image):
     backdrop=getattr(root,"_zgy_material_backdrop",None)
     if backdrop is None:raise RuntimeError("Apply a Zgy UI theme first")
     backdrop.set_content_texture(image)
-    root.update()
-    # Every visible liquid sample will pick up the new scene revision on paint.
+    w.QWidget.update(root)
+    # Qt6 item views shadow QWidget.update() with update(QModelIndex).
+    # Hidden pages pick up the new scene revision on their next paint.
     for widget in root.findChildren(w.QWidget):
-        widget.update()
+        if widget.isVisible():w.QWidget.update(widget)
 
 
 class LiquidSurface(GlassSurface):

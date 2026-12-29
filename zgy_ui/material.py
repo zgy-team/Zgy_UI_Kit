@@ -218,6 +218,47 @@ def backdrop_for(widget):
     return None
 
 
+class ScrollMaterialController(c.QObject):
+    """Coalesce optical redraws until the owning scroll viewport settles."""
+    def __init__(self, scroll):
+        super().__init__(scroll)
+        self.scroll=scroll
+        self.timer=c.QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.setInterval(110)
+        self.timer.timeout.connect(self._settle)
+        scroll.verticalScrollBar().valueChanged.connect(self._moved)
+        scroll.horizontalScrollBar().valueChanged.connect(self._moved)
+        scroll.installEventFilter(self)
+
+    def _moved(self, _):
+        if self.scroll.isVisible():self.timer.start()
+
+    def _settle(self):
+        viewport=self.scroll.viewport()
+        if not viewport.isVisible():return
+        w.QWidget.update(viewport)
+        # Only exposed descendants; isVisible alone also includes rows clipped
+        # outside the viewport. No widget walk during each scroll event.
+        for widget in viewport.findChildren(w.QWidget):
+            if widget.isVisible() and not widget.visibleRegion().isEmpty():
+                w.QWidget.update(widget)
+
+    def eventFilter(self, watched, event):
+        if watched is self.scroll and event.type()==c.QEvent.Hide:
+            self.timer.stop()
+        return False
+
+
+def scrolling_material(widget):
+    """Only kit-owned scroll pages opt into the transient material preview."""
+    while widget is not None:
+        controller=getattr(widget,"_zgy_scroll_material",None)
+        if isinstance(controller,ScrollMaterialController) and controller.timer.isActive():return True
+        widget=widget.parentWidget()
+    return False
+
+
 class GlassSurface(w.QFrame):
     """Acrylic/frosted surface with a cached material texture.
 
@@ -233,9 +274,10 @@ class GlassSurface(w.QFrame):
         self._material_key=None
         self._material_pixmap=None
         self.material_builds=0
+        self._scroll_preview=False
 
     def hideEvent(self,event):
-        self._material_key=None;self._material_pixmap=None
+        self._material_key=None;self._material_pixmap=None;self._scroll_preview=False
         super().hideEvent(event)
 
     def _render_material(self,backdrop,t,e,pos):
@@ -316,16 +358,22 @@ class GlassSurface(w.QFrame):
         use_optical=bool(backdrop and backdrop.identifier.startswith("liquid-")
                      and (self.property("zgyLiquid") or self.property("dqRole")=="sidebar"))
         resizing=bool(use_optical and backdrop.optical_resizing)
-        if ((self._material_key!=key or self._material_pixmap is None)
-                and not (resizing and self._material_pixmap is not None)):
+        scrolling=bool(backdrop and scrolling_material(self))
+        old=self._material_key
+        same_shape_scene=bool(old and old[:3]==key[:3] and backdrop
+                              and old[3][:2]==version[:2])
+        reuse_scroll=scrolling and same_shape_scene and self._material_pixmap is not None
+        if ((old!=key or self._material_pixmap is None or (self._scroll_preview and not scrolling))
+                and not reuse_scroll and not (resizing and self._material_pixmap is not None)):
             optical=None
-            if use_optical and not resizing:
+            if use_optical and not resizing and not scrolling:
                 from .liquid import render_lens
                 optical=render_lens(backdrop,c.QRectF(pos.x(),pos.y(),self.width(),self.height()),
                     self.radius,readable=True)
             self._material_pixmap=optical if optical is not None else self._render_material(backdrop,t,e,pos)
             # Force a proper refractive rebuild after a temporary Frost fallback.
             self._material_key=None if resizing else key
+            self._scroll_preview=bool(scrolling)
             self.material_builds+=1
         p=g.QPainter(self)
         p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)

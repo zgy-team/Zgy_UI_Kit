@@ -3,7 +3,7 @@
 from .qt import QtCore as c, QtGui as g, QtWidgets as w
 from .theme import theme_for
 from .motion import MotionValue, blend, active_motion_count, motion_scale
-from .material import GlassSurface
+from .material import GlassSurface,ScrollMaterialController
 from .interaction import InteractionState,surface_rect,paint_feedback
 
 
@@ -152,6 +152,7 @@ def scroll_page():
     layout.setContentsMargins(0, 0, 3, 3)
     layout.setSpacing(8)
     scroll.setWidget(page)
+    scroll._zgy_scroll_material=ScrollMaterialController(scroll)
     return scroll, layout
 
 
