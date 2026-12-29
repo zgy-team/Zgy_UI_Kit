@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends Record<string, any>">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import ZEmptyState from "./ZEmptyState.vue";
 
 export interface ZListProps<Item extends Record<string, any> = Record<string, any>> {
@@ -9,6 +9,8 @@ export interface ZListProps<Item extends Record<string, any> = Record<string, an
   height?: number | string;
   overscan?: number;
   selectedKey?: string | number | null;
+  multiple?: boolean;
+  selectedKeys?: Array<string | number>;
   emptyTitle?: string;
   emptyDescription?: string;
   ariaLabel?: string;
@@ -20,6 +22,8 @@ const props = withDefaults(defineProps<ZListProps<T>>(), {
   height: 320,
   overscan: 6,
   selectedKey: null,
+  multiple: false,
+  selectedKeys: () => [],
   emptyTitle: "No items",
   emptyDescription: undefined,
   ariaLabel: "List",
@@ -27,14 +31,40 @@ const props = withDefaults(defineProps<ZListProps<T>>(), {
 
 const emit = defineEmits<{
   "update:selectedKey": [key: string | number];
+  "update:selectedKeys": [keys: Array<string | number>];
   select: [item: T, index: number];
+  activate: [item: T, index: number];
 }>();
 
 const viewportRef = ref<HTMLElement | null>(null);
 const scrollTop = ref(0);
+const measuredHeight = ref<number>(typeof props.height === "number" ? props.height : 320);
+let lastAnchorIndex = -1;
+let ro: ResizeObserver | null = null;
+
+onMounted(() => {
+  if (typeof ResizeObserver !== "undefined" && viewportRef.value) {
+    if (viewportRef.value.clientHeight > 0) {
+      measuredHeight.value = viewportRef.value.clientHeight;
+    }
+    ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.contentRect.height > 0) {
+          measuredHeight.value = entry.contentRect.height;
+        }
+      }
+    });
+    ro.observe(viewportRef.value);
+  }
+});
+
+onBeforeUnmount(() => {
+  ro?.disconnect();
+  ro = null;
+});
 
 const numericHeight = computed(() =>
-  typeof props.height === "number" ? props.height : 320,
+  typeof props.height === "number" ? props.height : measuredHeight.value,
 );
 
 const totalHeight = computed(() => props.items.length * props.itemHeight);
@@ -48,33 +78,65 @@ const windowRange = computed(() => {
   return { start, end };
 });
 
-const visibleItems = computed(() => {
-  const { start, end } = windowRange.value;
-  return props.items.slice(start, end).map((item, offset) => ({
-    item,
-    index: start + offset,
-    key: resolveKey(item, start + offset),
-  }));
-});
-
-const offsetY = computed(() => windowRange.value.start * props.itemHeight);
-
 const resolveKey = (item: T, index: number): string | number => {
   if (typeof props.itemKey === "function") return props.itemKey(item, index);
   const value = item?.[props.itemKey as string];
   return value !== undefined && value !== null ? value : index;
 };
 
+const selectedSet = computed(() => new Set(props.selectedKeys));
+
+const isSelected = (key: string | number) =>
+  props.multiple ? selectedSet.value.has(key) : key === props.selectedKey;
+
+const visibleItems = computed(() => {
+  const { start, end } = windowRange.value;
+  return props.items.slice(start, end).map((item, offset) => {
+    const index = start + offset;
+    const key = resolveKey(item, index);
+    return { item, index, key, selected: isSelected(key) };
+  });
+});
+
+const offsetY = computed(() => windowRange.value.start * props.itemHeight);
+
 const onScroll = (e: Event) => {
   scrollTop.value = (e.target as HTMLElement).scrollTop;
 };
 
-const selectIndex = (index: number) => {
+const selectIndex = (index: number, event?: MouseEvent) => {
   const item = props.items[index];
   if (!item) return;
   const key = resolveKey(item, index);
+
+  if (props.multiple) {
+    if (event?.shiftKey && lastAnchorIndex >= 0) {
+      const from = Math.min(lastAnchorIndex, index);
+      const to = Math.max(lastAnchorIndex, index);
+      const rangeKeys = props.items.slice(from, to + 1).map((it, o) => resolveKey(it, from + o));
+      emit("update:selectedKeys", rangeKeys);
+    } else if (event?.ctrlKey || event?.metaKey) {
+      const next = new Set(props.selectedKeys);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      emit("update:selectedKeys", Array.from(next));
+      lastAnchorIndex = index;
+    } else {
+      emit("update:selectedKeys", [key]);
+      lastAnchorIndex = index;
+    }
+  } else {
+    lastAnchorIndex = index;
+  }
+
   emit("update:selectedKey", key);
   emit("select", item, index);
+};
+
+const activateIndex = (index: number) => {
+  const item = props.items[index];
+  if (!item) return;
+  emit("activate", item, index);
 };
 
 const scrollToIndex = (index: number) => {
@@ -95,6 +157,11 @@ const onKeyDown = (e: KeyboardEvent) => {
   const count = props.items.length;
   if (count === 0) return;
   const current = props.items.findIndex((item, i) => resolveKey(item, i) === props.selectedKey);
+  if (e.key === "Enter" && current >= 0) {
+    e.preventDefault();
+    activateIndex(current);
+    return;
+  }
   const page = Math.max(1, Math.floor(numericHeight.value / props.itemHeight));
   let next = current;
 
@@ -125,6 +192,7 @@ defineExpose({ scrollToIndex, viewportRef, windowRange });
     role="listbox"
     tabindex="0"
     :aria-label="ariaLabel"
+    :aria-multiselectable="multiple ? 'true' : undefined"
     :style="viewportStyle"
     @scroll.passive="onScroll"
     @keydown="onKeyDown"
@@ -141,12 +209,13 @@ defineExpose({ scrollToIndex, viewportRef, windowRange });
           :key="entry.key"
           role="option"
           class="zgy-list__row"
-          :class="{ 'zgy-list__row--selected': entry.key === selectedKey }"
+          :class="{ 'zgy-list__row--selected': entry.selected }"
           :style="{ height: `${itemHeight}px` }"
-          :aria-selected="entry.key === selectedKey ? 'true' : 'false'"
-          @click="selectIndex(entry.index)"
+          :aria-selected="entry.selected ? 'true' : 'false'"
+          @click="selectIndex(entry.index, $event)"
+          @dblclick="activateIndex(entry.index)"
         >
-          <slot name="item" :item="entry.item" :index="entry.index" :selected="entry.key === selectedKey">
+          <slot name="item" :item="entry.item" :index="entry.index" :selected="entry.selected">
             <span class="zgy-list__fallback">{{ entry.item.label ?? entry.item.title ?? entry.key }}</span>
           </slot>
         </div>
@@ -197,6 +266,7 @@ defineExpose({ scrollToIndex, viewportRef, windowRange });
   color: var(--zgy-text);
   font-size: var(--zgy-fs-body);
   cursor: pointer;
+  user-select: none;
   contain: layout style;
 }
 

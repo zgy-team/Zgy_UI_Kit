@@ -125,6 +125,16 @@ describe("Core form & display controls", () => {
     expect(input.attributes("aria-valuenow")).toBe("20"); // clamped
     await input.trigger("keydown", { key: "ArrowDown", altKey: true });
     expect(input.attributes("aria-valuenow")).toBe("19.9");
+
+    // Wheel adjustment when focused + drag scrub label
+    const labeled = mount(ZNumberInput, {
+      props: { modelValue: 10, min: 0, max: 50, step: 1, label: "FPS" },
+    });
+    const lInput = labeled.find("input");
+    await lInput.trigger("focus");
+    await lInput.trigger("wheel", { deltaY: -100 });
+    expect(labeled.emitted("update:modelValue")?.at(-1)).toEqual([11]);
+    expect(labeled.find(".zgy-num__label--scrub").exists()).toBe(true);
   });
 
   it("ZSlider supports keyboard navigation and respects disabled", async () => {
@@ -156,6 +166,11 @@ describe("Core form & display controls", () => {
     await disabled.find('[role="slider"]').trigger("keydown", { key: "ArrowRight" });
     expect(disabled.emitted("update:modelValue")).toBeUndefined();
     expect(disabled.find('[role="slider"]').attributes("tabindex")).toBe("-1");
+
+    const marked = mount(ZSlider, { props: { modelValue: 80, defaultValue: 25, marks: [0, 50, 100] } });
+    expect(marked.findAll(".zgy-slider__mark")).toHaveLength(3);
+    await marked.find('[role="slider"]').trigger("dblclick");
+    expect(marked.emitted("update:modelValue")?.[0]).toEqual([25]);
   });
 
   it("ZCheckbox and ZSwitch handle checked, indeterminate, disabled semantics", async () => {

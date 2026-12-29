@@ -20,10 +20,12 @@ export interface ZMenuItem {
 export interface ZMenuProps {
   items: ZMenuItem[];
   align?: "start" | "end";
+  trigger?: "click" | "contextmenu";
 }
 
 const props = withDefaults(defineProps<ZMenuProps>(), {
   align: "start",
+  trigger: "click",
 });
 
 const emit = defineEmits<{
@@ -33,19 +35,53 @@ const emit = defineEmits<{
 const portalAttrs = usePortalAttrs();
 const triggerRef = ref<HTMLElement | null>(null);
 const menuRef = ref<HTMLElement | null>(null);
+const submenuRef = ref<HTMLElement | null>(null);
 const open = ref(false);
 const style = ref<Record<string, string>>({});
 const activeIdx = ref(-1);
+const openSubmenuIdx = ref(-1);
+const submenuActiveIdx = ref(-1);
+const submenuStyle = ref<Record<string, string>>({});
 
-const placeAt = (x: number, y: number, width = 200) => {
+const activeSubmenuItems = () => {
+  const parent = props.items[openSubmenuIdx.value];
+  return parent?.children ?? [];
+};
+
+const placeAt = (x: number, y: number, width = 204) => {
   const safeX = Math.max(8, Math.min(window.innerWidth - width - 8, x));
-  const safeY = Math.max(8, Math.min(window.innerHeight - 160, y));
+  const estHeight = Math.min(340, props.items.length * 32 + 16);
+  const safeY = Math.max(8, Math.min(window.innerHeight - estHeight - 8, y));
   style.value = { left: `${safeX}px`, top: `${safeY}px`, minWidth: `${width}px` };
 };
 
 const close = () => {
   open.value = false;
   activeIdx.value = -1;
+  openSubmenuIdx.value = -1;
+  submenuActiveIdx.value = -1;
+};
+
+const openSubmenuFor = (idx: number, rowEl?: HTMLElement | null) => {
+  const item = props.items[idx];
+  if (!item?.children?.length || item.disabled) {
+    openSubmenuIdx.value = -1;
+    submenuActiveIdx.value = -1;
+    return;
+  }
+  openSubmenuIdx.value = idx;
+  submenuActiveIdx.value = item.children.findIndex((c) => !c.separator && !c.disabled);
+  nextTick(() => {
+    const base = rowEl ?? menuRef.value?.querySelector(`[data-menu-idx="${idx}"]`) as HTMLElement | null;
+    if (!base) return;
+    const r = base.getBoundingClientRect();
+    const width = 192;
+    const openLeft = r.right + width > window.innerWidth - 8 && r.left > width + 8;
+    const left = openLeft ? Math.max(8, r.left - width - 4) : r.right + 4;
+    const estH = Math.min(300, item.children!.length * 32 + 12);
+    const top = Math.max(8, Math.min(window.innerHeight - estH - 8, r.top - 4));
+    submenuStyle.value = { left: `${left}px`, top: `${top}px`, minWidth: `${width}px` };
+  });
 };
 
 const openFromTrigger = () => {
@@ -53,33 +89,92 @@ const openFromTrigger = () => {
   if (!el) return;
   const r = el.getBoundingClientRect();
   open.value = true;
+  openSubmenuIdx.value = -1;
   nextTick(() => {
-    const x = props.align === "end" ? r.right - 200 : r.left;
-    placeAt(x, r.bottom + 4, 200);
+    const x = props.align === "end" ? r.right - 204 : r.left;
+    placeAt(x, r.bottom + 4, 204);
     activeIdx.value = props.items.findIndex((i) => !i.separator && !i.disabled);
+    menuRef.value?.focus();
   });
 };
 
 const openAt = (x: number, y: number) => {
   open.value = true;
+  openSubmenuIdx.value = -1;
   nextTick(() => {
-    placeAt(x, y, 200);
+    placeAt(x, y, 204);
     activeIdx.value = props.items.findIndex((i) => !i.separator && !i.disabled);
+    menuRef.value?.focus();
   });
 };
 
-const toggle = () => {
+const onTriggerClick = () => {
+  if (props.trigger !== "click") return;
   if (open.value) close();
   else openFromTrigger();
 };
 
-const pick = (item: ZMenuItem) => {
+const onTriggerContextMenu = (e: MouseEvent) => {
+  if (props.trigger !== "contextmenu") return;
+  e.preventDefault();
+  openAt(e.clientX, e.clientY);
+};
+
+const pick = (item: ZMenuItem, idx?: number) => {
   if (item.disabled || item.separator) return;
+  if (item.children?.length && idx !== undefined) {
+    openSubmenuFor(idx);
+    return;
+  }
   emit("select", item);
   close();
 };
 
+const onItemHover = (idx: number, e: PointerEvent) => {
+  activeIdx.value = idx;
+  const item = props.items[idx];
+  if (item?.children?.length && !item.disabled) {
+    openSubmenuFor(idx, e.currentTarget as HTMLElement | null);
+  } else {
+    openSubmenuIdx.value = -1;
+    submenuActiveIdx.value = -1;
+  }
+};
+
 const onKeyDown = (e: KeyboardEvent) => {
+  // Handle navigation inside active submenu first.
+  if (openSubmenuIdx.value >= 0) {
+    const subItems = activeSubmenuItems();
+    const validSub = subItems
+      .map((item, i) => ({ item, i }))
+      .filter(({ item }) => !item.separator && !item.disabled);
+    if (e.key === "ArrowLeft" || e.key === "Escape") {
+      e.preventDefault();
+      openSubmenuIdx.value = -1;
+      submenuActiveIdx.value = -1;
+      return;
+    }
+    if (validSub.length > 0) {
+      const pos = validSub.findIndex(({ i }) => i === submenuActiveIdx.value);
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        submenuActiveIdx.value = validSub[(pos + 1) % validSub.length].i;
+        return;
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        submenuActiveIdx.value = validSub[(pos - 1 + validSub.length) % validSub.length].i;
+        return;
+      }
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        const leaf = subItems[submenuActiveIdx.value];
+        if (leaf) pick(leaf);
+        return;
+      }
+    }
+  }
+
   const valid = props.items
     .map((item, i) => ({ item, i }))
     .filter(({ item }) => !item.separator && !item.disabled);
@@ -92,22 +187,33 @@ const onKeyDown = (e: KeyboardEvent) => {
   } else if (e.key === "ArrowUp") {
     e.preventDefault();
     activeIdx.value = valid[(pos - 1 + valid.length) % valid.length].i;
+  } else if (e.key === "ArrowRight") {
+    const item = props.items[activeIdx.value];
+    if (item?.children?.length && !item.disabled) {
+      e.preventDefault();
+      openSubmenuFor(activeIdx.value);
+    }
   } else if (e.key === "Enter" || e.key === " ") {
     e.preventDefault();
     const target = props.items[activeIdx.value];
-    if (target) pick(target);
+    if (target) pick(target, activeIdx.value);
   } else if (e.key === "Escape") {
     e.preventDefault();
     close();
   }
 };
 
-useDismiss(open, () => [triggerRef.value, menuRef.value], close);
+useDismiss(open, () => [triggerRef.value, menuRef.value, submenuRef.value], close);
 defineExpose({ openAt, close });
 </script>
 
 <template>
-  <span ref="triggerRef" class="zgy-menu-trigger" @click="toggle">
+  <span
+    ref="triggerRef"
+    class="zgy-menu-trigger"
+    @click="onTriggerClick"
+    @contextmenu="onTriggerContextMenu"
+  >
     <slot :open="open" />
   </span>
   <Teleport to="body">
@@ -122,33 +228,73 @@ defineExpose({ openAt, close });
         :style="style"
         @keydown="onKeyDown"
       >
-      <template v-for="(item, idx) in items" :key="item.id">
-        <div v-if="item.separator" role="separator" class="zgy-menu__sep" />
-        <button
-          v-else
-          type="button"
-          :role="item.checked !== undefined ? 'menuitemcheckbox' : 'menuitem'"
-          :aria-checked="item.checked !== undefined ? (item.checked ? 'true' : 'false') : undefined"
-          class="zgy-menu__item"
-          :class="{
-            'zgy-menu__item--active': idx === activeIdx,
-            'zgy-menu__item--danger': item.danger,
-            'zgy-menu__item--disabled': item.disabled,
-          }"
-          :disabled="item.disabled"
-          @pointerenter="activeIdx = idx"
-          @click="pick(item)"
-        >
-          <span class="zgy-menu__lead">
-            <ZIcon v-if="item.checked" name="check" :size="13" />
-            <ZIcon v-else-if="item.icon" :name="item.icon" :size="14" />
-          </span>
-          <span class="zgy-menu__label">{{ item.label }}</span>
-          <kbd v-if="item.shortcut" class="zgy-menu__shortcut">{{ item.shortcut }}</kbd>
-          <ZIcon v-if="item.children?.length" name="chevron-right" :size="12" class="zgy-menu__sub" />
-        </button>
-      </template>
-    </div>
+        <template v-for="(item, idx) in items" :key="item.id">
+          <div v-if="item.separator" role="separator" class="zgy-menu__sep" />
+          <button
+            v-else
+            :data-menu-idx="idx"
+            type="button"
+            :role="item.checked !== undefined ? 'menuitemcheckbox' : 'menuitem'"
+            :aria-checked="item.checked !== undefined ? (item.checked ? 'true' : 'false') : undefined"
+            :aria-haspopup="item.children?.length ? 'menu' : undefined"
+            :aria-expanded="item.children?.length ? (openSubmenuIdx === idx ? 'true' : 'false') : undefined"
+            class="zgy-menu__item"
+            :class="{
+              'zgy-menu__item--active': idx === activeIdx,
+              'zgy-menu__item--danger': item.danger,
+              'zgy-menu__item--disabled': item.disabled,
+            }"
+            :disabled="item.disabled"
+            @pointerenter="onItemHover(idx, $event)"
+            @click="pick(item, idx)"
+          >
+            <span class="zgy-menu__lead">
+              <ZIcon v-if="item.checked" name="check" :size="13" />
+              <ZIcon v-else-if="item.icon" :name="item.icon" :size="14" />
+            </span>
+            <span class="zgy-menu__label">{{ item.label }}</span>
+            <kbd v-if="item.shortcut" class="zgy-menu__shortcut">{{ item.shortcut }}</kbd>
+            <ZIcon v-if="item.children?.length" name="chevron-right" :size="12" class="zgy-menu__sub" />
+          </button>
+        </template>
+      </div>
+    </Transition>
+    <Transition name="zgy-pop">
+      <div
+        v-if="open && openSubmenuIdx >= 0 && activeSubmenuItems().length > 0"
+        ref="submenuRef"
+        role="menu"
+        class="zgy-menu zgy-menu--sub zgy-overlay-surface"
+        v-bind="portalAttrs"
+        :style="submenuStyle"
+        @keydown="onKeyDown"
+      >
+        <template v-for="(sub, sIdx) in activeSubmenuItems()" :key="sub.id">
+          <div v-if="sub.separator" role="separator" class="zgy-menu__sep" />
+          <button
+            v-else
+            type="button"
+            :role="sub.checked !== undefined ? 'menuitemcheckbox' : 'menuitem'"
+            :aria-checked="sub.checked !== undefined ? (sub.checked ? 'true' : 'false') : undefined"
+            class="zgy-menu__item"
+            :class="{
+              'zgy-menu__item--active': sIdx === submenuActiveIdx,
+              'zgy-menu__item--danger': sub.danger,
+              'zgy-menu__item--disabled': sub.disabled,
+            }"
+            :disabled="sub.disabled"
+            @pointerenter="submenuActiveIdx = sIdx"
+            @click="pick(sub)"
+          >
+            <span class="zgy-menu__lead">
+              <ZIcon v-if="sub.checked" name="check" :size="13" />
+              <ZIcon v-else-if="sub.icon" :name="sub.icon" :size="14" />
+            </span>
+            <span class="zgy-menu__label">{{ sub.label }}</span>
+            <kbd v-if="sub.shortcut" class="zgy-menu__shortcut">{{ sub.shortcut }}</kbd>
+          </button>
+        </template>
+      </div>
     </Transition>
   </Teleport>
 </template>
@@ -167,6 +313,10 @@ defineExpose({ openAt, close });
   padding: var(--zgy-sp-xs);
   border-radius: var(--zgy-r-lg);
   outline: none;
+}
+
+.zgy-menu--sub {
+  z-index: calc(var(--zgy-z-dropdown) + 2);
 }
 
 .zgy-menu__sep {

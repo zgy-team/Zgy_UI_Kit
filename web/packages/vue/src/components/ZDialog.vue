@@ -10,9 +10,12 @@ export interface ZDialogProps {
   open: boolean;
   title?: string;
   description?: string;
+  size?: "sm" | "md" | "lg";
   width?: number | string;
   confirmLabel?: string;
   cancelLabel?: string;
+  confirmDisabled?: boolean;
+  confirmLoading?: boolean;
   danger?: boolean;
   closeOnBackdrop?: boolean;
   closeOnEscape?: boolean;
@@ -22,9 +25,12 @@ export interface ZDialogProps {
 const props = withDefaults(defineProps<ZDialogProps>(), {
   title: undefined,
   description: undefined,
-  width: 440,
+  size: "md",
+  width: undefined,
   confirmLabel: "Confirm",
   cancelLabel: "Cancel",
+  confirmDisabled: false,
+  confirmLoading: false,
   danger: false,
   closeOnBackdrop: true,
   closeOnEscape: true,
@@ -71,9 +77,13 @@ const onKeyDown = (e: KeyboardEvent) => {
   }
 };
 
-const panelStyle = computed(() => ({
-  width: typeof props.width === "number" ? `min(${props.width}px, calc(100vw - 32px))` : props.width,
-}));
+const SIZE_MAP = { sm: 380, md: 480, lg: 640 } as const;
+const panelStyle = computed(() => {
+  const w = props.width !== undefined ? props.width : SIZE_MAP[props.size];
+  return {
+    width: typeof w === "number" ? `min(${w}px, calc(100vw - 32px))` : w,
+  };
+});
 </script>
 
 <template>
@@ -113,7 +123,12 @@ const panelStyle = computed(() => ({
         <footer v-if="showFooter || $slots.footer" class="zgy-dialog__footer">
           <slot name="footer">
             <ZButton variant="ghost" @click="onCancel">{{ cancelLabel }}</ZButton>
-            <ZButton :variant="danger ? 'danger' : 'primary'" @click="onConfirm">
+            <ZButton
+              :variant="danger ? 'danger' : 'primary'"
+              :disabled="confirmDisabled"
+              :loading="confirmLoading"
+              @click="onConfirm"
+            >
               {{ confirmLabel }}
             </ZButton>
           </slot>

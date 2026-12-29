@@ -1,5 +1,14 @@
 # 更新记录
 
+## 1.13.2 · 桌面级交互深度打磨（子菜单、分组下拉、拖曳数值、多选列表、日志高亮）
+- **`ZMenu`**：支持 `trigger="contextmenu"` 右键定位与真实嵌套子菜单（悬停 / `ArrowRight` 展开、`ArrowLeft` 收起、自动视口左翻防溢出）。
+- **`ZSelect`**：支持 `group` 分组标题、`clearable` 清空按钮、`sm` / `md` / `lg` 尺寸、`Home` / `End` 与非搜索模式首字母定位（type-ahead）及 `scrollIntoView`。
+- **`ZNumberInput`**：支持可选 `label` 前缀横向拖曳微调（`scrub`，支持 `Shift` 10× / `Alt` 0.1×）及聚焦滚轮步进。
+- **`ZSlider`**：支持 `marks` 刻度线、双击复位（`defaultValue`）与 `Shift` 精细拖曳（0.1× 灵敏度）。
+- **`ZList`**：接入 `ResizeObserver` 实时响应容器高度，新增 `multiple` 多选（`Ctrl`/`Meta` 切换与 `Shift` 区间）及 `Enter` / 双击 `activate` 事件。
+- **`ZLogView`**：接入 `ResizeObserver`、安全文本切片 `<mark>` 搜索高亮（零 `v-html`）、各级别实时计数与“Jump to latest”悬浮回底按钮。
+- **`ZDialog` & `ZTooltip`**：新增 `size` 预设（`sm` / `md` / `lg`）、`confirmDisabled` / `confirmLoading` 以及 Tooltip 视口边缘自动翻转避让。
+
 ## 1.13.1 · Liquid Glass 定向折射发丝边、半透晶面控件与可打断 GPU 过渡
 - **Liquid Glass 光学层次精修**（`web/packages/vue/src/styles/materials.css`）：
   - 为 `.zgy-surface` 与 `.zgy-overlay-surface` 新增 `mask-composite: exclude` 1px 定向渐变折射发丝边（150° 高光至冷灰底缘反光），`minimal` 画质与两套扁平主题自动关闭。

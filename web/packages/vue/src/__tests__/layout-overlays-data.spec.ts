@@ -79,7 +79,7 @@ describe("Teleported Overlays inherit scoped theme", () => {
   it("ZSelect opens popover with inherited theme and selects via keyboard", async () => {
     const Host = defineComponent({
       setup() {
-        const val = ref<string | number>("maya");
+        const val = ref<string | number | null>("maya");
         const options = [
           { value: "maya", label: "Maya" },
           { value: "blender", label: "Blender", disabled: true },
@@ -105,6 +105,26 @@ describe("Teleported Overlays inherit scoped theme", () => {
     await wrapper.find('[role="combobox"]').trigger("keydown", { key: "Enter" });
     await nextTick();
     expect(wrapper.find('[role="combobox"]').text()).toContain("Tauri");
+
+    // Grouped options + clearable button
+    const grouped = mount(ZSelect, {
+      props: {
+        modelValue: "a",
+        clearable: true,
+        options: [
+          { value: "a", label: "Alpha", group: "Group 1" },
+          { value: "b", label: "Beta", group: "Group 2" },
+        ],
+      },
+      attachTo: document.body,
+    });
+    await grouped.find('[role="combobox"]').trigger("click");
+    await nextTick();
+    expect(document.body.querySelectorAll('[role="group"]')).toHaveLength(2);
+    await grouped.find(".zgy-select__clear").trigger("click");
+    expect(grouped.emitted("update:modelValue")?.[0]).toEqual([null]);
+    grouped.unmount();
+    wrapper.unmount();
   });
 
   it("ZMenu opens menu items and emits selection", async () => {
@@ -139,6 +159,41 @@ describe("Teleported Overlays inherit scoped theme", () => {
     (menu.querySelectorAll('[role="menuitem"]')[1] as HTMLButtonElement).click();
     await nextTick();
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "del" }));
+
+    // Nested submenu + contextmenu trigger
+    const ctxSelect = vi.fn();
+    const ctx = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(ZThemeProvider, { theme: "liquid-dark" }, () =>
+              h(
+                ZMenu,
+                {
+                  trigger: "contextmenu",
+                  items: [
+                    { id: "export", label: "Export", children: [{ id: "usd", label: "USD" }] },
+                  ],
+                  onSelect: ctxSelect,
+                },
+                { default: () => h("div", { class: "zone" }, "Right click") },
+              ),
+            );
+        },
+      }),
+      { attachTo: document.body },
+    );
+    await ctx.find(".zone").trigger("contextmenu", { clientX: 20, clientY: 20 });
+    await nextTick();
+    const rootMenu = document.body.querySelector('[role="menu"]') as HTMLElement;
+    rootMenu.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await nextTick();
+    const subMenu = document.body.querySelector(".zgy-menu--sub") as HTMLElement;
+    expect(subMenu).not.toBeNull();
+    (subMenu.querySelector('[role="menuitem"]') as HTMLButtonElement).click();
+    await nextTick();
+    expect(ctxSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "usd" }));
+    ctx.unmount();
   });
 
   it("ZDialog traps role/ARIA and dismisses on Escape", async () => {
@@ -217,6 +272,16 @@ describe("Virtualized high-density ZList & ZLogView", () => {
 
     await wrapper.find('[role="listbox"]').trigger("keydown", { key: "End" });
     expect(wrapper.emitted("update:selectedKey")?.[1]).toEqual([19_999]);
+
+    // Multi-select & Enter activate
+    const multi = mount(ZList, {
+      props: { items: items.slice(0, 10), multiple: true, selectedKey: 0, selectedKeys: [0] },
+    });
+    const opts = multi.findAll('[role="option"]');
+    await opts[2].trigger("click", { ctrlKey: true });
+    expect(multi.emitted("update:selectedKeys")?.[0]).toEqual([[0, 2]]);
+    await multi.find('[role="listbox"]').trigger("keydown", { key: "Enter" });
+    expect(multi.emitted("activate")?.[0]?.[1]).toBe(0);
   });
 
   it("ZLogView virtualizes 10,000 entries and filters by level and search", async () => {
@@ -229,12 +294,19 @@ describe("Virtualized high-density ZList & ZLogView", () => {
     }));
     const wrapper = mount(ZLogView, { props: { entries, height: 240, rowHeight: 24 } });
     expect(wrapper.findAll(".zgy-log__row").length).toBeLessThan(35);
+    expect(wrapper.find(".zgy-log__chip--error .zgy-log__count").text()).toBe("1000");
 
     const search = wrapper.find('input[role="searchbox"]');
     await search.setValue("Needle");
     await nextTick();
     expect(wrapper.findAll(".zgy-log__row")).toHaveLength(1);
     expect(wrapper.find(".zgy-log__msg").text()).toContain("Needle token found");
+    expect(wrapper.find(".zgy-log__mark").text()).toBe("Needle");
+
+    await search.setValue("<script>x</script>");
+    await nextTick();
+    expect(wrapper.find("script").exists()).toBe(false);
+    expect(wrapper.find(".zgy-log__empty").exists()).toBe(true);
 
     await search.setValue("");
     await wrapper.find(".zgy-log__chip--warn").trigger("click"); // toggle off warn

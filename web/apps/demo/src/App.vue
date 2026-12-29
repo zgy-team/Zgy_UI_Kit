@@ -92,7 +92,7 @@ const switchB = ref(false);
 const activeTab = ref("line-a");
 const segmentTab = ref("seg-1");
 const splitRatio = ref(0.42);
-const selectVal = ref<string | number>("tauri");
+const selectVal = ref<string | number | null>("tauri");
 const dialogOpen = ref(false);
 const menuItems = ref<ZMenuItem[]>([
   { id: "refresh", label: "Refresh Preview", icon: "refresh", shortcut: "R" },
@@ -267,10 +267,20 @@ const swatches = computed(() => {
         </template>
         <template #end>
           <div style="width: 140px">
-            <ZSelect v-model="theme" :options="themeOptions" aria-label="Theme" />
+            <ZSelect
+              :model-value="theme"
+              :options="themeOptions"
+              aria-label="Theme"
+              @update:model-value="(v) => v && (theme = v as ZgyThemeId)"
+            />
           </div>
           <div style="width: 112px">
-            <ZSelect v-model="quality" :options="qualityOptions" aria-label="Quality tier" />
+            <ZSelect
+              :model-value="quality"
+              :options="qualityOptions"
+              aria-label="Quality tier"
+              @update:model-value="(v) => v && (quality = v as ZgyQualityTier)"
+            />
           </div>
           <ZSwitch v-model="reducedMotion" size="sm" label="Reduce Motion" />
           <ZButton

@@ -8,7 +8,10 @@ export interface ZNumberInputProps {
   max?: number;
   step?: number;
   precision?: number;
+  label?: string;
   unit?: string;
+  scrub?: boolean;
+  wheel?: boolean;
   disabled?: boolean;
   readonly?: boolean;
   ariaLabel?: string;
@@ -19,7 +22,10 @@ const props = withDefaults(defineProps<ZNumberInputProps>(), {
   max: Infinity,
   step: 1,
   precision: 0,
+  label: undefined,
   unit: undefined,
+  scrub: true,
+  wheel: true,
   disabled: false,
   readonly: false,
   ariaLabel: undefined,
@@ -32,6 +38,9 @@ const emit = defineEmits<{
 
 const draft = ref("");
 const focused = ref(false);
+const scrubbing = ref(false);
+let scrubStartX = 0;
+let scrubStartVal = 0;
 
 const clamp = (val: number) => {
   const clamped = Math.min(props.max, Math.max(props.min, val));
@@ -96,13 +105,72 @@ const onKeyDown = (e: KeyboardEvent) => {
     (e.target as HTMLInputElement).blur();
   }
 };
+
+const onWheel = (e: WheelEvent) => {
+  if (!props.wheel || !focused.value || props.disabled || props.readonly) return;
+  e.preventDefault();
+  const mult = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
+  bump(e.deltaY < 0 ? 1 : -1, mult);
+};
+
+const onScrubDown = (e: PointerEvent) => {
+  if (!props.scrub || props.disabled || props.readonly || e.button !== 0) return;
+  e.preventDefault();
+  scrubbing.value = true;
+  scrubStartX = e.clientX;
+  scrubStartVal = props.modelValue;
+  (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
+};
+
+const onScrubMove = (e: PointerEvent) => {
+  if (!scrubbing.value) return;
+  const mult = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
+  const dx = e.clientX - scrubStartX;
+  const deltaSteps = Math.round(dx / 3);
+  const next = clamp(scrubStartVal + deltaSteps * props.step * mult);
+  if (next !== props.modelValue) {
+    commit(next, false);
+  }
+};
+
+const onScrubUp = (e: PointerEvent) => {
+  if (!scrubbing.value) return;
+  scrubbing.value = false;
+  (e.currentTarget as HTMLElement)?.releasePointerCapture?.(e.pointerId);
+  emit("change", props.modelValue);
+};
 </script>
 
 <template>
   <div
     class="zgy-num"
-    :class="{ 'zgy-num--disabled': disabled, 'zgy-num--readonly': readonly }"
+    :class="{
+      'zgy-num--disabled': disabled,
+      'zgy-num--readonly': readonly,
+      'zgy-num--scrubbing': scrubbing,
+    }"
   >
+    <span
+      v-if="label"
+      class="zgy-num__label"
+      :class="{ 'zgy-num__label--scrub': scrub && !disabled && !readonly }"
+      @pointerdown="onScrubDown"
+      @pointermove="onScrubMove"
+      @pointerup="onScrubUp"
+      @pointercancel="onScrubUp"
+    >
+      {{ label }}
+    </span>
+    <span
+      v-else-if="scrub"
+      class="zgy-num__grip"
+      aria-hidden="true"
+      title="Drag horizontally to adjust"
+      @pointerdown="onScrubDown"
+      @pointermove="onScrubMove"
+      @pointerup="onScrubUp"
+      @pointercancel="onScrubUp"
+    />
     <input
       class="zgy-num__input"
       type="text"
@@ -110,7 +178,7 @@ const onKeyDown = (e: KeyboardEvent) => {
       :value="focused ? draft : formatted"
       :disabled="disabled"
       :readonly="readonly"
-      :aria-label="ariaLabel"
+      :aria-label="ariaLabel || label"
       role="spinbutton"
       :aria-valuenow="modelValue"
       :aria-valuemin="Number.isFinite(min) ? min : undefined"
@@ -119,6 +187,7 @@ const onKeyDown = (e: KeyboardEvent) => {
       @blur="onBlur"
       @input="onInput"
       @keydown="onKeyDown"
+      @wheel="onWheel"
     />
     <span v-if="unit" class="zgy-num__unit">{{ unit }}</span>
     <div class="zgy-num__steppers">
@@ -164,7 +233,8 @@ const onKeyDown = (e: KeyboardEvent) => {
   border-color: var(--zgy-highlight);
 }
 
-.zgy-num:focus-within:not(.zgy-num--disabled) {
+.zgy-num:focus-within:not(.zgy-num--disabled),
+.zgy-num--scrubbing {
   border-color: var(--zgy-accent);
 }
 
@@ -172,6 +242,33 @@ const onKeyDown = (e: KeyboardEvent) => {
   background: var(--zgy-surface);
   color: var(--zgy-disabled);
   cursor: not-allowed;
+}
+
+.zgy-num__label {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  font-size: var(--zgy-fs-caption);
+  color: var(--zgy-subtle);
+  background: var(--zgy-surface);
+  border-right: 1px solid var(--zgy-hairline);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.zgy-num__label--scrub {
+  cursor: ew-resize;
+}
+
+.zgy-num__grip {
+  width: 6px;
+  flex-shrink: 0;
+  cursor: ew-resize;
+  background: transparent;
+}
+
+.zgy-num__grip:hover {
+  background: var(--zgy-control-hover);
 }
 
 .zgy-num__input {

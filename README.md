@@ -9,7 +9,7 @@
 为独立桌面软件（优先 **Vue 3 + TypeScript / Tauri**）与传统 Python/DCC 工具（**PySide2 / PySide6**）提供统一设计令牌、克制磨砂玻璃与精致扁平主题。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.13.1-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.13.2-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Web](https://img.shields.io/badge/Web-Vue%203%20%7C%20TypeScript-4D78A8)](docs/web-guide.md)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#python--pyside-快速开始)
 
@@ -68,7 +68,7 @@ import { ZThemeProvider, ZCard, ZButton } from "@zgy-ui/vue";
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本（无 Node / Web 依赖）：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.13.1"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.13.2"
 ```
 
 ```python
@@ -89,6 +89,7 @@ window.show()
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **1.13.2** | 深化桌面级交互：`ZMenu` 嵌套子菜单与右键触发、`ZSelect` 分组/清除/尺寸/首字母定位、`ZNumberInput` 标签拖曳微调与滚轮、`ZSlider` 刻度与双击复位、`ZList` 多选与动态高度、`ZLogView` 安全搜索高亮/级别计数/回到最新、`ZDialog` 尺寸预设、`ZTooltip` 智能避让翻转 |
 | **1.13.1** | 精修 Web **Liquid Glass** 定向折射发丝边与半透晶面控件；为弹层/菜单/对话框/Tooltip/Toast 接入可打断 GPU 过渡；修复侧栏与标签页首帧指示器滑动闪烁；统一数字 `tabular-nums` |
 | **1.13.0** | 升级为**跨平台通用设计系统**：新增单一权威 `design-tokens/` 与同步器；新增独立 Web 包 **`@zgy-ui/tokens`**、**`@zgy-ui/vue`**（含虚拟化列表/日志台与 **`./graph`** 节点视觉原语）及 **`web/apps/demo/`** 交互演示站；Python `zgy_ui` 完全保持 API 1 兼容并接入统一令牌 |
 | **1.12.6** | 转向克制现代**磨砂玻璃（Frosted Glass）**：中性深石墨柔光背景、平滑磨砂 + 2.5% 微颗粒肌理与极细 1px 发丝边；保留全部 API 1 / 主题 ID 兼容 |

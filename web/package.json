@@ -1,7 +1,7 @@
 {
   "name": "zgy-ui-web-workspace",
   "private": true,
-  "version": "1.13.1",
+  "version": "1.13.2",
   "packageManager": "pnpm@11.7.0",
   "scripts": {
     "tokens:sync": "python ../design-tokens/sync_tokens.py",

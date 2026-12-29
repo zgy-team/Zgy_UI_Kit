@@ -7,6 +7,8 @@ export interface ZSliderProps {
   min?: number;
   max?: number;
   step?: number;
+  defaultValue?: number;
+  marks?: number[];
   orientation?: "horizontal" | "vertical";
   disabled?: boolean;
   showValue?: boolean;
@@ -18,6 +20,8 @@ const props = withDefaults(defineProps<ZSliderProps>(), {
   min: 0,
   max: 100,
   step: 1,
+  defaultValue: undefined,
+  marks: undefined,
   orientation: "horizontal",
   disabled: false,
   showValue: false,
@@ -33,6 +37,8 @@ const emit = defineEmits<{
 const themeCtx = useZgyTheme();
 const trackRef = ref<HTMLElement | null>(null);
 const dragging = ref(false);
+let dragStartVal = 0;
+let dragStartPos = 0;
 
 const ratio = computed(() => {
   const span = props.max - props.min;
@@ -65,17 +71,44 @@ const onPointerDown = (e: PointerEvent) => {
   if (props.disabled) return;
   e.preventDefault();
   dragging.value = true;
+  dragStartVal = valueFromPointer(e);
+  dragStartPos = props.orientation === "vertical" ? e.clientY : e.clientX;
   (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
-  const next = valueFromPointer(e);
-  emit("update:modelValue", next);
+  emit("update:modelValue", dragStartVal);
 };
 
 const onPointerMove = (e: PointerEvent) => {
   if (!dragging.value || props.disabled) return;
-  const next = valueFromPointer(e);
+  let next: number;
+  if (e.shiftKey && trackRef.value) {
+    // Precision fine-adjust mode (0.1x sensitivity) while holding Shift.
+    const rect = trackRef.value.getBoundingClientRect();
+    const spanPx = props.orientation === "vertical" ? rect.height : rect.width;
+    const curPos = props.orientation === "vertical" ? e.clientY : e.clientX;
+    const deltaPx = props.orientation === "vertical" ? dragStartPos - curPos : curPos - dragStartPos;
+    const deltaVal = spanPx > 0 ? (deltaPx / spanPx) * (props.max - props.min) * 0.1 : 0;
+    next = snap(dragStartVal + deltaVal);
+  } else {
+    next = valueFromPointer(e);
+    dragStartVal = next;
+    dragStartPos = props.orientation === "vertical" ? e.clientY : e.clientX;
+  }
   if (next !== props.modelValue) {
     emit("update:modelValue", next);
   }
+};
+
+const onDoubleClick = () => {
+  if (props.disabled || props.defaultValue === undefined) return;
+  const reset = snap(props.defaultValue);
+  emit("update:modelValue", reset);
+  emit("change", reset);
+};
+
+const markPercent = (val: number) => {
+  const span = props.max - props.min;
+  if (span <= 0) return 0;
+  return Math.max(0, Math.min(100, ((val - props.min) / span) * 100));
 };
 
 const onPointerUp = (e: PointerEvent) => {
@@ -158,11 +191,19 @@ const instant = computed(() => dragging.value || themeCtx.effectiveMotionReduced
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
       @pointercancel="onPointerUp"
+      @dblclick="onDoubleClick"
       @keydown="onKeyDown"
     >
       <div class="zgy-slider__rail">
         <div class="zgy-slider__fill" :style="fillStyle" />
       </div>
+      <span
+        v-for="mark in marks"
+        :key="mark"
+        class="zgy-slider__mark"
+        :style="orientation === 'vertical' ? { bottom: `${markPercent(mark)}%` } : { left: `${markPercent(mark)}%` }"
+        aria-hidden="true"
+      />
       <div class="zgy-slider__thumb" :style="thumbStyle" />
     </div>
     <span v-if="showValue" class="zgy-slider__value">{{ displayText }}</span>
@@ -282,6 +323,22 @@ const instant = computed(() => dragging.value || themeCtx.effectiveMotionReduced
 .zgy-slider--disabled .zgy-slider__thumb {
   background: var(--zgy-disabled);
   box-shadow: none;
+}
+
+.zgy-slider__mark {
+  position: absolute;
+  width: 2px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--zgy-border);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.zgy-slider--vertical .zgy-slider__mark {
+  width: 6px;
+  height: 2px;
+  transform: translateY(50%);
 }
 
 .zgy-slider__value {

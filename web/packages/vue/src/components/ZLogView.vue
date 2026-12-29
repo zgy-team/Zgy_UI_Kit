@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import ZButton from "./ZButton.vue";
+import ZIcon from "./ZIcon.vue";
 import ZSearchField from "./ZSearchField.vue";
 
 export type ZLogLevel = "debug" | "info" | "warn" | "error";
@@ -37,7 +38,38 @@ const enabledLevels = ref<Set<ZLogLevel>>(new Set(["info", "warn", "error"]));
 const query = ref("");
 const viewportRef = ref<HTMLElement | null>(null);
 const scrollTop = ref(0);
+const measuredHeight = ref(props.height);
 const pinnedBottom = ref(props.autoScroll);
+let ro: ResizeObserver | null = null;
+
+onMounted(() => {
+  if (typeof ResizeObserver !== "undefined" && viewportRef.value) {
+    if (viewportRef.value.clientHeight > 0) {
+      measuredHeight.value = viewportRef.value.clientHeight;
+    }
+    ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.contentRect.height > 0) {
+          measuredHeight.value = entry.contentRect.height;
+        }
+      }
+    });
+    ro.observe(viewportRef.value);
+  }
+});
+
+onBeforeUnmount(() => {
+  ro?.disconnect();
+  ro = null;
+});
+
+const levelCounts = computed(() => {
+  const counts: Record<ZLogLevel, number> = { debug: 0, info: 0, warn: 0, error: 0 };
+  for (const entry of props.entries) {
+    counts[entry.level] += 1;
+  }
+  return counts;
+});
 
 const toggleLevel = (lvl: ZLogLevel) => {
   const next = new Set(enabledLevels.value);
@@ -60,12 +92,35 @@ const filtered = computed(() => {
   });
 });
 
+/** Safe substring highlight splitting (zero v-html). */
+const highlightParts = (text: string) => {
+  const q = query.value.trim();
+  if (!q) return [{ text, match: false }];
+  const lower = text.toLowerCase();
+  const qLower = q.toLowerCase();
+  const parts: Array<{ text: string; match: boolean }> = [];
+  let cursor = 0;
+  let found = lower.indexOf(qLower, cursor);
+  while (found !== -1) {
+    if (found > cursor) {
+      parts.push({ text: text.slice(cursor, found), match: false });
+    }
+    parts.push({ text: text.slice(found, found + q.length), match: true });
+    cursor = found + q.length;
+    found = lower.indexOf(qLower, cursor);
+  }
+  if (cursor < text.length) {
+    parts.push({ text: text.slice(cursor), match: false });
+  }
+  return parts;
+};
+
 const totalHeight = computed(() => filtered.value.length * props.rowHeight);
 
 const range = computed(() => {
   const count = filtered.value.length;
   if (count === 0) return { start: 0, end: 0 };
-  const visible = Math.ceil(props.height / props.rowHeight);
+  const visible = Math.ceil(measuredHeight.value / props.rowHeight);
   const start = Math.max(0, Math.floor(scrollTop.value / props.rowHeight) - 8);
   const end = Math.min(count, start + visible + 16);
   return { start, end };
@@ -81,6 +136,15 @@ const onScroll = (e: Event) => {
   pinnedBottom.value = distFromBottom <= props.rowHeight * 1.5;
 };
 
+const jumpToLatest = () => {
+  const el = viewportRef.value;
+  pinnedBottom.value = true;
+  if (!el) return;
+  const target = Math.max(0, totalHeight.value - measuredHeight.value);
+  el.scrollTop = target;
+  scrollTop.value = target;
+};
+
 watch(
   () => filtered.value.length,
   () => {
@@ -88,7 +152,7 @@ watch(
       nextTick(() => {
         const el = viewportRef.value;
         if (!el) return;
-        el.scrollTop = Math.max(0, totalHeight.value - props.height);
+        el.scrollTop = Math.max(0, totalHeight.value - measuredHeight.value);
         scrollTop.value = el.scrollTop;
       });
     }
@@ -116,7 +180,8 @@ const copyAll = () => {
           :aria-pressed="enabledLevels.has(lvl) ? 'true' : 'false'"
           @click="toggleLevel(lvl)"
         >
-          {{ lvl.toUpperCase() }}
+          <span>{{ lvl.toUpperCase() }}</span>
+          <span class="zgy-log__count">{{ levelCounts[lvl] }}</span>
         </button>
       </div>
       <div class="zgy-log__search">
@@ -127,31 +192,54 @@ const copyAll = () => {
         <ZButton size="sm" variant="ghost" icon="trash" aria-label="Clear logs" @click="emit('clear')" />
       </div>
     </div>
-    <div
-      ref="viewportRef"
-      class="zgy-log__viewport"
-      role="log"
-      aria-live="polite"
-      :style="{ height: `${height}px` }"
-      @scroll.passive="onScroll"
-    >
-      <div class="zgy-log__spacer" :style="{ height: `${totalHeight}px` }">
-        <div class="zgy-log__window" :style="{ transform: `translate3d(0, ${offsetY}px, 0)` }">
-          <div
-            v-for="entry in visibleRows"
-            :key="entry.id"
-            class="zgy-log__row"
-            :class="`zgy-log__row--${entry.level}`"
-            :style="{ height: `${rowHeight}px` }"
-          >
-            <span class="zgy-log__time">{{ entry.timestamp }}</span>
-            <span class="zgy-log__level">{{ entry.level.toUpperCase() }}</span>
-            <span v-if="entry.source" class="zgy-log__source">{{ entry.source }}</span>
-            <span class="zgy-log__msg">{{ entry.message }}</span>
+    <div class="zgy-log__stage">
+      <div
+        ref="viewportRef"
+        class="zgy-log__viewport"
+        role="log"
+        aria-live="polite"
+        :style="{ height: `${height}px` }"
+        @scroll.passive="onScroll"
+      >
+        <div class="zgy-log__spacer" :style="{ height: `${totalHeight}px` }">
+          <div class="zgy-log__window" :style="{ transform: `translate3d(0, ${offsetY}px, 0)` }">
+            <div
+              v-for="entry in visibleRows"
+              :key="entry.id"
+              class="zgy-log__row"
+              :class="`zgy-log__row--${entry.level}`"
+              :style="{ height: `${rowHeight}px` }"
+            >
+              <span class="zgy-log__time">{{ entry.timestamp }}</span>
+              <span class="zgy-log__level">{{ entry.level.toUpperCase() }}</span>
+              <span v-if="entry.source" class="zgy-log__source">
+                <template v-for="(part, pIdx) in highlightParts(entry.source)" :key="pIdx">
+                  <mark v-if="part.match" class="zgy-log__mark">{{ part.text }}</mark>
+                  <span v-else>{{ part.text }}</span>
+                </template>
+              </span>
+              <span class="zgy-log__msg">
+                <template v-for="(part, pIdx) in highlightParts(entry.message)" :key="pIdx">
+                  <mark v-if="part.match" class="zgy-log__mark">{{ part.text }}</mark>
+                  <span v-else>{{ part.text }}</span>
+                </template>
+              </span>
+            </div>
           </div>
         </div>
+        <div v-if="filtered.length === 0" class="zgy-log__empty">No matching log entries</div>
       </div>
-      <div v-if="filtered.length === 0" class="zgy-log__empty">No matching log entries</div>
+      <Transition name="zgy-fade">
+        <button
+          v-if="!pinnedBottom && filtered.length > 0"
+          type="button"
+          class="zgy-log__jump"
+          @click="jumpToLatest"
+        >
+          <ZIcon name="chevron-down" :size="12" />
+          <span>Jump to latest</span>
+        </button>
+      </Transition>
     </div>
     <div class="zgy-log__footer">
       <span>{{ filtered.length.toLocaleString() }} / {{ entries.length.toLocaleString() }} entries</span>
@@ -183,10 +271,14 @@ const copyAll = () => {
 .zgy-log__levels {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
 .zgy-log__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 2px 7px;
   border-radius: var(--zgy-r-xs);
   border: 1px solid var(--zgy-soft-border);
@@ -195,7 +287,13 @@ const copyAll = () => {
   font-family: var(--zgy-font-mono);
   font-size: 10px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
+}
+
+.zgy-log__count {
+  opacity: 0.72;
+  font-weight: 400;
 }
 
 .zgy-log__chip--active {
@@ -225,6 +323,10 @@ const copyAll = () => {
   display: flex;
   align-items: center;
   gap: 2px;
+}
+
+.zgy-log__stage {
+  position: relative;
 }
 
 .zgy-log__viewport {
@@ -298,6 +400,36 @@ const copyAll = () => {
 
 .zgy-log__msg {
   color: var(--zgy-text);
+}
+
+.zgy-log__mark {
+  background: rgba(77, 120, 168, 0.36);
+  color: var(--zgy-text);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.zgy-log__jump {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--zgy-r-pill);
+  border: 1px solid var(--zgy-border);
+  background: var(--zgy-panel);
+  color: var(--zgy-text);
+  font-family: inherit;
+  font-size: var(--zgy-fs-caption);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36);
+  cursor: pointer;
+}
+
+.zgy-log__jump:hover {
+  background: var(--zgy-selected);
+  border-color: var(--zgy-accent);
 }
 
 .zgy-log__empty {

@@ -28,19 +28,35 @@ const position = () => {
   const trigger = triggerRef.value;
   if (!trigger) return;
   const r = trigger.getBoundingClientRect();
+  const tipRect = tipRef.value?.getBoundingClientRect();
+  const tw = tipRect?.width ?? 160;
+  const th = tipRect?.height ?? 30;
   const gap = 8;
+  let placement = props.placement;
+
+  // Smart viewport flipping when overflowing screen edges.
+  if (placement === "top" && r.top - gap - th < 8 && r.bottom + gap + th <= window.innerHeight - 8) {
+    placement = "bottom";
+  } else if (placement === "bottom" && r.bottom + gap + th > window.innerHeight - 8 && r.top - gap - th >= 8) {
+    placement = "top";
+  } else if (placement === "left" && r.left - gap - tw < 8 && r.right + gap + tw <= window.innerWidth - 8) {
+    placement = "right";
+  } else if (placement === "right" && r.right + gap + tw > window.innerWidth - 8 && r.left - gap - tw >= 8) {
+    placement = "left";
+  }
+
   let top = r.top - gap;
   let left = r.left + r.width / 2;
   let transform = "translate(-50%, -100%)";
 
-  if (props.placement === "bottom") {
+  if (placement === "bottom") {
     top = r.bottom + gap;
     transform = "translate(-50%, 0)";
-  } else if (props.placement === "left") {
+  } else if (placement === "left") {
     top = r.top + r.height / 2;
     left = r.left - gap;
     transform = "translate(-100%, -50%)";
-  } else if (props.placement === "right") {
+  } else if (placement === "right") {
     top = r.top + r.height / 2;
     left = r.right + gap;
     transform = "translate(0, -50%)";

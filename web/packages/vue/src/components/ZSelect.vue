@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref } from "vue";
 import { useDismiss } from "../composables/useDismiss";
 import { useZgyId } from "../composables/useId";
 import { usePortalAttrs } from "../composables/useZgyTheme";
@@ -17,7 +17,9 @@ export interface ZSelectProps {
   modelValue: string | number | null | undefined;
   options: ZSelectOption[];
   placeholder?: string;
+  size?: "sm" | "md" | "lg";
   disabled?: boolean;
+  clearable?: boolean;
   searchable?: boolean;
   searchPlaceholder?: string;
   ariaLabel?: string;
@@ -25,15 +27,17 @@ export interface ZSelectProps {
 
 const props = withDefaults(defineProps<ZSelectProps>(), {
   placeholder: "Select…",
+  size: "sm",
   disabled: false,
+  clearable: false,
   searchable: false,
   searchPlaceholder: "Filter options…",
   ariaLabel: "Select option",
 });
 
 const emit = defineEmits<{
-  "update:modelValue": [value: string | number];
-  change: [value: string | number];
+  "update:modelValue": [value: string | number | null];
+  change: [value: string | number | null];
 }>();
 
 const listId = useZgyId("zgy-listbox");
@@ -46,6 +50,9 @@ const query = ref("");
 const activeIndex = ref(-1);
 const popoverStyle = ref<Record<string, string>>({});
 
+let typeBuffer = "";
+let typeTimer: ReturnType<typeof setTimeout> | null = null;
+
 const selectedOption = computed(() =>
   props.options.find((opt) => opt.value === props.modelValue) ?? null,
 );
@@ -56,21 +63,45 @@ const filteredOptions = computed(() => {
   return props.options.filter(
     (opt) =>
       opt.label.toLowerCase().includes(q) ||
-      (opt.description && opt.description.toLowerCase().includes(q)),
+      (opt.description && opt.description.toLowerCase().includes(q)) ||
+      (opt.group && opt.group.toLowerCase().includes(q)),
   );
+});
+
+const groupedSections = computed(() => {
+  const sections: Array<{ group: string | null; items: Array<{ opt: ZSelectOption; flatIdx: number }> }> = [];
+  let flatIdx = 0;
+  for (const opt of filteredOptions.value) {
+    const g = opt.group ?? null;
+    let last = sections[sections.length - 1];
+    if (!last || last.group !== g) {
+      last = { group: g, items: [] };
+      sections.push(last);
+    }
+    last.items.push({ opt, flatIdx });
+    flatIdx += 1;
+  }
+  return sections;
 });
 
 const position = () => {
   const el = triggerRef.value;
   if (!el) return;
   const r = el.getBoundingClientRect();
-  const estHeight = Math.min(260, filteredOptions.value.length * 34 + (props.searchable ? 42 : 12));
+  const estHeight = Math.min(280, filteredOptions.value.length * 34 + (props.searchable ? 42 : 12));
   const openUp = r.bottom + estHeight > window.innerHeight - 12 && r.top > estHeight;
   popoverStyle.value = {
-    width: `${Math.max(140, r.width)}px`,
-    left: `${Math.max(8, Math.min(window.innerWidth - Math.max(140, r.width) - 8, r.left))}px`,
+    width: `${Math.max(150, r.width)}px`,
+    left: `${Math.max(8, Math.min(window.innerWidth - Math.max(150, r.width) - 8, r.left))}px`,
     top: openUp ? `${Math.max(8, r.top - estHeight - 4)}px` : `${r.bottom + 4}px`,
   };
+};
+
+const scrollActiveIntoView = () => {
+  nextTick(() => {
+    const el = popoverRef.value?.querySelector(`[data-opt-idx="${activeIndex.value}"]`) as HTMLElement | null;
+    el?.scrollIntoView?.({ block: "nearest" });
+  });
 };
 
 const close = () => {
@@ -86,6 +117,7 @@ const openMenu = () => {
   activeIndex.value = idx >= 0 ? idx : filteredOptions.value.findIndex((o) => !o.disabled);
   nextTick(() => {
     position();
+    scrollActiveIntoView();
     if (props.searchable) searchRef.value?.focus();
   });
 };
@@ -103,6 +135,12 @@ const pick = (opt: ZSelectOption) => {
   triggerRef.value?.focus();
 };
 
+const clearValue = (e: MouseEvent) => {
+  e.stopPropagation();
+  emit("update:modelValue", null);
+  emit("change", null);
+};
+
 const moveActive = (delta: 1 | -1) => {
   const list = filteredOptions.value;
   if (list.length === 0) return;
@@ -111,7 +149,28 @@ const moveActive = (delta: 1 | -1) => {
     idx = (idx + delta + list.length) % list.length;
     if (!list[idx].disabled) {
       activeIndex.value = idx;
+      scrollActiveIntoView();
       return;
+    }
+  }
+};
+
+const handleTypeAhead = (key: string) => {
+  if (props.searchable || key.length !== 1 || !/\S/.test(key)) return;
+  typeBuffer += key.toLowerCase();
+  if (typeTimer) clearTimeout(typeTimer);
+  typeTimer = setTimeout(() => {
+    typeBuffer = "";
+  }, 550);
+  const idx = filteredOptions.value.findIndex(
+    (o) => !o.disabled && o.label.toLowerCase().startsWith(typeBuffer),
+  );
+  if (idx >= 0) {
+    activeIndex.value = idx;
+    if (!open.value) {
+      pick(filteredOptions.value[idx]);
+    } else {
+      scrollActiveIntoView();
     }
   }
 };
@@ -126,6 +185,19 @@ const onKeyDown = (e: KeyboardEvent) => {
     e.preventDefault();
     if (!open.value) openMenu();
     else moveActive(-1);
+  } else if (e.key === "Home" && open.value) {
+    e.preventDefault();
+    activeIndex.value = filteredOptions.value.findIndex((o) => !o.disabled);
+    scrollActiveIntoView();
+  } else if (e.key === "End" && open.value) {
+    e.preventDefault();
+    for (let i = filteredOptions.value.length - 1; i >= 0; i -= 1) {
+      if (!filteredOptions.value[i].disabled) {
+        activeIndex.value = i;
+        scrollActiveIntoView();
+        break;
+      }
+    }
   } else if (e.key === "Enter" || (e.key === " " && !props.searchable)) {
     if (open.value) {
       e.preventDefault();
@@ -139,8 +211,14 @@ const onKeyDown = (e: KeyboardEvent) => {
     e.preventDefault();
     close();
     triggerRef.value?.focus();
+  } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+    handleTypeAhead(e.key);
   }
 };
+
+onBeforeUnmount(() => {
+  if (typeTimer) clearTimeout(typeTimer);
+});
 
 useDismiss(open, () => [triggerRef.value, popoverRef.value], close);
 </script>
@@ -151,7 +229,7 @@ useDismiss(open, () => [triggerRef.value, popoverRef.value], close);
     type="button"
     role="combobox"
     class="zgy-select"
-    :class="{ 'zgy-select--open': open, 'zgy-select--disabled': disabled }"
+    :class="[`zgy-select--${size}`, { 'zgy-select--open': open, 'zgy-select--disabled': disabled }]"
     :aria-label="ariaLabel"
     :aria-expanded="open ? 'true' : 'false'"
     :aria-controls="listId"
@@ -163,7 +241,18 @@ useDismiss(open, () => [triggerRef.value, popoverRef.value], close);
     <span class="zgy-select__value" :class="{ 'zgy-select__placeholder': !selectedOption }">
       {{ selectedOption ? selectedOption.label : placeholder }}
     </span>
-    <ZIcon name="chevron-down" :size="13" class="zgy-select__caret" />
+    <span class="zgy-select__controls">
+      <button
+        v-if="clearable && selectedOption && !disabled"
+        type="button"
+        class="zgy-select__clear"
+        aria-label="Clear selection"
+        @click="clearValue"
+      >
+        <ZIcon name="close" :size="11" />
+      </button>
+      <ZIcon name="chevron-down" :size="13" class="zgy-select__caret" />
+    </span>
   </button>
   <Teleport to="body">
     <Transition name="zgy-pop">
@@ -175,43 +264,74 @@ useDismiss(open, () => [triggerRef.value, popoverRef.value], close);
         :style="popoverStyle"
         @keydown="onKeyDown"
       >
-      <div v-if="searchable" class="zgy-select__search">
-        <ZIcon name="search" :size="13" />
-        <input
-          ref="searchRef"
-          v-model="query"
-          class="zgy-select__search-input"
-          type="text"
-          :placeholder="searchPlaceholder"
-          aria-label="Filter options"
-        />
+        <div v-if="searchable" class="zgy-select__search">
+          <ZIcon name="search" :size="13" />
+          <input
+            ref="searchRef"
+            v-model="query"
+            class="zgy-select__search-input"
+            type="text"
+            :placeholder="searchPlaceholder"
+            aria-label="Filter options"
+          />
+        </div>
+        <div :id="listId" role="listbox" class="zgy-select__list">
+          <template v-for="(section, sIdx) in groupedSections" :key="section.group ?? `g-${sIdx}`">
+            <div v-if="section.group" role="group" :aria-label="section.group" class="zgy-select__group">
+              <div class="zgy-select__group-label">{{ section.group }}</div>
+              <button
+                v-for="entry in section.items"
+                :key="String(entry.opt.value)"
+                :data-opt-idx="entry.flatIdx"
+                type="button"
+                role="option"
+                class="zgy-select__option"
+                :class="{
+                  'zgy-select__option--selected': entry.opt.value === modelValue,
+                  'zgy-select__option--active': entry.flatIdx === activeIndex,
+                  'zgy-select__option--disabled': entry.opt.disabled,
+                }"
+                :aria-selected="entry.opt.value === modelValue ? 'true' : 'false'"
+                :disabled="entry.opt.disabled"
+                @pointerenter="activeIndex = entry.flatIdx"
+                @click="pick(entry.opt)"
+              >
+                <span class="zgy-select__option-text">
+                  <span>{{ entry.opt.label }}</span>
+                  <span v-if="entry.opt.description" class="zgy-select__option-desc">{{ entry.opt.description }}</span>
+                </span>
+                <ZIcon v-if="entry.opt.value === modelValue" name="check" :size="13" class="zgy-select__check" />
+              </button>
+            </div>
+            <template v-else>
+              <button
+                v-for="entry in section.items"
+                :key="String(entry.opt.value)"
+                :data-opt-idx="entry.flatIdx"
+                type="button"
+                role="option"
+                class="zgy-select__option"
+                :class="{
+                  'zgy-select__option--selected': entry.opt.value === modelValue,
+                  'zgy-select__option--active': entry.flatIdx === activeIndex,
+                  'zgy-select__option--disabled': entry.opt.disabled,
+                }"
+                :aria-selected="entry.opt.value === modelValue ? 'true' : 'false'"
+                :disabled="entry.opt.disabled"
+                @pointerenter="activeIndex = entry.flatIdx"
+                @click="pick(entry.opt)"
+              >
+                <span class="zgy-select__option-text">
+                  <span>{{ entry.opt.label }}</span>
+                  <span v-if="entry.opt.description" class="zgy-select__option-desc">{{ entry.opt.description }}</span>
+                </span>
+                <ZIcon v-if="entry.opt.value === modelValue" name="check" :size="13" class="zgy-select__check" />
+              </button>
+            </template>
+          </template>
+          <div v-if="filteredOptions.length === 0" class="zgy-select__empty">No matches</div>
+        </div>
       </div>
-      <div :id="listId" role="listbox" class="zgy-select__list">
-        <button
-          v-for="(opt, idx) in filteredOptions"
-          :key="String(opt.value)"
-          type="button"
-          role="option"
-          class="zgy-select__option"
-          :class="{
-            'zgy-select__option--selected': opt.value === modelValue,
-            'zgy-select__option--active': idx === activeIndex,
-            'zgy-select__option--disabled': opt.disabled,
-          }"
-          :aria-selected="opt.value === modelValue ? 'true' : 'false'"
-          :disabled="opt.disabled"
-          @pointerenter="activeIndex = idx"
-          @click="pick(opt)"
-        >
-          <span class="zgy-select__option-text">
-            <span>{{ opt.label }}</span>
-            <span v-if="opt.description" class="zgy-select__option-desc">{{ opt.description }}</span>
-          </span>
-          <ZIcon v-if="opt.value === modelValue" name="check" :size="13" class="zgy-select__check" />
-        </button>
-        <div v-if="filteredOptions.length === 0" class="zgy-select__empty">No matches</div>
-      </div>
-    </div>
     </Transition>
   </Teleport>
 </template>
@@ -221,7 +341,7 @@ useDismiss(open, () => [triggerRef.value, popoverRef.value], close);
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--zgy-sp-md);
+  gap: var(--zgy-sp-sm);
   width: 100%;
   min-height: var(--zgy-h-sm);
   padding: 0 var(--zgy-ctrl-field-pad-x);
@@ -234,6 +354,14 @@ useDismiss(open, () => [triggerRef.value, popoverRef.value], close);
   text-align: left;
   cursor: pointer;
   transition: border-color var(--zgy-dur-hover) var(--zgy-ease-standard);
+}
+
+.zgy-select--md {
+  min-height: var(--zgy-h-md);
+}
+
+.zgy-select--lg {
+  min-height: var(--zgy-h-lg);
 }
 
 .zgy-select:hover:not(:disabled),
@@ -259,6 +387,32 @@ useDismiss(open, () => [triggerRef.value, popoverRef.value], close);
   color: var(--zgy-subtle);
 }
 
+.zgy-select__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.zgy-select__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--zgy-muted);
+  cursor: pointer;
+}
+
+.zgy-select__clear:hover {
+  background: var(--zgy-control-hover);
+  color: var(--zgy-text);
+}
+
 .zgy-select__caret {
   color: var(--zgy-muted);
   flex-shrink: 0;
@@ -276,7 +430,7 @@ useDismiss(open, () => [triggerRef.value, popoverRef.value], close);
   flex-direction: column;
   padding: var(--zgy-sp-xs);
   border-radius: var(--zgy-r-lg);
-  max-height: 264px;
+  max-height: 280px;
 }
 
 .zgy-select__search {
@@ -307,6 +461,22 @@ useDismiss(open, () => [triggerRef.value, popoverRef.value], close);
   flex-direction: column;
   gap: 1px;
   overflow-y: auto;
+}
+
+.zgy-select__group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 2px;
+}
+
+.zgy-select__group-label {
+  padding: 4px 9px 2px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--zgy-subtle);
 }
 
 .zgy-select__option {
