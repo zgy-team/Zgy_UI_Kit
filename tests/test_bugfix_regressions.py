@@ -218,6 +218,40 @@ class BugfixRegressionTests(unittest.TestCase):
             )
             self.assertNotEqual(proc.returncode, 0)
 
+    def test_performance_guard_probes_recovery_after_minimal_cooldown(self):
+        import time as _t
+        from zgy_ui.performance import _guard_for
+        set_quality_tier(self.root, "auto")
+        for _ in range(4):
+            record_frame_time(self.root, 40.0)
+        for _ in range(4):
+            record_frame_time(self.root, 60.0)
+        self.assertEqual(quality_tier(self.root), "minimal")
+
+        _, guard = _guard_for(self.root, create=False)
+        guard._minimal_since = _t.monotonic() - 10.0
+        mv = MotionValue(self.root, 0.0, lambda _: None)
+        mv.to(1.0, 120)
+        self.assertTrue(mv.running)
+        mv.settle()
+
+    def test_flow_layout_del_tolerates_uninitialized_instance(self):
+        lay = FlowLayout.__new__(FlowLayout)
+        lay.__del__()
+
+    def test_build_release_validate_archive_members_checks_py38_and_reserved_names(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("build_release", ROOT / "tools" / "build_release.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        validate = mod.validate_archive_members
+        with self.assertRaises(ValueError):
+            validate({"zgy_ui/bad.bak": b"x"})
+        with self.assertRaises(ValueError):
+            validate({"zgy_ui/CON.py": b"x = 1\n"})
+        with self.assertRaises(ValueError):
+            validate({"zgy_ui/py310.py": b"match 1:\n    case 1:\n        pass\n"})
+
 
 if __name__ == "__main__":
     unittest.main()

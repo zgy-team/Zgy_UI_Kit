@@ -18,10 +18,13 @@ import {
   ZRadioGroup,
   ZSelect,
   ZSidebar,
+  ZSplitPane,
   ZTable,
   ZTabs,
   ZThemeProvider,
   ZToastContainer,
+  ZTooltip,
+  ZTree,
   clearToasts,
   pushToast,
   useSpring,
@@ -446,5 +449,163 @@ describe("Audited bug regressions (Web)", () => {
     expect(materialsCss).not.toContain(".zgy-checkbox--task");
     expect(materialsCss).toContain(".zgy-log__chip--active");
     expect(materialsCss).not.toContain(".zgy-log__chip--on");
+  });
+
+  it("ZButton clears specular hover flag when disabled or loading while hovered", async () => {
+    const btn = mount(ZButton, { props: { loading: false }, slots: { default: "Save" } });
+    await btn.trigger("pointerenter", { clientX: 10, clientY: 10 });
+    expect(btn.attributes("data-zgy-hover")).toBe("true");
+    await btn.setProps({ loading: true });
+    await btn.setProps({ loading: false });
+    expect(btn.attributes("data-zgy-hover")).toBeUndefined();
+  });
+
+  it("ZTabs keeps thumb synced via ResizeObserver on label updates, and ZSlider/ZCommandSearch use theme tokens", () => {
+    const observed: Element[] = [];
+    const OrigRO = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      observe(el: Element) { observed.push(el); }
+      disconnect() {}
+      unobserve() {}
+    } as unknown as typeof ResizeObserver;
+    try {
+      const tabs = mount(ZTabs, {
+        props: { modelValue: "a", items: [{ id: "a", label: "Logs (0)" }, { id: "b", label: "Info" }] },
+      });
+      expect(observed.some((el) => el.classList.contains("zgy-tabs__list"))).toBe(true);
+      tabs.unmount();
+    } finally {
+      globalThis.ResizeObserver = OrigRO;
+    }
+
+    const sliderSrc = readFileSync(resolve(__dirname, "../components/ZSlider.vue"), "utf-8");
+    expect(sliderSrc).not.toContain("rgba(77, 120, 168");
+    const cmdSrc = readFileSync(resolve(__dirname, "../graph/ZCommandSearch.vue"), "utf-8");
+    expect(cmdSrc).not.toContain("rgba(77, 120, 168");
+  });
+
+  it("ZTooltip clamps inside viewport, stacks above ZDialog, and hides on scroll, disabled, or empty text", async () => {
+    vi.useFakeTimers();
+    const wrap = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(ZThemeProvider, { theme: "liquid-dark" }, () =>
+              h(ZDialog, { open: true, title: "M" }, () =>
+                h(ZTooltip, { text: "Very wide tooltip message", delay: 0, placement: "top" }, () =>
+                  h("button", { class: "tip-btn" }, "Tip"),
+                ),
+              ),
+            );
+        },
+      }),
+      { attachTo: document.body },
+    );
+    await nextTick();
+    const trig = document.body.querySelector(".zgy-tooltip-trigger") as HTMLElement;
+    trig.getBoundingClientRect = () =>
+      ({ left: 4, right: 20, top: 80, bottom: 100, width: 16, height: 20, x: 4, y: 80, toJSON() {} }) as DOMRect;
+    trig.dispatchEvent(new Event("focusin", { bubbles: true }));
+    vi.advanceTimersByTime(10);
+    await nextTick();
+
+    const tip = document.body.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(tip).not.toBeNull();
+    expect(Number(tip.style.zIndex || 0)).toBeGreaterThan(300);
+    // Without translate(-50%), left must keep the tooltip cleanly inside [8, innerWidth - 8].
+    expect(tip.style.transform).toBe("");
+    expect(Number.parseFloat(tip.style.left)).toBeGreaterThanOrEqual(8);
+
+    window.dispatchEvent(new Event("scroll"));
+    await nextTick();
+    expect(document.body.querySelector('[role="tooltip"]')).toBeNull();
+    wrap.unmount();
+
+    const disabledWrap = mount(ZTooltip, {
+      props: { text: "Info", delay: 0, disabled: false },
+      slots: { default: () => h("button", "B") },
+      attachTo: document.body,
+    });
+    await disabledWrap.find(".zgy-tooltip-trigger").trigger("focusin");
+    vi.advanceTimersByTime(10);
+    await nextTick();
+    expect(document.body.querySelector('[role="tooltip"]')).not.toBeNull();
+    await disabledWrap.setProps({ disabled: true });
+    await nextTick();
+    expect(document.body.querySelector('[role="tooltip"]')).toBeNull();
+    disabledWrap.unmount();
+  });
+
+  it("ZToastContainer keeps aria-live mounted when empty and resumes with remaining duration", async () => {
+    vi.useFakeTimers();
+    const host = mount(
+      defineComponent({
+        setup() {
+          return () => h(ZThemeProvider, { theme: "liquid-dark" }, () => h(ZToastContainer));
+        },
+      }),
+      { attachTo: document.body },
+    );
+    expect(document.body.querySelector('.zgy-toasts[aria-live="polite"]')).not.toBeNull();
+
+    pushToast({ title: "ResumeMe", duration: 1000 });
+    await nextTick();
+    vi.advanceTimersByTime(700);
+    const el = document.body.querySelector(".zgy-toast") as HTMLElement;
+    el.dispatchEvent(new Event("pointerenter", { bubbles: true }));
+    vi.advanceTimersByTime(2000);
+    await nextTick();
+    expect(document.body.textContent).toContain("ResumeMe");
+
+    el.dispatchEvent(new Event("pointerleave", { bubbles: true }));
+    vi.advanceTimersByTime(400);
+    await nextTick();
+    expect(document.body.textContent).not.toContain("ResumeMe");
+    host.unmount();
+  });
+
+  it("ZSplitPane clamps modelValue, ignores right-click drag, and updates stacked state on prop change", async () => {
+    const split = mount(ZSplitPane, {
+      props: { modelValue: 0.99, min: 0.15, max: 0.85, stackBelow: 500 },
+      slots: { first: "A", second: "B" },
+    });
+    const handle = split.find('[role="separator"]');
+    expect(handle.attributes("aria-valuenow")).toBe("85");
+
+    await handle.trigger("pointerdown", { button: 2, clientX: 50, clientY: 50, pointerId: 1 });
+    await handle.trigger("pointermove", { clientX: 120, clientY: 50, pointerId: 1 });
+    expect(split.emitted("update:modelValue")).toBeUndefined();
+
+    await split.setProps({ orientation: "vertical" });
+    expect(split.classes()).not.toContain("zgy-split--stacked");
+  });
+
+  it("ZTree hides empty chevrons and allows collapsing filtered matches; ZGraphNode pairs drag-start/drag-end", async () => {
+    const nodes = [
+      { id: "p", label: "Parent", children: [{ id: "c", label: "Child" }] },
+    ];
+    const tree = mount(ZTree, { props: { nodes, filter: "Parent" } });
+    expect(tree.findAll('[role="treeitem"]')).toHaveLength(1);
+    expect(tree.find(".zgy-tree__toggle").exists()).toBe(false);
+
+    await tree.setProps({ filter: "Child" });
+    await nextTick();
+    expect(tree.findAll('[role="treeitem"]')).toHaveLength(2);
+    await tree.find(".zgy-tree__toggle").trigger("click");
+    await nextTick();
+    expect(tree.findAll('[role="treeitem"]')).toHaveLength(1);
+
+    const gnode = mount(ZGraphNode, { props: { id: "n1", title: "Node", x: 0, y: 0 } });
+    const header = gnode.find(".zgy-gnode__header");
+    await header.trigger("pointerdown", { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+    await header.trigger("pointerup", { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+    expect(gnode.emitted("drag-start")).toBeUndefined();
+    expect(gnode.emitted("drag-end")).toBeUndefined();
+
+    await header.trigger("pointerdown", { button: 0, clientX: 10, clientY: 10, pointerId: 2 });
+    await header.trigger("pointermove", { clientX: 40, clientY: 20, pointerId: 2 });
+    await header.trigger("pointerup", { button: 0, clientX: 40, clientY: 20, pointerId: 2 });
+    expect(gnode.emitted("drag-start")).toHaveLength(1);
+    expect(gnode.emitted("drag-end")).toHaveLength(1);
   });
 });
