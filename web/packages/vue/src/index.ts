@@ -23,7 +23,7 @@ export type {
   ZgyIconName,
 } from "@zgy-ui/tokens";
 
-// Theme & interaction composables.
+// Theme, interaction & feedback composables.
 export {
   ZGY_THEME_KEY,
   applyWebTheme,
@@ -33,6 +33,8 @@ export {
 export type { ZgyThemeContext } from "./composables/useZgyTheme";
 export { useReducedMotion } from "./composables/useReducedMotion";
 export { usePointerSpecular } from "./composables/usePointerSpecular";
+export { useToast, pushToast, dismissToast, clearToasts } from "./composables/useToast";
+export type { ZToastItem, ZToastTone } from "./composables/useToast";
 
 // Base components.
 export { default as ZThemeProvider } from "./components/ZThemeProvider.vue";
@@ -51,6 +53,23 @@ export { default as ZProgress } from "./components/ZProgress.vue";
 export { default as ZCard } from "./components/ZCard.vue";
 export { default as ZEmptyState } from "./components/ZEmptyState.vue";
 
+// Navigation & layout components.
+export { default as ZSidebar } from "./components/ZSidebar.vue";
+export { default as ZToolbar } from "./components/ZToolbar.vue";
+export { default as ZTabs } from "./components/ZTabs.vue";
+export { default as ZSplitPane } from "./components/ZSplitPane.vue";
+
+// Overlays & feedback components.
+export { default as ZSelect } from "./components/ZSelect.vue";
+export { default as ZMenu } from "./components/ZMenu.vue";
+export { default as ZDialog } from "./components/ZDialog.vue";
+export { default as ZTooltip } from "./components/ZTooltip.vue";
+export { default as ZToastContainer } from "./components/ZToastContainer.vue";
+
+// High-density virtualized data & console components.
+export { default as ZList } from "./components/ZList.vue";
+export { default as ZLogView } from "./components/ZLogView.vue";
+
 // Component prop types.
 export type { ZThemeProviderProps } from "./components/ZThemeProvider.vue";
 export type { ZIconProps } from "./components/ZIcon.vue";
@@ -67,3 +86,13 @@ export type { ZBadgeProps, ZBadgeTone } from "./components/ZBadge.vue";
 export type { ZProgressProps, ZProgressTone } from "./components/ZProgress.vue";
 export type { ZCardProps } from "./components/ZCard.vue";
 export type { ZEmptyStateProps } from "./components/ZEmptyState.vue";
+export type { ZSidebarItem, ZSidebarProps } from "./components/ZSidebar.vue";
+export type { ZToolbarProps } from "./components/ZToolbar.vue";
+export type { ZTabItem, ZTabsProps } from "./components/ZTabs.vue";
+export type { ZSplitPaneProps } from "./components/ZSplitPane.vue";
+export type { ZSelectOption, ZSelectProps } from "./components/ZSelect.vue";
+export type { ZMenuItem, ZMenuProps } from "./components/ZMenu.vue";
+export type { ZDialogProps } from "./components/ZDialog.vue";
+export type { ZTooltipProps } from "./components/ZTooltip.vue";
+export type { ZListProps } from "./components/ZList.vue";
+export type { ZLogEntry, ZLogLevel, ZLogViewProps } from "./components/ZLogView.vue";

@@ -1,0 +1,216 @@
+<script setup lang="ts">
+import { nextTick, onMounted, ref, watch } from "vue";
+import type { ZgyIconName } from "@zgy-ui/tokens";
+import ZIcon from "./ZIcon.vue";
+
+export interface ZTabItem {
+  id: string;
+  label: string;
+  icon?: ZgyIconName;
+  disabled?: boolean;
+}
+
+export interface ZTabsProps {
+  items: ZTabItem[];
+  modelValue: string;
+  variant?: "line" | "segment";
+  ariaLabel?: string;
+}
+
+const props = withDefaults(defineProps<ZTabsProps>(), {
+  variant: "line",
+  ariaLabel: "Tabs",
+});
+
+const emit = defineEmits<{
+  "update:modelValue": [id: string];
+  change: [id: string];
+}>();
+
+const tabRefs = ref<Array<HTMLButtonElement | null>>([]);
+const thumbStyle = ref<Record<string, string>>({ opacity: "0" });
+
+const updateThumb = () => {
+  const idx = props.items.findIndex((t) => t.id === props.modelValue);
+  const el = idx >= 0 ? tabRefs.value[idx] : null;
+  if (!el) {
+    thumbStyle.value = { opacity: "0" };
+    return;
+  }
+  if (props.variant === "segment") {
+    thumbStyle.value = {
+      opacity: "1",
+      width: `${el.offsetWidth}px`,
+      transform: `translate3d(${el.offsetLeft}px, 0, 0)`,
+    };
+  } else {
+    thumbStyle.value = {
+      opacity: "1",
+      width: `${el.offsetWidth}px`,
+      transform: `translate3d(${el.offsetLeft}px, 0, 0)`,
+    };
+  }
+};
+
+onMounted(() => nextTick(updateThumb));
+watch(
+  () => [props.modelValue, props.variant, props.items.length],
+  () => nextTick(updateThumb),
+);
+
+const select = (item: ZTabItem) => {
+  if (item.disabled) return;
+  emit("update:modelValue", item.id);
+  emit("change", item.id);
+};
+
+const onKeyDown = (e: KeyboardEvent, idx: number) => {
+  const enabled = props.items
+    .map((item, i) => ({ item, i }))
+    .filter(({ item }) => !item.disabled);
+  if (enabled.length === 0) return;
+
+  const pos = enabled.findIndex(({ i }) => i === idx);
+  let target = -1;
+  if (e.key === "ArrowRight") target = (pos + 1) % enabled.length;
+  else if (e.key === "ArrowLeft") target = (pos - 1 + enabled.length) % enabled.length;
+  else if (e.key === "Home") target = 0;
+  else if (e.key === "End") target = enabled.length - 1;
+  else return;
+
+  e.preventDefault();
+  const next = enabled[target];
+  tabRefs.value[next.i]?.focus();
+  select(next.item);
+};
+</script>
+
+<template>
+  <div class="zgy-tabs" :class="`zgy-tabs--${variant}`">
+    <div class="zgy-tabs__list" role="tablist" :aria-label="ariaLabel">
+      <div class="zgy-tabs__thumb" :style="thumbStyle" aria-hidden="true" />
+      <button
+        v-for="(item, idx) in items"
+        :key="item.id"
+        :ref="(el) => (tabRefs[idx] = el as HTMLButtonElement | null)"
+        type="button"
+        role="tab"
+        class="zgy-tabs__tab"
+        :class="{ 'zgy-tabs__tab--active': item.id === modelValue }"
+        :aria-selected="item.id === modelValue ? 'true' : 'false'"
+        :tabindex="item.id === modelValue ? 0 : -1"
+        :disabled="item.disabled"
+        @click="select(item)"
+        @keydown="onKeyDown($event, idx)"
+      >
+        <ZIcon v-if="item.icon" :name="item.icon" :size="14" />
+        <span>{{ item.label }}</span>
+      </button>
+    </div>
+    <div v-if="$slots.default" class="zgy-tabs__panel" role="tabpanel">
+      <slot />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.zgy-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zgy-sp-md);
+  min-width: 0;
+}
+
+.zgy-tabs__list {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.zgy-tabs--line .zgy-tabs__list {
+  width: 100%;
+  border-bottom: 1px solid var(--zgy-soft-border);
+  gap: var(--zgy-sp-xxs);
+}
+
+.zgy-tabs--segment .zgy-tabs__list {
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--zgy-r-control);
+  background: var(--zgy-input);
+  border: 1px solid var(--zgy-soft-border);
+  align-self: flex-start;
+}
+
+.zgy-tabs__thumb {
+  position: absolute;
+  left: 0;
+  pointer-events: none;
+  transition:
+    transform var(--zgy-dur-selection) var(--zgy-ease-standard),
+    width var(--zgy-dur-selection) var(--zgy-ease-standard),
+    opacity var(--zgy-dur-hover) var(--zgy-ease-standard);
+}
+
+.zgy-tabs--line .zgy-tabs__thumb {
+  bottom: 0;
+  height: 2px;
+  background: var(--zgy-accent);
+  border-radius: 1px;
+}
+
+.zgy-tabs--segment .zgy-tabs__thumb {
+  top: 3px;
+  bottom: 3px;
+  border-radius: var(--zgy-r-sm);
+  background: var(--zgy-panel);
+  border: 1px solid var(--zgy-border);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.zgy-tabs__tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zgy-sp-sm);
+  padding: var(--zgy-ctrl-tab-pad-y) var(--zgy-ctrl-tab-pad-x);
+  border: 0;
+  border-radius: var(--zgy-r-sm);
+  background: transparent;
+  color: var(--zgy-muted);
+  font-family: inherit;
+  font-size: var(--zgy-fs-body);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color var(--zgy-dur-hover) var(--zgy-ease-standard);
+}
+
+.zgy-tabs--segment .zgy-tabs__tab {
+  min-height: 26px;
+  padding: 2px 12px;
+  font-size: var(--zgy-fs-small);
+}
+
+.zgy-tabs__tab:hover:not(:disabled) {
+  color: var(--zgy-text);
+}
+
+.zgy-tabs__tab--active {
+  color: var(--zgy-text);
+  font-weight: var(--zgy-fw-section);
+}
+
+.zgy-tabs__tab:disabled {
+  color: var(--zgy-disabled);
+  cursor: not-allowed;
+}
+
+.zgy-tabs__panel {
+  min-width: 0;
+}
+</style>

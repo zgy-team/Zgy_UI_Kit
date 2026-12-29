@@ -1,0 +1,283 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import type { ZgyIconName } from "@zgy-ui/tokens";
+import ZIcon from "./ZIcon.vue";
+
+export interface ZSidebarItem {
+  id: string;
+  label: string;
+  icon?: ZgyIconName;
+  badge?: string | number;
+  disabled?: boolean;
+}
+
+export interface ZSidebarProps {
+  items: ZSidebarItem[];
+  modelValue: string;
+  collapseBelow?: number;
+  orientation?: "auto" | "vertical" | "horizontal";
+  ariaLabel?: string;
+}
+
+const props = withDefaults(defineProps<ZSidebarProps>(), {
+  collapseBelow: 560,
+  orientation: "auto",
+  ariaLabel: "Sidebar navigation",
+});
+
+const emit = defineEmits<{
+  "update:modelValue": [id: string];
+  select: [id: string];
+}>();
+
+const navRef = ref<HTMLElement | null>(null);
+const itemRefs = ref<Array<HTMLButtonElement | null>>([]);
+const isCompact = ref(false);
+const indicatorStyle = ref<Record<string, string>>({ opacity: "0" });
+
+const horizontal = computed(
+  () => props.orientation === "horizontal" || (props.orientation === "auto" && isCompact.value),
+);
+
+let ro: ResizeObserver | null = null;
+
+const updateIndicator = () => {
+  const idx = props.items.findIndex((item) => item.id === props.modelValue);
+  const el = idx >= 0 ? itemRefs.value[idx] : null;
+  if (!el) {
+    indicatorStyle.value = { opacity: "0" };
+    return;
+  }
+  indicatorStyle.value = {
+    opacity: "1",
+    width: `${el.offsetWidth}px`,
+    height: `${el.offsetHeight}px`,
+    transform: `translate3d(${el.offsetLeft}px, ${el.offsetTop}px, 0)`,
+  };
+};
+
+const checkWidth = (width: number) => {
+  isCompact.value = width > 0 && width < props.collapseBelow;
+};
+
+onMounted(() => {
+  if (typeof ResizeObserver !== "undefined" && navRef.value?.parentElement) {
+    const parent = navRef.value.parentElement;
+    checkWidth(parent.clientWidth);
+    ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        checkWidth(entry.contentRect.width);
+      }
+      nextTick(updateIndicator);
+    });
+    ro.observe(parent);
+  }
+  nextTick(updateIndicator);
+});
+
+onBeforeUnmount(() => {
+  ro?.disconnect();
+  ro = null;
+});
+
+watch(
+  () => [props.modelValue, props.items.length, horizontal.value],
+  () => nextTick(updateIndicator),
+);
+
+const select = (item: ZSidebarItem) => {
+  if (item.disabled) return;
+  emit("update:modelValue", item.id);
+  emit("select", item.id);
+};
+
+const onKeyDown = (e: KeyboardEvent, idx: number) => {
+  const enabled = props.items
+    .map((item, i) => ({ item, i }))
+    .filter(({ item }) => !item.disabled);
+  if (enabled.length === 0) return;
+
+  const prevKey = horizontal.value ? "ArrowLeft" : "ArrowUp";
+  const nextKey = horizontal.value ? "ArrowRight" : "ArrowDown";
+  const currentPos = enabled.findIndex(({ i }) => i === idx);
+  let targetPos = -1;
+
+  if (e.key === nextKey) targetPos = (currentPos + 1) % enabled.length;
+  else if (e.key === prevKey) targetPos = (currentPos - 1 + enabled.length) % enabled.length;
+  else if (e.key === "Home") targetPos = 0;
+  else if (e.key === "End") targetPos = enabled.length - 1;
+  else return;
+
+  e.preventDefault();
+  const target = enabled[targetPos];
+  itemRefs.value[target.i]?.focus();
+  select(target.item);
+};
+</script>
+
+<template>
+  <nav
+    ref="navRef"
+    class="zgy-sidebar zgy-surface"
+    :class="{ 'zgy-sidebar--horizontal': horizontal }"
+    :aria-label="ariaLabel"
+  >
+    <div v-if="$slots.header && !horizontal" class="zgy-sidebar__header">
+      <slot name="header" />
+    </div>
+    <div class="zgy-sidebar__list" role="tablist" :aria-orientation="horizontal ? 'horizontal' : 'vertical'">
+      <div class="zgy-sidebar__indicator" :style="indicatorStyle" aria-hidden="true" />
+      <button
+        v-for="(item, idx) in items"
+        :key="item.id"
+        :ref="(el) => (itemRefs[idx] = el as HTMLButtonElement | null)"
+        type="button"
+        role="tab"
+        class="zgy-sidebar__item"
+        :class="{
+          'zgy-sidebar__item--active': item.id === modelValue,
+          'zgy-sidebar__item--disabled': item.disabled,
+        }"
+        :aria-selected="item.id === modelValue ? 'true' : 'false'"
+        :aria-disabled="item.disabled ? 'true' : undefined"
+        :disabled="item.disabled"
+        :tabindex="item.id === modelValue ? 0 : -1"
+        @click="select(item)"
+        @keydown="onKeyDown($event, idx)"
+      >
+        <ZIcon v-if="item.icon" :name="item.icon" :size="15" />
+        <span class="zgy-sidebar__label">{{ item.label }}</span>
+        <span v-if="item.badge !== undefined" class="zgy-sidebar__badge">{{ item.badge }}</span>
+      </button>
+    </div>
+    <div v-if="$slots.footer && !horizontal" class="zgy-sidebar__footer">
+      <slot name="footer" />
+    </div>
+  </nav>
+</template>
+
+<style scoped>
+.zgy-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zgy-sp-md);
+  padding: var(--zgy-sp-lg);
+  min-width: 184px;
+  flex-shrink: 0;
+}
+
+.zgy-sidebar--horizontal {
+  flex-direction: row;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  padding: var(--zgy-sp-sm);
+  overflow-x: auto;
+}
+
+.zgy-sidebar__header {
+  position: relative;
+  z-index: 1;
+  padding: var(--zgy-sp-xs) var(--zgy-sp-sm);
+}
+
+.zgy-sidebar__list {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+}
+
+.zgy-sidebar--horizontal .zgy-sidebar__list {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--zgy-sp-xs);
+}
+
+.zgy-sidebar__indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--zgy-r-control);
+  background: var(--zgy-selected);
+  border: 1px solid var(--zgy-soft-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+  transition:
+    transform var(--zgy-dur-selection) var(--zgy-ease-standard),
+    width var(--zgy-dur-selection) var(--zgy-ease-standard),
+    height var(--zgy-dur-selection) var(--zgy-ease-standard),
+    opacity var(--zgy-dur-hover) var(--zgy-ease-standard);
+}
+
+.zgy-sidebar__item {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zgy-sp-md);
+  width: 100%;
+  min-height: var(--zgy-h-md);
+  padding: 0 var(--zgy-sp-lg);
+  border: 0;
+  border-radius: var(--zgy-r-control);
+  background: transparent;
+  color: var(--zgy-muted);
+  font-family: inherit;
+  font-size: var(--zgy-fs-body);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--zgy-dur-hover) var(--zgy-ease-standard),
+    background-color var(--zgy-dur-hover) var(--zgy-ease-standard);
+}
+
+.zgy-sidebar--horizontal .zgy-sidebar__item {
+  width: auto;
+  flex-shrink: 0;
+  padding: 0 var(--zgy-sp-lg);
+}
+
+.zgy-sidebar__item:hover:not(:disabled):not(.zgy-sidebar__item--active) {
+  color: var(--zgy-text);
+  background: var(--zgy-control-hover);
+}
+
+.zgy-sidebar__item--active {
+  color: var(--zgy-text);
+  font-weight: var(--zgy-fw-section);
+}
+
+.zgy-sidebar__item--disabled {
+  color: var(--zgy-disabled);
+  cursor: not-allowed;
+}
+
+.zgy-sidebar__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zgy-sidebar__badge {
+  padding: 1px 6px;
+  border-radius: var(--zgy-r-pill);
+  background: var(--zgy-control-bg);
+  border: 1px solid var(--zgy-soft-border);
+  font-size: var(--zgy-fs-caption);
+  color: var(--zgy-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.zgy-sidebar__footer {
+  position: relative;
+  z-index: 1;
+  padding-top: var(--zgy-sp-sm);
+  border-top: 1px solid var(--zgy-hairline);
+}
+</style>
