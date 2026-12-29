@@ -83,6 +83,7 @@ const toggle = () => {
       class="zgy-card__collapse"
       :class="{ 'zgy-card__collapse--closed': collapsible && !open }"
       :aria-hidden="collapsible && !open ? 'true' : undefined"
+      :inert="collapsible && !open ? true : undefined"
     >
       <div class="zgy-card__collapse-inner">
         <div class="zgy-card__body">

@@ -9,7 +9,7 @@
 为独立桌面软件（优先 **Vue 3 + TypeScript / Tauri**）与传统 Python/DCC 工具（**PySide2 / PySide6**）提供统一设计令牌、克制磨砂玻璃与精致扁平主题。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.13.7-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.13.8-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Web](https://img.shields.io/badge/Web-Vue%203%20%7C%20TypeScript-4D78A8)](docs/web-guide.md)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#python--pyside-快速开始)
 
@@ -68,7 +68,7 @@ import { ZThemeProvider, ZCard, ZButton } from "@zgy-ui/vue";
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本（无 Node / Web 依赖）：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.13.7"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.13.8"
 ```
 
 ```python
@@ -89,6 +89,7 @@ window.show()
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **1.13.8** | 全量 `poteto-mode` 缺陷审计与根因修复：弹窗内嵌套弹层层级、全局 `useDismiss` 栈、虚拟化缩数据钳位、`ZThemeProvider` 可写 setter 与滤镜交接、`ZCommandSearch`/`ZGraphNode`/`ZGraphEdge`/`ZSelect`/`ZDialog`/`ZCard`/`ZToast`/`ZNumberInput`/`ZSlider`/`useSpring` 缺陷、扁平主题 `reduced` 模糊隔离、Python `MotionValue` 重入、`MotionSlider` 信号、`parse_color` 浮点透明、`LiquidSegments` 隔离、`GlassMenu` 主题保持、`AnimatedProgressBar`/`CollapsiblePanel`/`FlowLayout`/`CompactItemDelegate` 与 `build_release.py` 校验 |
 | **1.13.7** | 将整套 **`liquid-dark`** 主题统一升级为真正的液态玻璃：`ZThemeProvider` 共享缓存 SVG `feDisplacementMap` 折射滤镜 + 清透低模糊晶面层级（工具栏/侧栏/卡片/统计卡/状态栏/弹窗/菜单/按钮/节点全统一）+ 可折射建筑光场网格（扁平主题与长列表行零影响） |
 | **1.13.6** | 新增光学折射组件 **`ZLiquidGlass`**（参考 `rdev/liquid-glass-react`：分桶缓存 SDF 圆角棱边 SVG `feDisplacementMap` + 边缘遮罩三通道 RGB 色散 + 双层 `screen`/`overlay` 动态光边 + 弹簧弹性回弹，共 34 个组件）、重构 Liquid Glass 质感与可打断弹簧引擎 **`useSpring`** |
 | **1.13.5** | 补全 7 个高频 Web 组件缺口（`ZTable` 虚拟排序表、`ZTree` 场景大纲树、`ZRadioGroup`、`ZPopover`、`ZAlert`、`ZSkeleton`、`ZStatusBar`），全库达 33 个组件；新增 `overlay_bg` / `table_stripe` / `tree_guide` / `status_bar_bg` / `focus_ring` 主题令牌；新增交互式 Design System & Theme Studio |

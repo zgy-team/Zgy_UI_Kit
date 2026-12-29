@@ -81,6 +81,9 @@ const toggleLevel = (lvl: ZLogLevel) => {
   else next.add(lvl);
   enabledLevels.value = next;
   scrollTop.value = 0;
+  pendingScrollTop = 0;
+  pinnedBottom.value = false;
+  if (viewportRef.value) viewportRef.value.scrollTop = 0;
 };
 
 const filtered = computed(() => {
@@ -124,10 +127,21 @@ const totalHeight = computed(() => filtered.value.length * props.rowHeight);
 const range = computed(() => {
   const count = filtered.value.length;
   if (count === 0) return { start: 0, end: 0 };
+  const maxScroll = Math.max(0, totalHeight.value - measuredHeight.value);
+  const effectiveScroll = Math.max(0, Math.min(scrollTop.value, maxScroll));
   const visible = Math.ceil(measuredHeight.value / props.rowHeight);
-  const start = Math.max(0, Math.floor(scrollTop.value / props.rowHeight) - 8);
+  const start = Math.max(0, Math.floor(effectiveScroll / props.rowHeight) - 8);
   const end = Math.min(count, start + visible + 16);
   return { start, end };
+});
+
+watch(totalHeight, (nextTotal) => {
+  const maxScroll = Math.max(0, nextTotal - measuredHeight.value);
+  if (scrollTop.value > maxScroll) {
+    scrollTop.value = maxScroll;
+    pendingScrollTop = maxScroll;
+    if (viewportRef.value) viewportRef.value.scrollTop = maxScroll;
+  }
 });
 
 const visibleRows = computed(() => filtered.value.slice(range.value.start, range.value.end));

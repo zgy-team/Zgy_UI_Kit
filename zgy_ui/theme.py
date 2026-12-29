@@ -10,11 +10,13 @@ import json
 import re
 from .tokens import qss_values
 
-_RGBA_RE = re.compile(r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*(\d+))?\s*\)\Z")
+_RGBA_RE = re.compile(
+    r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*(\d+(?:\.\d+)?))?\s*\)\Z"
+)
 
 
 def parse_color(value):
-    """Parse both ``#RRGGBB`` hex and CSS ``rgba(r,g,b,a)`` into a QColor."""
+    """Parse both ``#RRGGBB`` hex and CSS/Qt ``rgba(r,g,b,a)`` into a QColor."""
     from .qt import QtGui as g
     if isinstance(value, g.QColor):
         return g.QColor(value)
@@ -22,7 +24,13 @@ def parse_color(value):
         match = _RGBA_RE.fullmatch(value.strip())
         if match:
             r, gr, b, a = match.groups()
-            return g.QColor(int(r), int(gr), int(b), 255 if a is None else int(a))
+            if a is None:
+                alpha = 255
+            elif "." in a or a == "1":
+                alpha = max(0, min(255, round(float(a) * 255)))
+            else:
+                alpha = max(0, min(255, int(a)))
+            return g.QColor(int(r), int(gr), int(b), alpha)
     return g.QColor(value)
 
 

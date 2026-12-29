@@ -326,8 +326,9 @@
   --zgy-edge-default: rgba(216, 224, 236, 0.28);
 }
 
-/* Quality tiers: graceful degradation without touching layout metrics. */
-[data-zgy-quality="reduced"] {
+/* Quality tiers: graceful degradation without touching layout metrics or flat themes. */
+[data-zgy-theme="liquid-dark"][data-zgy-quality="reduced"],
+[data-zgy-theme="frosted-dark"][data-zgy-quality="reduced"] {
   --zgy-glass-blur: 10px;
   --zgy-glass-saturate: 112%;
   --zgy-glass-grain-opacity: 0;

@@ -29,8 +29,13 @@ def build(repo, output, ref="HEAD"):
     version = next((ast.literal_eval(n.value) for n in ast.parse(source).body
                     if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name)
                     and t.id == "__version__" for t in n.targets)), None)
-    if not isinstance(version, str) or not re.fullmatch(r"1\.[0-9]+\.[0-9]+", version):
-        raise ValueError("release schema 1 expects a 1.x version")
+    if not isinstance(version, str) or not re.fullmatch(r"1\.(?:0|[1-9][0-9]{0,3})\.(?:0|[1-9][0-9]{0,3})", version):
+        raise ValueError("release schema 1 expects a strict 1.x.y version")
+    parts = tuple(int(p) for p in version.split("."))
+    if parts < (1, 5, 0):
+        raise ValueError("release schema 1 requires version >= 1.5.0")
+    if re.fullmatch(r"v1\.[0-9]+\.[0-9]+", ref) and ref != "v" + version:
+        raise ValueError("tag ref does not match zgy_ui.__version__")
     tree = git(repo, "ls-tree", "-rz", revision, "--", "zgy_ui").split(b"\0")
     expected = set()
     for row in filter(None, tree):
@@ -57,6 +62,10 @@ def build(repo, output, ref="HEAD"):
             raise ValueError("invalid or oversized archive")
         if z.read("zgy_ui/__init__.py") != source.encode("utf-8"):
             raise ValueError("archive version differs from commit")
+        if "zgy_ui/resources/design_tokens.json" in expected:
+            bundled = json.loads(z.read("zgy_ui/resources/design_tokens.json").decode("utf-8"))
+            if bundled.get("version") != version:
+                raise ValueError("bundled design_tokens.json version differs from __version__")
     manifest = {"schema": 1, "version": version, "commit": revision,
                 "archive": archive_name, "sha256": hashlib.sha256(payload).hexdigest(),
                 "size": len(payload), "python_min": "3.8",

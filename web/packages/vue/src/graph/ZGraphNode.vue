@@ -60,6 +60,7 @@ let startX = 0;
 let startY = 0;
 let lastX = 0;
 let lastY = 0;
+let suppressNextClick = false;
 
 const style = computed(() => ({
   width: `${props.width}px`,
@@ -96,13 +97,23 @@ const onHeaderPointerUp = (e: PointerEvent) => {
   dragging.value = false;
   (e.currentTarget as HTMLElement)?.releasePointerCapture?.(e.pointerId);
   const moved = Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY);
-  if (moved < 2) {
-    emit("select", props.id, e);
+  if (moved >= 2) {
+    suppressNextClick = true;
+    emit("drag-end", props.id, e);
   }
-  emit("drag-end", props.id, e);
+};
+
+const onNodeClick = (e: MouseEvent) => {
+  if (suppressNextClick) {
+    suppressNextClick = false;
+    return;
+  }
+  if (props.disabled) return;
+  emit("select", props.id, e);
 };
 
 const onKeyDown = (e: KeyboardEvent) => {
+  if (props.disabled) return;
   if (e.key === "Enter" || e.key === " ") {
     e.preventDefault();
     emit("select", props.id, e);
@@ -126,7 +137,7 @@ const onKeyDown = (e: KeyboardEvent) => {
     :aria-selected="selected ? 'true' : 'false'"
     :aria-disabled="disabled ? 'true' : undefined"
     :data-node-id="id"
-    @click.stop="emit('select', id, $event)"
+    @click.stop="onNodeClick"
     @keydown="onKeyDown"
   >
     <div class="zgy-gnode__accent" aria-hidden="true" />

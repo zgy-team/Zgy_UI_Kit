@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, toRef } from "vue";
+import { computed, onBeforeUnmount, provide, ref, toRef, watch } from "vue";
+import { hasActiveOverlay } from "../composables/useDismiss";
 import { useFocusTrap } from "../composables/useFocusTrap";
-import { usePortalAttrs } from "../composables/useZgyTheme";
+import { ZGY_OVERLAY_Z_KEY, usePortalAttrs } from "../composables/useZgyTheme";
 import { useZgyId } from "../composables/useId";
 import ZButton from "./ZButton.vue";
 import ZIcon from "./ZIcon.vue";
@@ -51,6 +52,11 @@ const portalAttrs = usePortalAttrs();
 const openRef = toRef(props, "open");
 
 useFocusTrap(dialogRef, openRef);
+// Child ZSelect / ZMenu / ZPopover portals opened inside this modal stack above the backdrop (300).
+provide(
+  ZGY_OVERLAY_Z_KEY,
+  computed(() => 320),
+);
 
 const close = () => {
   emit("update:open", false);
@@ -70,12 +76,28 @@ const onBackdrop = () => {
   if (props.closeOnBackdrop) onCancel();
 };
 
-const onKeyDown = (e: KeyboardEvent) => {
-  if (e.key === "Escape" && props.closeOnEscape) {
-    e.stopPropagation();
-    onCancel();
-  }
+const onGlobalKeyDown = (e: KeyboardEvent) => {
+  if (!props.open || !props.closeOnEscape || e.key !== "Escape") return;
+  if (e.defaultPrevented || hasActiveOverlay()) return;
+  e.preventDefault();
+  onCancel();
 };
+
+watch(
+  openRef,
+  (isOpen) => {
+    if (typeof document === "undefined") return;
+    if (isOpen) document.addEventListener("keydown", onGlobalKeyDown, false);
+    else document.removeEventListener("keydown", onGlobalKeyDown, false);
+  },
+  { immediate: true },
+);
+
+onBeforeUnmount(() => {
+  if (typeof document !== "undefined") {
+    document.removeEventListener("keydown", onGlobalKeyDown, false);
+  }
+});
 
 const SIZE_MAP = { sm: 380, md: 480, lg: 640 } as const;
 const panelStyle = computed(() => {
@@ -94,14 +116,13 @@ const panelStyle = computed(() => {
         class="zgy-dialog-backdrop"
         v-bind="portalAttrs"
         @pointerdown.self="onBackdrop"
-        @keydown="onKeyDown"
       >
       <div
         ref="dialogRef"
         role="dialog"
         aria-modal="true"
-        :aria-labelledby="title ? titleId : undefined"
-        :aria-describedby="description ? descId : undefined"
+        :aria-labelledby="!$slots.header && title ? titleId : undefined"
+        :aria-describedby="!$slots.header && description ? descId : undefined"
         tabindex="-1"
         class="zgy-dialog zgy-overlay-surface"
         :style="panelStyle"

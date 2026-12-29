@@ -2,7 +2,7 @@
 import { nextTick, ref } from "vue";
 import type { ZgyIconName } from "@zgy-ui/tokens";
 import { useDismiss } from "../composables/useDismiss";
-import { usePortalAttrs } from "../composables/useZgyTheme";
+import { useOverlayZIndex, usePortalAttrs } from "../composables/useZgyTheme";
 import ZIcon from "./ZIcon.vue";
 
 export interface ZMenuItem {
@@ -33,6 +33,7 @@ const emit = defineEmits<{
 }>();
 
 const portalAttrs = usePortalAttrs();
+const overlayZ = useOverlayZIndex();
 const triggerRef = ref<HTMLElement | null>(null);
 const menuRef = ref<HTMLElement | null>(null);
 const submenuRef = ref<HTMLElement | null>(null);
@@ -53,7 +54,7 @@ const placeAt = (x: number, y: number, width = 204) => {
   const safeX = Math.max(8, Math.min(window.innerWidth - width - 8, x));
   const estHeight = Math.min(340, props.items.length * 32 + 16);
   const safeY = Math.max(8, Math.min(window.innerHeight - estHeight - 8, y));
-  style.value = { left: `${safeX}px`, top: `${safeY}px`, minWidth: `${width}px` };
+  style.value = { zIndex: String(overlayZ.value), left: `${safeX}px`, top: `${safeY}px`, minWidth: `${width}px` };
 };
 
 const close = () => {
@@ -72,7 +73,7 @@ const positionSubmenu = (item: ZMenuItem, base: HTMLElement | null) => {
   const left = openLeft ? Math.max(8, r.left - width - 4) : r.right + 4;
   const estH = Math.min(300, item.children.length * 32 + 12);
   const top = Math.max(8, Math.min(window.innerHeight - estH - 8, r.top - 4));
-  submenuStyle.value = { left: `${left}px`, top: `${top}px`, minWidth: `${width}px` };
+  submenuStyle.value = { zIndex: String(overlayZ.value + 2), left: `${left}px`, top: `${top}px`, minWidth: `${width}px` };
   return true;
 };
 
@@ -103,10 +104,11 @@ const openFromTrigger = () => {
   const el = triggerRef.value;
   if (!el) return;
   const r = el.getBoundingClientRect();
+  const x = props.align === "end" ? r.right - 204 : r.left;
+  placeAt(x, r.bottom + 4, 204);
   open.value = true;
   openSubmenuIdx.value = -1;
   nextTick(() => {
-    const x = props.align === "end" ? r.right - 204 : r.left;
     placeAt(x, r.bottom + 4, 204);
     activeIdx.value = props.items.findIndex((i) => !i.separator && !i.disabled);
     menuRef.value?.focus();
@@ -114,6 +116,7 @@ const openFromTrigger = () => {
 };
 
 const openAt = (x: number, y: number) => {
+  placeAt(x, y, 204);
   open.value = true;
   openSubmenuIdx.value = -1;
   nextTick(() => {

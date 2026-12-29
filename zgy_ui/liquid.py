@@ -12,7 +12,7 @@ except ImportError:
     np=None
 from .qt import QtCore as c,QtGui as g,QtWidgets as w
 from .material import backdrop_for, GlassSurface, scrolling_material
-from .theme import theme_for
+from .theme import is_liquid, parse_color, theme_for
 from .motion import MotionValue,motion_scale
 from .performance import quality_tier
 from .interaction import InteractionState,surface_rect,paint_feedback
@@ -403,7 +403,7 @@ class LiquidButton(w.QAbstractButton):
                 p.setBrush(body)
             else:
                 p.setBrush(g.QColor(t["surface"]))
-            p.setPen(g.QPen(g.QColor(t["btn_border"] if self.isEnabled() else t["soft_border"]),1.0))
+            p.setPen(g.QPen(parse_color(t["btn_border"] if self.isEnabled() else t["soft_border"]),1.0))
             p.drawRoundedRect(surface.adjusted(.5,.5,-.5,-.5),max(1.,srad-.5),max(1.,srad-.5))
             p.setPen(c.Qt.NoPen)
         paint_feedback(p,surface,srad,self._interaction)
@@ -557,10 +557,12 @@ class LiquidSegments(w.QWidget):
         r=c.QRectF(self.rect()).adjusted(1,1,-1,-1)
         tray_rad=min(8.5,r.height()/2)
         seg_rad=min(6.5,max(2.,tray_rad-2.0))
-        self._track.sample(r,tray_rad,readable=True)
+        liquid_active=is_liquid(self) and quality_tier(self)!="minimal"
+        if liquid_active and self.isEnabled():
+            self._track.sample(r,tray_rad,readable=True)
         p.setPen(c.Qt.NoPen)
         backdrop=backdrop_for(self)
-        has_img=bool(backdrop and backdrop._content_image is not None)
+        has_img=bool(liquid_active and backdrop and backdrop._content_image is not None)
         if has_img:
             _draw_frosted_bg(p,self,r,tray_rad,backdrop)
             p.setBrush(g.QColor(12,13,16,135))
@@ -569,13 +571,14 @@ class LiquidSegments(w.QWidget):
             p.drawRoundedRect(r.adjusted(.5,.5,-.5,-.5),max(1.,tray_rad-.5),max(1.,tray_rad-.5))
             p.setPen(c.Qt.NoPen)
         else:
-            p.setBrush(g.QColor(t["input"]))
-            p.setPen(g.QPen(g.QColor(t["soft_border"]),1.0))
+            p.setBrush(parse_color(t["input"]))
+            p.setPen(g.QPen(parse_color(t["soft_border"]),1.0))
             p.drawRoundedRect(r.adjusted(.5,.5,-.5,-.5),max(1.,tray_rad-.5),max(1.,tray_rad-.5))
             p.setPen(c.Qt.NoPen)
-        for button,cache in zip(self._buttons,self._endpoint_caches):
-            bounds=c.QRectF(button.geometry()).adjusted(1,1,-1,-1)
-            cache.sample(bounds,seg_rad,readable=False)
+        if liquid_active and self.isEnabled():
+            for button,cache in zip(self._buttons,self._endpoint_caches):
+                bounds=c.QRectF(button.geometry()).adjusted(1,1,-1,-1)
+                cache.sample(bounds,seg_rad,readable=False)
         target=c.QRectF(self._buttons[self._index].geometry()).adjusted(1,1,-1,-1)
         segment=c.QRectF(target)
         first=c.QRectF(self._buttons[0].geometry()).adjusted(1,1,-1,-1)

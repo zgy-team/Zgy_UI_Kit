@@ -14,6 +14,15 @@ export interface ZgyThemeContext {
 }
 
 export const ZGY_THEME_KEY: InjectionKey<ZgyThemeContext> = Symbol("zgy-theme");
+export const ZGY_OVERLAY_Z_KEY: InjectionKey<ComputedRef<number>> = Symbol("zgy-overlay-z");
+
+/** Resolves the stacking z-index for teleported dropdowns, menus, and popovers. */
+export function useOverlayZIndex(): ComputedRef<number> {
+  return inject(
+    ZGY_OVERLAY_Z_KEY,
+    computed(() => 100),
+  );
+}
 
 export function applyWebTheme(
   el: HTMLElement,

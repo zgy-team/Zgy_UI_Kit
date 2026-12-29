@@ -153,8 +153,9 @@ def build_web_css(data: dict) -> str:
         lines.append("")
 
     lines.extend([
-        "/* Quality tiers: graceful degradation without touching layout metrics. */",
-        '[data-zgy-quality="reduced"] {',
+        "/* Quality tiers: graceful degradation without touching layout metrics or flat themes. */",
+        '[data-zgy-theme="liquid-dark"][data-zgy-quality="reduced"],',
+        '[data-zgy-theme="frosted-dark"][data-zgy-quality="reduced"] {',
         "  --zgy-glass-blur: 10px;",
         "  --zgy-glass-saturate: 112%;",
         "  --zgy-glass-grain-opacity: 0;",

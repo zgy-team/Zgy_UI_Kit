@@ -65,6 +65,7 @@ class GlassMenu(w.QMenu):
         self._mask_key = None
         self._mask_region = None
         self._applied_theme = None
+        self._theme_source = None
         self._resync = c.QTimer(self)
         self._resync.setSingleShot(True)
         self._resync.timeout.connect(self._sync_mask)
@@ -75,7 +76,11 @@ class GlassMenu(w.QMenu):
         self.sync_theme(parent)
 
     def sync_theme(self, source=None):
-        resolved = _resolve_theme_id(source or self.parentWidget(), self._theme_override)
+        if source is not None:
+            import weakref
+            self._theme_source = weakref.ref(source)
+        remembered = self._theme_source() if self._theme_source is not None else None
+        resolved = _resolve_theme_id(source or self.parentWidget() or remembered, self._theme_override)
         if resolved != self._applied_theme or not self.styleSheet():
             tokens = THEMES[resolved]
             self.setProperty("dqTheme", resolved)

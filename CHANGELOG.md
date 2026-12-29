@@ -1,5 +1,19 @@
 # 更新记录
 
+## 1.13.8 · `poteto-mode` 全量缺陷排查、先复现后修复（Web / Python / 令牌 / 发版脚本）
+- **Web 叠层、焦点与主题根因修复**：
+  - `ZDialog` 提供 `ZGY_OVERLAY_Z_KEY = 320`，`ZSelect` / `ZMenu` / `ZPopover` 自动抬升至遮罩上方且首帧即写入 `zIndex`；`ZDialog` 改为 `document` 冒泡 `Escape` 监听（点击不可关背景后仍可 `Esc` 关闭）并修正 `#header` 插槽时的 `aria-labelledby`。
+  - `useDismiss` 升级为单一全局栈（捕获 `pointerdown` + 冒泡 `keydown`），修复子菜单 `Escape` 误关根菜单、`ZPopover` 内点击 `ZSelect` 选项误关父浮层。
+  - `ZThemeProvider` 使用本地可写 refs 并向父级 emit 更新，修复 `useZgyTheme().setTheme/setQuality/setReducedMotion` 写只读 props 报错；共享 SVG 滤镜改用响应式栈交接，防止多实例卸载丢失滤镜。
+  - `useFocusTrap` 仅向仍挂载节点恢复焦点、卸载时清理、过滤 `inert`/隐藏元素并避让 Teleport 子弹层；`ZCard` 折叠时标记 `inert`；`ZRadioGroup` / `ZTabs` / `ZSidebar` 补齐 roving `tabindex` 首项回退；`ZSelect` 消除嵌套 `<button>`、搜索重置 `activeIndex` 并在禁用时自动收起；`ZPopover` 支持初始 `open: true` 定位。
+- **Web 数据、交互、动效与 CSS 根因修复**：
+  - `ZList` / `ZTable` / `ZLogView` 在缩数据时钳位 `scrollTop` 防止白屏；`ZLogView.toggleLevel` 同步重置 DOM `scrollTop`；`ZTable` 同步 `pendingScrollTop` 与动态 `height`；`ZList` 多选方向键支持回退到 `selectedKeys`；`ZToastContainer` 仅调度新增通知以保留悬停暂停。
+  - `ZCommandSearch` 严格按渲染分组顺序进行键盘导航并在挂载时跳过首项禁用；`ZGraphNode` 修复单击双发、拖曳后误选及禁用态误选；`ZGraphEdge` 修正 `step` 反向连线箭头方向；`useSpring` 过滤 `NaN`/`Infinity` 防死循环；`ZNumberInput` 修复 `Escape` 触发 `change`、接受 `Infinity`、方向键丢弃草稿及无拖曳误发 `change`；`ZSlider` 忽略右键拖曳并支持科学计数法步长。
+  - `sync_tokens.py` 将 `[data-zgy-quality="reduced"]` 模糊变量限定至 `liquid-dark` / `frosted-dark`；`materials.css` 修正 `.zgy-check--task` 与 `.zgy-log__chip--active` 死选择器。
+- **Python、渲染与发版脚本根因修复**：
+  - `MotionValue._set()` 触发同步 `reduced -> minimal` 降级后立即返回，避免覆盖 `target`；`blend()` 与 `liquid.py` 改用 `parse_color()`；`parse_color()` 支持 CSS 浮点透明 `rgba(r,g,b,a)` 与整数 alpha。
+  - `MotionSlider.mouseReleaseEvent()` 移除重复手动 `sliderReleased.emit()`；`LiquidSegments` 隔离扁平主题/`minimal` 并在禁用时跳过采样；`GlassMenu` 记忆弱引用主题源；`AnimatedProgressBar` 恢复 `QPainter` 裁切并对齐反转/RTL 液面高光；`CollapsiblePanel` 反转折叠时屏蔽瞬时 `settled` 以保住子输入焦点；`FlowLayout` 钳位 `ElidedLabel` 宽度；`CompactItemDelegate.helpEvent()` 使用 `Qt.FontRole` 字体度量；`tools/build_release.py` 增加严格 schema-1 版本、`--ref` 标签一致与包内 `design_tokens.json` 版本校验。
+
 ## 1.13.7 · 全库 `liquid-dark` 主题统一升级为真实光学液态玻璃
 - **共享文档级 SVG 折射引擎**（`ZThemeProvider.vue`、`useZgyTheme.ts`、`liquidDisplacement.ts`）：
   - 在 Chromium + `liquid-dark` + `quality="full"` 下由 `ZThemeProvider` 统一挂载唯一一份零尺寸共享 `<svg>`（含模块级防重入锁），定义 `zgy-liquid-surface-refract`（面板/浮层）与 `zgy-liquid-pill-refract`（工具栏）两个对称三通道 R/G/B `feDisplacementMap` 滤镜，并经 `usePortalAttrs()` 将 `data-zgy-refract` 自动传播至所有 Teleport 弹层。

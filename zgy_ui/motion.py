@@ -87,6 +87,8 @@ class MotionValue(c.QObject):
             now=time.perf_counter()
             if self._last_tick is not None:
                 record_frame_time(self._widget,(now-self._last_tick)*1000.0)
+                if not self.running:
+                    return
             self._last_tick=now
         value=float(value)
         if value != self.value:
@@ -135,7 +137,8 @@ class MotionValue(c.QObject):
 
 def blend(a,b,t):
     from .qt import QtGui as g
-    a,b=g.QColor(a),g.QColor(b)
+    from .theme import parse_color
+    a,b=parse_color(a),parse_color(b)
     t=max(0.,min(1.,float(t)))
     return g.QColor(round(a.red()+(b.red()-a.red())*t),
                     round(a.green()+(b.green()-a.green())*t),

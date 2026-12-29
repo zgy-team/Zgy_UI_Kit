@@ -41,6 +41,8 @@ const focused = ref(false);
 const scrubbing = ref(false);
 let scrubStartX = 0;
 let scrubStartVal = 0;
+let scrubChanged = false;
+let canceling = false;
 
 const clamp = (val: number) => {
   const clamped = Math.min(props.max, Math.max(props.min, val));
@@ -59,7 +61,7 @@ watch(
 );
 
 const commit = (raw: number, emitChange = true) => {
-  if (Number.isNaN(raw)) {
+  if (!Number.isFinite(raw)) {
     draft.value = formatted.value;
     return;
   }
@@ -71,16 +73,27 @@ const commit = (raw: number, emitChange = true) => {
 
 const bump = (direction: 1 | -1, multiplier = 1) => {
   if (props.disabled || props.readonly) return;
-  commit(props.modelValue + direction * props.step * multiplier);
+  let base = props.modelValue;
+  if (focused.value) {
+    const parsed = Number.parseFloat(draft.value);
+    if (Number.isFinite(parsed)) base = parsed;
+  }
+  commit(base + direction * props.step * multiplier);
 };
 
 const onFocus = () => {
   focused.value = true;
+  canceling = false;
   draft.value = formatted.value;
 };
 
 const onBlur = () => {
   focused.value = false;
+  if (canceling) {
+    canceling = false;
+    draft.value = formatted.value;
+    return;
+  }
   const parsed = Number.parseFloat(draft.value);
   commit(parsed);
 };
@@ -101,6 +114,7 @@ const onKeyDown = (e: KeyboardEvent) => {
     const parsed = Number.parseFloat(draft.value);
     commit(parsed);
   } else if (e.key === "Escape") {
+    canceling = true;
     draft.value = formatted.value;
     (e.target as HTMLInputElement).blur();
   }
@@ -119,6 +133,7 @@ const onScrubDown = (e: PointerEvent) => {
   scrubbing.value = true;
   scrubStartX = e.clientX;
   scrubStartVal = props.modelValue;
+  scrubChanged = false;
   (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
 };
 
@@ -129,6 +144,7 @@ const onScrubMove = (e: PointerEvent) => {
   const deltaSteps = Math.round(dx / 3);
   const next = clamp(scrubStartVal + deltaSteps * props.step * mult);
   if (next !== props.modelValue) {
+    scrubChanged = true;
     commit(next, false);
   }
 };
@@ -137,7 +153,7 @@ const onScrubUp = (e: PointerEvent) => {
   if (!scrubbing.value) return;
   scrubbing.value = false;
   (e.currentTarget as HTMLElement)?.releasePointerCapture?.(e.pointerId);
-  emit("change", props.modelValue);
+  if (scrubChanged) emit("change", props.modelValue);
 };
 </script>
 

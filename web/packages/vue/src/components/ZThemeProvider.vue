@@ -1,14 +1,13 @@
 <script lang="ts">
 import { ref } from "vue";
 
-// Module-level owner guard ensures nested/multiple ZThemeProviders never emit duplicate SVG filter IDs.
-let sharedDefsOwner = 0;
+// Reactive stack ensures ownership hands off automatically if the active provider unmounts or switches theme.
 let nextProviderId = 1;
-const activeDefsOwner = ref(0);
+const activeDefProviders = ref<number[]>([]);
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, toRef, watch } from "vue";
+import { computed, onBeforeUnmount, watch } from "vue";
 import type { ZgyQualityTier, ZgyThemeInput } from "@zgy-ui/tokens";
 import { createZgyThemeContext } from "../composables/useZgyTheme";
 import { useReducedMotion } from "../composables/useReducedMotion";
@@ -34,44 +33,68 @@ const props = withDefaults(defineProps<ZThemeProviderProps>(), {
   tag: "div",
 });
 
+const emit = defineEmits<{
+  "update:theme": [value: ZgyThemeInput];
+  "update:quality": [value: ZgyQualityTier];
+  "update:reducedMotion": [value: boolean];
+}>();
+
 const instanceId = nextProviderId++;
 const systemReduced = useReducedMotion();
-const themeRef = toRef(props, "theme");
-const qualityRef = toRef(props, "quality");
-const reducedRef = toRef(props, "reducedMotion");
+
+// Local writable refs keep useZgyTheme() setters working even when props are not v-model bound.
+const localTheme = ref<ZgyThemeInput>(props.theme);
+const localQuality = ref<ZgyQualityTier>(props.quality);
+const localReduced = ref<boolean>(props.reducedMotion);
+
+watch(() => props.theme, (val) => { localTheme.value = val; });
+watch(() => props.quality, (val) => { localQuality.value = val; });
+watch(() => props.reducedMotion, (val) => { localReduced.value = val; });
+
+watch(localTheme, (val) => {
+  if (val !== props.theme) emit("update:theme", val);
+});
+watch(localQuality, (val) => {
+  if (val !== props.quality) emit("update:quality", val);
+});
+watch(localReduced, (val) => {
+  if (val !== props.reducedMotion) emit("update:reducedMotion", val);
+});
 
 const ctx = createZgyThemeContext(
-  themeRef as unknown as import("vue").Ref<ZgyThemeInput>,
-  qualityRef as unknown as import("vue").Ref<ZgyQualityTier>,
-  reducedRef as unknown as import("vue").Ref<boolean>,
+  localTheme,
+  localQuality,
+  localReduced,
   systemReduced,
 );
 
 const shouldOwnDefs = computed(() => ctx.refractActive.value);
 
+const addOwner = () => {
+  if (!activeDefProviders.value.includes(instanceId)) {
+    activeDefProviders.value = [...activeDefProviders.value, instanceId];
+  }
+};
+
+const removeOwner = () => {
+  if (activeDefProviders.value.includes(instanceId)) {
+    activeDefProviders.value = activeDefProviders.value.filter((id) => id !== instanceId);
+  }
+};
+
 watch(
   shouldOwnDefs,
   (active) => {
-    if (active && sharedDefsOwner === 0) {
-      sharedDefsOwner = instanceId;
-      activeDefsOwner.value = instanceId;
-    } else if (!active && sharedDefsOwner === instanceId) {
-      sharedDefsOwner = 0;
-      activeDefsOwner.value = 0;
-    }
+    if (active) addOwner();
+    else removeOwner();
   },
   { immediate: true },
 );
 
-onBeforeUnmount(() => {
-  if (sharedDefsOwner === instanceId) {
-    sharedDefsOwner = 0;
-    activeDefsOwner.value = 0;
-  }
-});
+onBeforeUnmount(removeOwner);
 
 const ownsSharedDefs = computed(
-  () => ctx.refractActive.value && activeDefsOwner.value === instanceId,
+  () => ctx.refractActive.value && activeDefProviders.value[0] === instanceId,
 );
 
 const surfaceMapUrl = computed(() =>

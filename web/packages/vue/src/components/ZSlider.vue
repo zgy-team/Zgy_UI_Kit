@@ -60,7 +60,7 @@ onBeforeUnmount(() => {
 
 const ratio = computed(() => {
   const span = props.max - props.min;
-  if (span <= 0) return 0;
+  if (!Number.isFinite(props.modelValue) || !Number.isFinite(span) || span <= 0) return 0;
   return Math.max(0, Math.min(1, (props.modelValue - props.min) / span));
 });
 
@@ -82,11 +82,18 @@ const bubbleTilt = computed(() =>
   Math.max(-14, Math.min(14, visualSpring.velocity.value * 12)),
 );
 
+const stepDecimals = (step: number) => {
+  const s = step.toString();
+  const exp = s.match(/e-(\d+)/i);
+  if (exp) return Number(exp[1]);
+  return (s.split(".")[1] || "").length;
+};
+
 const snap = (raw: number) => {
   const clamped = Math.min(props.max, Math.max(props.min, raw));
   if (props.step <= 0) return clamped;
   const stepped = Math.round((clamped - props.min) / props.step) * props.step + props.min;
-  const decimals = (props.step.toString().split(".")[1] || "").length;
+  const decimals = stepDecimals(props.step);
   return Number(Math.min(props.max, Math.max(props.min, stepped)).toFixed(decimals));
 };
 
@@ -104,7 +111,7 @@ const valueFromPointer = (e: PointerEvent) => {
 };
 
 const onPointerDown = (e: PointerEvent) => {
-  if (props.disabled) return;
+  if (props.disabled || e.button !== 0) return;
   e.preventDefault();
   dragging.value = true;
   dragStartVal = valueFromPointer(e);

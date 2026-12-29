@@ -87,9 +87,11 @@ class AnimatedProgressBar(w.QProgressBar):
                 right=(opt.direction==c.Qt.RightToLeft) != self.invertedAppearance()
                 if right:filled.setLeft(filled.right()-width)
                 else:filled.setWidth(width)
+                p.save()
                 p.setClipRect(filled)
                 p.setPen(g.QColor(t["accent_text"]))
                 p.drawText(opt.rect,c.Qt.AlignCenter,text)
+                p.restore()
         else:
             self.style().drawControl(w.QStyle.CE_ProgressBar,opt,p,self)
         if is_liquid(self) and self.orientation()==c.Qt.Horizontal and opt.maximum>opt.minimum:
@@ -97,7 +99,10 @@ class AnimatedProgressBar(w.QProgressBar):
             if fraction>0.01:
                 inner=self.style().subElementRect(w.QStyle.SE_ProgressBarContents,opt,self)
                 filled=c.QRectF(inner)
-                filled.setWidth(filled.width()*fraction)
+                width=filled.width()*fraction
+                right=(opt.direction==c.Qt.RightToLeft) != self.invertedAppearance()
+                if right:filled.setLeft(filled.right()-width)
+                else:filled.setWidth(width)
                 p.setRenderHint(g.QPainter.Antialiasing,True)
                 sheen=g.QLinearGradient(filled.topLeft(),filled.bottomLeft())
                 sheen.setColorAt(0,g.QColor(255,255,255,105))
@@ -174,8 +179,12 @@ class CollapsiblePanel(GlassSurface):
             self._sync_header();return
         # Collapse starts at the actual laid-out height, not a stale size hint.
         current=self.clip.height() if self.clip.isVisible() else 0
-        self._height.to(float(max(0,current)),immediate=True)
         self._expanded=expanded
+        blocked=self._height.blockSignals(True)
+        try:
+            self._height.to(float(max(0,current)),immediate=True)
+        finally:
+            self._height.blockSignals(blocked)
         self._sync_header()
         self.clip.setMaximumHeight(max(0,current))
         if expanded:

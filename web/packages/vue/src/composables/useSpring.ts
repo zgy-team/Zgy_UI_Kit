@@ -36,6 +36,7 @@ export function useSpring(initial: number, options: ZgySpringOptions = {}) {
   };
 
   const snap = (next: number) => {
+    if (!Number.isFinite(next)) return;
     stopLoop();
     target = next;
     value.value = next;
@@ -43,6 +44,10 @@ export function useSpring(initial: number, options: ZgySpringOptions = {}) {
   };
 
   const tick = (now: number) => {
+    if (!Number.isFinite(value.value) || !Number.isFinite(target) || !Number.isFinite(velocity.value)) {
+      stopLoop();
+      return;
+    }
     const dt = Math.min(0.032, Math.max(0.001, (now - lastTs) / 1000));
     lastTs = now;
 
@@ -66,6 +71,7 @@ export function useSpring(initial: number, options: ZgySpringOptions = {}) {
   };
 
   const set = (next: number, immediate = false) => {
+    if (!Number.isFinite(next)) return;
     target = next;
     if (
       immediate ||

@@ -35,6 +35,11 @@ const navRef = ref<HTMLElement | null>(null);
 const itemRefs = ref<Array<HTMLButtonElement | null>>([]);
 const isCompact = ref(false);
 const indicatorReady = ref(false);
+const focusableIdx = computed(() => {
+  const matched = props.items.findIndex((t) => t.id === props.modelValue && !t.disabled);
+  if (matched >= 0) return matched;
+  return props.items.findIndex((t) => !t.disabled);
+});
 const indX = useSpring(0, { stiffness: 420, damping: 32 });
 const indY = useSpring(0, { stiffness: 420, damping: 32 });
 const indW = useSpring(0, { stiffness: 420, damping: 32 });
@@ -164,7 +169,7 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
         :aria-selected="item.id === modelValue ? 'true' : 'false'"
         :aria-disabled="item.disabled ? 'true' : undefined"
         :disabled="item.disabled"
-        :tabindex="item.id === modelValue ? 0 : -1"
+        :tabindex="idx === focusableIdx ? 0 : -1"
         @click="select(item)"
         @keydown="onKeyDown($event, idx)"
       >

@@ -213,7 +213,6 @@ class MotionSlider(w.QSlider):
     def mouseReleaseEvent(self, event):
         if event.button() == c.Qt.LeftButton and self._dragging:
             self._dragging = False
-            self.sliderReleased.emit()
         super().mouseReleaseEvent(event)
 
     def paintEvent(self, event):
@@ -578,16 +577,20 @@ class FlowLayout(w.QLayout):
             if widget is not None and widget.isHidden():
                 continue
             hint = item.sizeHint()
-            next_x = x + hint.width() + self._h_space
+            item_size = c.QSize(hint)
+            if effective.width() > 0:
+                min_w = item.minimumSize().width()
+                item_size.setWidth(max(min_w, min(hint.width(), effective.width())))
+            next_x = x + item_size.width() + self._h_space
             if next_x - self._h_space > effective.right() + 1 and line_height > 0:
                 x = effective.x()
                 y = y + line_height + self._v_space
-                next_x = x + hint.width() + self._h_space
+                next_x = x + item_size.width() + self._h_space
                 line_height = 0
             if not test_only:
-                item.setGeometry(c.QRect(c.QPoint(x, y), hint))
+                item.setGeometry(c.QRect(c.QPoint(x, y), item_size))
             x = next_x
-            line_height = max(line_height, hint.height())
+            line_height = max(line_height, item_size.height())
         return y + line_height - rect.y() + margins.bottom()
 
 
@@ -791,7 +794,9 @@ class CompactItemDelegate(w.QStyledItemDelegate):
             if value:
                 text = str(value)
                 rect = self._text_rect(option, index)
-                if option.fontMetrics.horizontalAdvance(text) > max(1, rect.width()):
+                font = index.data(c.Qt.FontRole)
+                fm = g.QFontMetrics(font) if isinstance(font, g.QFont) else option.fontMetrics
+                if fm.horizontalAdvance(text) > max(1, rect.width()):
                     w.QToolTip.showText(event.globalPos(), text, view)
                     return True
                 w.QToolTip.hideText()

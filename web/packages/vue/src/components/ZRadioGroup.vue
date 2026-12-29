@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
 export interface ZRadioOption {
   value: string | number;
@@ -32,6 +32,12 @@ const emit = defineEmits<{
 const itemRefs = ref<Array<HTMLButtonElement | null>>([]);
 
 const isOptionDisabled = (opt: ZRadioOption) => props.disabled || Boolean(opt.disabled);
+
+const focusableIdx = computed(() => {
+  const matched = props.options.findIndex((o) => o.value === props.modelValue && !isOptionDisabled(o));
+  if (matched >= 0) return matched;
+  return props.options.findIndex((o) => !isOptionDisabled(o));
+});
 
 const select = (opt: ZRadioOption) => {
   if (isOptionDisabled(opt)) return;
@@ -87,7 +93,7 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
       }"
       :aria-checked="opt.value === modelValue ? 'true' : 'false'"
       :disabled="isOptionDisabled(opt)"
-      :tabindex="opt.value === modelValue ? 0 : -1"
+      :tabindex="idx === focusableIdx ? 0 : -1"
       @click="select(opt)"
       @keydown="onKeyDown($event, idx)"
     >

@@ -58,7 +58,10 @@ const midPoint = computed(() => ({
 }));
 
 const arrowPoints = computed(() => {
-  const { x2, y2 } = props;
+  const { x1, x2, y2 } = props;
+  if (props.routing === "step" && x2 < x1) {
+    return `${x2 + 8},${y2 - 4} ${x2 + 1},${y2} ${x2 + 8},${y2 + 4}`;
+  }
   return `${x2 - 8},${y2 - 4} ${x2 - 1},${y2} ${x2 - 8},${y2 + 4}`;
 });
 

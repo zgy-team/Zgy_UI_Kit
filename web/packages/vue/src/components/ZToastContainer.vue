@@ -56,7 +56,9 @@ watch(
       }
     }
     for (const item of list) {
-      schedule(item);
+      if (!pausedMap[item.id] && !timers.has(item.id)) {
+        schedule(item);
+      }
     }
   },
   { immediate: true },

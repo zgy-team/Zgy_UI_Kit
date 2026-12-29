@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends Record<string, any>">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import ZEmptyState from "./ZEmptyState.vue";
 
 export interface ZListProps<Item extends Record<string, any> = Record<string, any>> {
@@ -76,10 +76,21 @@ const totalHeight = computed(() => props.items.length * props.itemHeight);
 const windowRange = computed(() => {
   const count = props.items.length;
   if (count === 0) return { start: 0, end: 0 };
+  const maxScroll = Math.max(0, totalHeight.value - numericHeight.value);
+  const effectiveScroll = Math.max(0, Math.min(scrollTop.value, maxScroll));
   const visible = Math.ceil(numericHeight.value / props.itemHeight);
-  const start = Math.max(0, Math.floor(scrollTop.value / props.itemHeight) - props.overscan);
+  const start = Math.max(0, Math.floor(effectiveScroll / props.itemHeight) - props.overscan);
   const end = Math.min(count, start + visible + props.overscan * 2);
   return { start, end };
+});
+
+watch(totalHeight, (nextTotal) => {
+  const maxScroll = Math.max(0, nextTotal - numericHeight.value);
+  if (scrollTop.value > maxScroll) {
+    scrollTop.value = maxScroll;
+    pendingScrollTop = maxScroll;
+    if (viewportRef.value) viewportRef.value.scrollTop = maxScroll;
+  }
 });
 
 const resolveKey = (item: T, index: number): string | number => {
@@ -174,7 +185,16 @@ const scrollToIndex = (index: number) => {
 const onKeyDown = (e: KeyboardEvent) => {
   const count = props.items.length;
   if (count === 0) return;
-  const current = props.items.findIndex((item, i) => resolveKey(item, i) === props.selectedKey);
+  const activeKey =
+    props.selectedKey !== null && props.selectedKey !== undefined
+      ? props.selectedKey
+      : props.multiple && props.selectedKeys.length > 0
+        ? props.selectedKeys[props.selectedKeys.length - 1]
+        : null;
+  const current =
+    activeKey !== null
+      ? props.items.findIndex((item, i) => resolveKey(item, i) === activeKey)
+      : lastAnchorIndex;
   if (e.key === "Enter" && current >= 0) {
     e.preventDefault();
     activateIndex(current);

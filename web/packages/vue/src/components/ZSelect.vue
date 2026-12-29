@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useDismiss } from "../composables/useDismiss";
 import { useZgyId } from "../composables/useId";
-import { usePortalAttrs } from "../composables/useZgyTheme";
+import { useOverlayZIndex, usePortalAttrs } from "../composables/useZgyTheme";
 import ZIcon from "./ZIcon.vue";
 
 export interface ZSelectOption {
@@ -42,6 +42,7 @@ const emit = defineEmits<{
 
 const listId = useZgyId("zgy-listbox");
 const portalAttrs = usePortalAttrs();
+const overlayZ = useOverlayZIndex();
 const triggerRef = ref<HTMLButtonElement | null>(null);
 const popoverRef = ref<HTMLElement | null>(null);
 const searchRef = ref<HTMLInputElement | null>(null);
@@ -91,6 +92,7 @@ const position = () => {
   const estHeight = Math.min(280, filteredOptions.value.length * 34 + (props.searchable ? 42 : 12));
   const openUp = r.bottom + estHeight > window.innerHeight - 12 && r.top > estHeight;
   popoverStyle.value = {
+    zIndex: String(overlayZ.value),
     width: `${Math.max(150, r.width)}px`,
     left: `${Math.max(8, Math.min(window.innerWidth - Math.max(150, r.width) - 8, r.left))}px`,
     top: openUp ? `${Math.max(8, r.top - estHeight - 4)}px` : `${r.bottom + 4}px`,
@@ -112,6 +114,7 @@ const close = () => {
 
 const openMenu = () => {
   if (props.disabled) return;
+  position();
   open.value = true;
   const idx = filteredOptions.value.findIndex((o) => o.value === props.modelValue && !o.disabled);
   activeIndex.value = idx >= 0 ? idx : filteredOptions.value.findIndex((o) => !o.disabled);
@@ -220,40 +223,61 @@ onBeforeUnmount(() => {
   if (typeTimer) clearTimeout(typeTimer);
 });
 
+watch(filteredOptions, (list) => {
+  if (!open.value) return;
+  if (activeIndex.value < 0 || activeIndex.value >= list.length || list[activeIndex.value]?.disabled) {
+    activeIndex.value = list.findIndex((o) => !o.disabled);
+  }
+});
+
+watch(
+  () => props.disabled,
+  (isDisabled) => {
+    if (isDisabled && open.value) close();
+  },
+);
+
 useDismiss(open, () => [triggerRef.value, popoverRef.value], close);
 </script>
 
 <template>
-  <button
-    ref="triggerRef"
-    type="button"
-    role="combobox"
-    class="zgy-select"
-    :class="[`zgy-select--${size}`, { 'zgy-select--open': open, 'zgy-select--disabled': disabled }]"
-    :aria-label="ariaLabel"
-    :aria-expanded="open ? 'true' : 'false'"
-    :aria-controls="listId"
-    aria-haspopup="listbox"
-    :disabled="disabled"
-    @click="toggle"
-    @keydown="onKeyDown"
-  >
-    <span class="zgy-select__value" :class="{ 'zgy-select__placeholder': !selectedOption }">
-      {{ selectedOption ? selectedOption.label : placeholder }}
-    </span>
-    <span class="zgy-select__controls">
-      <button
-        v-if="clearable && selectedOption && !disabled"
-        type="button"
-        class="zgy-select__clear"
-        aria-label="Clear selection"
-        @click="clearValue"
-      >
-        <ZIcon name="close" :size="11" />
-      </button>
+  <div class="zgy-select-wrap" :class="{ 'zgy-select-wrap--disabled': disabled }">
+    <button
+      ref="triggerRef"
+      type="button"
+      role="combobox"
+      class="zgy-select"
+      :class="[
+        `zgy-select--${size}`,
+        {
+          'zgy-select--open': open,
+          'zgy-select--disabled': disabled,
+          'zgy-select--clearable': clearable && selectedOption && !disabled,
+        },
+      ]"
+      :aria-label="ariaLabel"
+      :aria-expanded="open ? 'true' : 'false'"
+      :aria-controls="listId"
+      aria-haspopup="listbox"
+      :disabled="disabled"
+      @click="toggle"
+      @keydown="onKeyDown"
+    >
+      <span class="zgy-select__value" :class="{ 'zgy-select__placeholder': !selectedOption }">
+        {{ selectedOption ? selectedOption.label : placeholder }}
+      </span>
       <ZIcon name="chevron-down" :size="13" class="zgy-select__caret" />
-    </span>
-  </button>
+    </button>
+    <button
+      v-if="clearable && selectedOption && !disabled"
+      type="button"
+      class="zgy-select__clear"
+      aria-label="Clear selection"
+      @click="clearValue"
+    >
+      <ZIcon name="close" :size="11" />
+    </button>
+  </div>
   <Teleport to="body">
     <Transition name="zgy-pop">
       <div
@@ -337,6 +361,13 @@ useDismiss(open, () => [triggerRef.value, popoverRef.value], close);
 </template>
 
 <style scoped>
+.zgy-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+}
+
 .zgy-select {
   display: inline-flex;
   align-items: center;
@@ -354,6 +385,10 @@ useDismiss(open, () => [triggerRef.value, popoverRef.value], close);
   text-align: left;
   cursor: pointer;
   transition: border-color var(--zgy-dur-hover) var(--zgy-ease-standard);
+}
+
+.zgy-select--clearable {
+  padding-right: 46px;
 }
 
 .zgy-select--md {
@@ -395,6 +430,8 @@ useDismiss(open, () => [triggerRef.value, popoverRef.value], close);
 }
 
 .zgy-select__clear {
+  position: absolute;
+  right: 26px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

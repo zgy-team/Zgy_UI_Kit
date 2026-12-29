@@ -92,24 +92,35 @@ const ranked = computed<RankedEntry[]>(() => {
 });
 
 const grouped = computed(() => {
-  const sections: Array<{ category: string | null; entries: Array<{ entry: RankedEntry; flatIdx: number }> }> = [];
-  let flatIdx = 0;
+  const buckets = new Map<string | null, RankedEntry[]>();
   for (const entry of ranked.value) {
     const cat = entry.item.category ?? null;
-    let bucket = sections.find((s) => s.category === cat);
-    if (!bucket) {
-      bucket = { category: cat, entries: [] };
-      sections.push(bucket);
-    }
-    bucket.entries.push({ entry, flatIdx });
-    flatIdx += 1;
+    const list = buckets.get(cat);
+    if (list) list.push(entry);
+    else buckets.set(cat, [entry]);
+  }
+  const sections: Array<{ category: string | null; entries: Array<{ entry: RankedEntry; flatIdx: number }> }> = [];
+  let flatIdx = 0;
+  for (const [category, entries] of buckets.entries()) {
+    sections.push({
+      category,
+      entries: entries.map((entry) => ({ entry, flatIdx: flatIdx++ })),
+    });
   }
   return sections;
 });
 
-watch(ranked, (list) => {
-  activeIndex.value = list.findIndex((e) => !e.item.disabled);
-});
+const flatItems = computed(() =>
+  grouped.value.flatMap((section) => section.entries.map((x) => x.entry.item)),
+);
+
+watch(
+  flatItems,
+  (list) => {
+    activeIndex.value = list.findIndex((item) => !item.disabled);
+  },
+  { immediate: true },
+);
 
 /** Safe character-index highlight splitting (zero v-html). */
 const highlightByIndices = (text: string, indices: number[]) => {
@@ -139,17 +150,13 @@ const scrollActive = () => {
   });
 };
 
-const flatItems = computed(() =>
-  grouped.value.flatMap((section) => section.entries.map((x) => x.entry.item)),
-);
-
 const moveActive = (delta: 1 | -1) => {
-  const list = ranked.value;
+  const list = flatItems.value;
   if (list.length === 0) return;
   let idx = activeIndex.value;
   for (let i = 0; i < list.length; i += 1) {
     idx = (idx + delta + list.length) % list.length;
-    if (!list[idx].item.disabled) {
+    if (!list[idx].disabled) {
       activeIndex.value = idx;
       scrollActive();
       return;
@@ -163,6 +170,7 @@ const pick = (item: ZCommandSearchItem) => {
 };
 
 const onKeyDown = (e: KeyboardEvent) => {
+  const list = flatItems.value;
   if (e.key === "ArrowDown") {
     e.preventDefault();
     moveActive(1);
@@ -171,12 +179,12 @@ const onKeyDown = (e: KeyboardEvent) => {
     moveActive(-1);
   } else if (e.key === "Home") {
     e.preventDefault();
-    activeIndex.value = ranked.value.findIndex((x) => !x.item.disabled);
+    activeIndex.value = list.findIndex((x) => !x.disabled);
     scrollActive();
   } else if (e.key === "End") {
     e.preventDefault();
-    for (let i = ranked.value.length - 1; i >= 0; i -= 1) {
-      if (!ranked.value[i].item.disabled) {
+    for (let i = list.length - 1; i >= 0; i -= 1) {
+      if (!list[i].disabled) {
         activeIndex.value = i;
         scrollActive();
         break;
@@ -184,7 +192,7 @@ const onKeyDown = (e: KeyboardEvent) => {
     }
   } else if (e.key === "Enter") {
     e.preventDefault();
-    const target = ranked.value[activeIndex.value]?.item ?? flatItems.value[0];
+    const target = list[activeIndex.value] ?? list.find((x) => !x.disabled);
     if (target) pick(target);
   } else if (e.key === "Escape") {
     e.preventDefault();

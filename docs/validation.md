@@ -1,3 +1,28 @@
+# 1.13.8 `poteto-mode` 全量缺陷审计、先复现后根因修复验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom`。
+
+## 先复现后修复证据（两阶段提交）
+
+- 提交 1 `cfbe319`（仅新增复现测试，未改源码）：
+  - `web/packages/vue/src/__tests__/regressions.spec.ts`：**9 failed / 9**（弹层层级、只读 props setter、子菜单 `Escape` 与嵌套弹层、虚拟化缩数据白屏、`ZCommandSearch` 分组乱序、`ZGraphNode` 双发、`ZSelect` 嵌套 `<button>`、`ZDialog` 背景后 `Escape`、`useSpring` `NaN` 死循环）。
+  - `tests/test_bugfix_regressions.py`：**7 failed, 1 error**（`AnimatedProgressBar` 反转液面、`CollapsiblePanel` 反转丢焦点、`GlassMenu` 主题被覆写、`LiquidSegments` 扁平漏玻璃、`MotionSlider` 释放信号双发、`MotionValue` 重入覆写 `target`、`parse_color` 浮点透明失败、`FlowLayout` 未钳位宽度 `2030 > 150`）。
+- 提交 2（根因修复与升版 `1.13.8`）：
+  - `regressions.spec.ts`：**9 / 9 PASS**；`test_bugfix_regressions.py`：**10 / 10 PASS**（0.346s）。
+
+## 全量自动化验证与基准
+
+- `design-tokens/sync_tokens.py --check`：**PASS**（`[data-zgy-quality="reduced"]` 模糊令牌已限定至 `liquid-dark` / `frosted-dark`）。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `132.15 kB` / `dist/zgy-ui.css` `100.52 kB` / graph chunk `41.27 kB`；`@zgy-ui/demo` `233.37 kB` / CSS `105.91 kB`）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**43 / 43 PASS**（5 个测试文件，1.27s）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `104.77 ms` / 切主题 `27.35 ms`；20k `ZList` 挂载 `9.7 ms` / 60 步滚动 med `0.01 ms` p95 `0.11 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `36.08 ms` / 过滤 p95 `13.02 ms`；`ZSlider` + `ZSplitPane` 100 次更新 med `0.3 ms` p95 `0.47 ms`；100n/150e 挂载 `147.68 ms` / 60 帧拖拽 med `1.05 ms` p95 `2.18 ms`；10k `ZTable` 挂载 `9 ms` / 排序 `7.8 ms` / 60 步滚动 med `0.01 ms` p95 `0.04 ms`（`maxDomRows=20`）。
+- Python 回归（顺序执行）：`unittest` **124 / 124 PASS**（50.274s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**（`PySide6`, `Python 3.13`）。
+- 尚未实测边界与暂缓项：
+  - 未实测环境：真实 Tauri 原生桌面打包窗口、长时间 GPU 帧率采样、Firefox / Safari 实际渲染回退、交互式 `maya.exe` GUI 停靠窗口、`mayapy`（Maya 2024–2027）复跑及物理多屏高 DPI。
+  - 按兼容性原则暂缓的 3 项审计发现（涉及 API 1 / 测试约定变更）：Python `normalize_theme()` 保持 `"daiqing-dark"` 回退（Web 保持 `"liquid-dark"`）；`zgy_ui/tokens.py` `TOKENS` 暂不新增导出键；`zgy_ui/liquid.py` 启用态 `LensCache.sample()` 暂保留以兼容既有测试，待下轮专项清理。
+
+---
+
 # 1.13.7 全库 `liquid-dark` 主题统一升级为真实光学液态玻璃验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。

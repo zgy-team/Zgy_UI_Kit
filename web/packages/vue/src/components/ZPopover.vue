@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { useDismiss } from "../composables/useDismiss";
-import { usePortalAttrs } from "../composables/useZgyTheme";
+import { useOverlayZIndex, usePortalAttrs } from "../composables/useZgyTheme";
 
 export interface ZPopoverProps {
   open?: boolean;
@@ -24,6 +24,7 @@ const emit = defineEmits<{
 }>();
 
 const portalAttrs = usePortalAttrs();
+const overlayZ = useOverlayZIndex();
 const triggerRef = ref<HTMLElement | null>(null);
 const panelRef = ref<HTMLElement | null>(null);
 const internalOpen = ref(false);
@@ -71,6 +72,7 @@ const position = () => {
   const maxLeft = Math.max(8, window.innerWidth - pw - 8);
   const maxTop = Math.max(8, window.innerHeight - ph - 8);
   style.value = {
+    zIndex: String(overlayZ.value),
     width: typeof props.width === "number" ? `${props.width}px` : props.width,
     left: `${Math.max(8, Math.min(maxLeft, left))}px`,
     top: `${Math.max(8, Math.min(maxTop, top))}px`,
@@ -78,8 +80,18 @@ const position = () => {
 };
 
 watch(isOpen, (val) => {
-  if (val) nextTick(position);
-});
+  if (val) {
+    position();
+    nextTick(position);
+  }
+}, { immediate: true });
+
+watch(
+  () => props.disabled,
+  (isDisabled) => {
+    if (isDisabled && isOpen.value) setOpen(false);
+  },
+);
 
 const toggle = () => {
   if (props.disabled) return;

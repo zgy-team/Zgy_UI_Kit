@@ -30,6 +30,11 @@ const emit = defineEmits<{
 
 const tabRefs = ref<Array<HTMLButtonElement | null>>([]);
 const thumbReady = ref(false);
+const focusableIdx = computed(() => {
+  const matched = props.items.findIndex((t) => t.id === props.modelValue && !t.disabled);
+  if (matched >= 0) return matched;
+  return props.items.findIndex((t) => !t.disabled);
+});
 const springX = useSpring(0, { stiffness: 420, damping: 32 });
 const springW = useSpring(0, { stiffness: 420, damping: 32 });
 
@@ -113,7 +118,7 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
         class="zgy-tabs__tab"
         :class="{ 'zgy-tabs__tab--active': item.id === modelValue }"
         :aria-selected="item.id === modelValue ? 'true' : 'false'"
-        :tabindex="item.id === modelValue ? 0 : -1"
+        :tabindex="idx === focusableIdx ? 0 : -1"
         :disabled="item.disabled"
         @click="select(item)"
         @keydown="onKeyDown($event, idx)"

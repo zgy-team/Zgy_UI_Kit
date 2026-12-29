@@ -106,7 +106,8 @@ class BugfixRegressionTests(unittest.TestCase):
         apply_theme(self.root, "heritage")
         APP.processEvents()
         img = seg.grab().toImage()
-        active_px = img.pixelColor(55, 18)
+        # Sample pill interior above the centered text label "One".
+        active_px = img.pixelColor(22, 10)
         # Heritage uses warm navy btn_top/btn_bottom (#262C3E / #1C2130), not neutral frosted grey.
         self.assertGreater(active_px.blue() - active_px.red(), 12)
 
@@ -163,6 +164,8 @@ class BugfixRegressionTests(unittest.TestCase):
         APP.processEvents()
         self.assertTrue(edit.hasFocus())
 
+        # Start animated collapse (without waiting for completion), then immediately reverse.
+        self.assertTrue(panel._expanded)
         panel.setExpanded(False)
         panel.setExpanded(True)
         APP.processEvents()

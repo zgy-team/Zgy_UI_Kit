@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends Record<string, any>">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import ZEmptyState from "./ZEmptyState.vue";
 import ZIcon from "./ZIcon.vue";
 
@@ -149,11 +149,29 @@ const bodyHeight = computed(() => Math.max(props.rowHeight, measuredHeight.value
 const windowRange = computed(() => {
   const count = sortedRows.value.length;
   if (count === 0) return { start: 0, end: 0 };
+  const maxScroll = Math.max(0, totalHeight.value - bodyHeight.value);
+  const effectiveScroll = Math.max(0, Math.min(scrollTop.value, maxScroll));
   const visible = Math.ceil(bodyHeight.value / props.rowHeight);
-  const start = Math.max(0, Math.floor(scrollTop.value / props.rowHeight) - props.overscan);
+  const start = Math.max(0, Math.floor(effectiveScroll / props.rowHeight) - props.overscan);
   const end = Math.min(count, start + visible + props.overscan * 2);
   return { start, end };
 });
+
+watch(totalHeight, (nextTotal) => {
+  const maxScroll = Math.max(0, nextTotal - bodyHeight.value);
+  if (scrollTop.value > maxScroll) {
+    scrollTop.value = maxScroll;
+    pendingScrollTop = maxScroll;
+    if (viewportRef.value) viewportRef.value.scrollTop = maxScroll;
+  }
+});
+
+watch(
+  () => props.height,
+  (nextHeight) => {
+    if (typeof nextHeight === "number") measuredHeight.value = nextHeight;
+  },
+);
 
 const visibleRows = computed(() => {
   const { start, end } = windowRange.value;
@@ -214,9 +232,10 @@ const onKeyDown = (e: KeyboardEvent) => {
   if (el) {
     const top = next * props.rowHeight;
     const bottom = top + props.rowHeight;
-    if (top < el.scrollTop) el.scrollTop = scrollTop.value = top;
-    else if (bottom > el.scrollTop + bodyHeight.value) {
-      el.scrollTop = scrollTop.value = bottom - bodyHeight.value;
+    if (top < el.scrollTop) {
+      el.scrollTop = scrollTop.value = pendingScrollTop = top;
+    } else if (bottom > el.scrollTop + bodyHeight.value) {
+      el.scrollTop = scrollTop.value = pendingScrollTop = bottom - bodyHeight.value;
     }
   }
 };
