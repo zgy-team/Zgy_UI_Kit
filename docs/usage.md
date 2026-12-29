@@ -66,7 +66,7 @@ if owns_app:
 ## 宿主兼容
 
 - Maya 2024：使用宿主提供的 PySide2；Maya 2025+：PySide6。不要在 Maya 创建第二个 QApplication 或执行独立事件循环。参考 [Maya 本地引导](../examples/maya_bootstrap.py)。
-- 独立应用：选择一个兼容的 Qt 绑定。启动独立 QApplication，并仅由其所有者退出。
+- 独立应用：选择一个兼容的 Qt 绑定。启动独立 QApplication，并仅由其所有者退出。Linux 的最小系统镜像可能缺少 Qt 所需的 libEGL/OpenGL、字体等运行库，须先安装系统依赖；更新 CLI 本身不需要 Qt 运行库。
 - Blender 与其他 DCC：若宿主具备兼容 PySide 及事件循环，可在经验证的独立 Qt 窗口使用。Blender 的 bpy 原生面板不是 Qt 控件，不能直接替换；后续提供适配示例。
 
 ## 开发与验证
