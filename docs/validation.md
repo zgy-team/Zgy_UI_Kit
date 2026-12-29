@@ -1,3 +1,45 @@
+# 1.13.0 跨平台通用设计系统（共享令牌 + Vue 3 / Tauri Web 组件库 + PySide API 1 兼容）验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vue 3.5 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom`。
+
+## 跨平台令牌同步与 Python 回归验证
+
+- `design-tokens/sync_tokens.py --check`：**PASS**（`zgy_ui/resources/design_tokens.json`、`web/packages/tokens/styles/tokens.css`、`src/generated.ts`、`src/icons.ts` 全部与权威源 `design-tokens/tokens.json` 及 27 个 SVG 图标一致）。
+- Python 单元测试：`.\.venv\Scripts\python.exe -m unittest discover -s tests -q` → **114 / 114 PASS**（49.592s；含新增 5 项跨平台令牌一致性与作用域 CSS 检查；未设置 `QApplication` 全局 QSS）。注：首次与 Web 构建/测试并发执行时出现 1 例已知 Windows `os.rename` 瞬时 `WinError 5`（`test_cache_atomic_stage_then_activate_rollback`），改为顺序执行后一次通过。
+- `smoke.py`：**PASS**（3 主题 × 3 响应式宽度 × 4 页面、数据视图、弹层与画质档位）。
+- `zgy_ui/update.py host`：**PASS**（`qt: PySide6`, `python: 3.13`, `rendering_supported: true`）。
+
+## Web 组件库与交互演示站验证（`@zgy-ui/tokens`、`@zgy-ui/vue`、`@zgy-ui/demo`）
+
+- `pnpm --dir web build`：**PASS**
+  - `@zgy-ui/vue`：`dist/index.js` `74.62 kB`（gzip `17.21 kB`）、`dist/zgy-ui.css` `63.61 kB`（gzip `10.92 kB`）、`dist/graph/index.js` + 共享 chunk `17.43 kB`（gzip `5.00 kB`）、TypeScript 声明文件生成成功。
+  - `@zgy-ui/demo`：`dist/index.html` `0.43 kB`、`dist/assets/index-*.css` `66.01 kB`（gzip `11.42 kB`）、`dist/assets/index-*.js` `160.13 kB`（gzip `55.08 kB`）。
+- `pnpm --dir web typecheck`（`tokens` / `vue` / `demo` 全部 3 包）：**PASS**
+- `pnpm --dir web test`：**25 / 25 PASS**（3 个测试文件：`core.spec.ts` 11、`layout-overlays-data.spec.ts` 9、`graph.spec.ts` 5；总执行 320ms）。
+
+## Web DOM 性能基准（`happy-dom`，Node v24.21.0）
+
+| 场景 | 实测结果 | 说明 |
+| --- | ---: | --- |
+| 500 `ZButton` 首次挂载 | `142.36 ms` | 初始渲染 + 挂载 |
+| 500 `ZButton` 三主题切换 | `27.13 ms` | 最大耗时 |
+| 20,000 行 `ZList` 首次挂载 | `11 ms` | 仅挂载 `domRows=22` |
+| 20,000 行 `ZList` 60 步滚动 | med `2.52 ms` / p95 `4.58 ms` | `maxDomRows=22`，零逐行模糊 |
+| 10,000 行 `ZLogView` 首次挂载 | `98.13 ms` | 仅挂载 `domRows=29` |
+| 10,000 行 `ZLogView` 过滤（4 次查询） | p95 `15.9 ms` | 关键词过滤 |
+| `ZSlider` + `ZSplitPane`（100 帧更新） | med `0.36 ms` / p95 `0.76 ms` | 连续拖拽状态更新 |
+| 100 `ZGraphNode` + 150 `ZGraphEdge` 挂载 | `133.52 ms` | 节点画布初始渲染 |
+| 节点拖拽（60 帧，100n / 150e） | med `2.15 ms` / p95 `2.68 ms` | `translate3d` 位置更新 |
+
+注：`happy-dom` 衡量 Vue 响应式与 DOM 协调开销，不等同于真实浏览器 / WebView GPU 合成帧率。
+
+## 尚未实测的边界
+
+- 真实 Tauri 原生桌面窗口打包、WebView2 / WebKitGPU 合成帧率与真实浏览器视觉验收。
+- 本轮未在 `mayapy`（Maya 2024 PySide2 / Maya 2025–2027 PySide6）下重复运行 1.13.0，也未验收交互式 `maya.exe` GUI `workspaceControl` 停靠窗口与物理 100 / 125 / 150% 多显示器。
+
+---
+
 # 1.12.6 现代磨砂玻璃（Frosted Glass）材质转型与多运行时验证
 
 环境：Windows 11（win32）· `QT_QPA_PLATFORM=offscreen`，覆盖 4 套真实 Qt 运行时（顺序执行，全部一次通过）：

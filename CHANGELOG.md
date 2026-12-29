@@ -1,5 +1,20 @@
 # 更新记录
 
+## 1.13.0 · 跨平台通用设计系统（共享令牌 + Vue 3 / Tauri Web 组件库 + 保留 PySide API 1）
+- **单一权威设计令牌与同步管线**（`design-tokens/`）：
+  - 新增 `design-tokens/tokens.json`（涵盖字体、字号/行高、间距、圆角、控件高度、z-index、状态色、动效时长与 CSS 曲线、三套主题与 Web 光学/端口令牌）与 27 个 16×16 几何 SVG 图标源 `design-tokens/icons/*.svg`。
+  - 新增纯标准库同步脚本 `design-tokens/sync_tokens.py`（支持 `--check` 漂移校验），自动生成 Python 内置 `zgy_ui/resources/design_tokens.json` 与 Web 端 `@zgy-ui/tokens`（`generated.ts`、`icons.ts`、`tokens.css`）。
+  - Python `zgy_ui/tokens.py` 与 `zgy_ui/theme.py` 切换为读取内置 `resources/design_tokens.json`，保持顶层 `import zgy_ui` 零 Qt 加载与 100% API 1 兼容。
+- **新增独立 Web 工作区与 `@zgy-ui/vue` 组件库**（`web/`）：
+  - 作用域 CSS（`.zgy-root` / `[data-zgy-theme]` / `[data-zgy-portal]`），不污染全局 `:root` / `body`。
+  - **1 套克制磨砂玻璃主题**（`liquid-dark` / `frosted-dark`：分层 `backdrop-filter`、发丝高光边、微颗粒肌理、rAF 合并指针高光）与 **2 套扁平主题**（`daiqing-dark`、`heritage`：零模糊清晰层级），完整支持 `full` / `reduced` / `minimal` 三档画质与 `prefers-reduced-motion`。
+  - 完整组件集：`ZThemeProvider`、`ZIcon`、`ZButton`、`ZInput`、`ZTextarea`、`ZNumberInput`、`ZSlider`、`ZCheckbox`、`ZSwitch`、`ZSearchField`、`ZDivider`、`ZBadge`、`ZProgress`、`ZCard`、`ZEmptyState`、`ZSidebar`、`ZToolbar`、`ZTabs`、`ZSplitPane`、`ZSelect`、`ZMenu`、`ZDialog`、`ZTooltip`、`ZToastContainer` + `useToast`、虚拟化 `ZList`（20k 行常量 DOM 窗口）与虚拟化 `ZLogView`（10k 行级别筛选/搜索）。
+- **新增纯视觉节点编辑器原语 `@zgy-ui/vue/graph`**：
+  - `ZGraphNode`、`ZGraphPort`、`ZGraphEdge`、`ZBreadcrumb`、`ZCommandSearch`（安全文本切片高亮，零 `v-html`）；不包含任何工作流编译、模块封装、DCC 通信或执行逻辑。
+- **新增独立交互演示站与 CI / 文档**：
+  - 新增 `web/apps/demo/`（5 个交互页面，实时切换主题、画质、缩减动效与 `380 / 740 / Full` 视口宽度）。
+  - 新增 [docs/web-guide.md](docs/web-guide.md)，更新 [docs/architecture.md](docs/architecture.md)、`README.md` 与 `.github/workflows/ci.yml`（新增 `web` 任务）。
+
 ## 1.12.6 · 转向克制现代磨砂玻璃（Frosted Glass）材质，彻底移除廉价亮白折射边
 - **材质定位切换为现代磨砂玻璃（保留全部 API 1 与主题 ID 兼容）**（`zgy_ui/material.py`、`zgy_ui/liquid.py`、`zgy_ui/widgets.py`、`zgy_ui/interaction.py`、`zgy_ui/theme.py`）：
   - `THEME_IDS` 保持 `("daiqing-dark", "heritage", "liquid-dark")` 不变，显示标签更新为 **`磨砂玻璃`**，并新增 `"frosted-dark"` 兼容别名；`lens_map()` / `render_lens()` 公共接口保留。

@@ -1,6 +1,6 @@
 {
   "name": "@zgy-ui/tokens",
-  "version": "1.12.6",
+  "version": "1.13.0",
   "description": "Shared cross-platform design tokens, CSS custom properties, and SVG icon definitions for Zgy UI Kit.",
   "type": "module",
   "license": "Apache-2.0",
