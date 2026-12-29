@@ -1,0 +1,25 @@
+{
+  "name": "@zgy-ui/tokens",
+  "version": "1.12.6",
+  "description": "Shared cross-platform design tokens, CSS custom properties, and SVG icon definitions for Zgy UI Kit.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./tokens.css": "./styles/tokens.css",
+    "./base.css": "./styles/base.css"
+  },
+  "files": [
+    "dist",
+    "styles"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json"
+  }
+}

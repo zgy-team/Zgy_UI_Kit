@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 """Design tokens shared by every theme.
 
+Loaded strictly from the bundled ``resources/design_tokens.json`` generated
+from ``design-tokens/tokens.json`` so Python/PySide and Web/Vue share one
+canonical design vocabulary while remaining 100% standalone.
+
 Colors live in :mod:`zgy_ui.theme`; this module owns the layout, typography,
 interaction-state and motion vocabulary.  Themes may change color only: every
 QSS placeholder generated here is identical for all theme IDs, so switching a
@@ -8,83 +12,50 @@ theme never shifts spacing, radii, control heights or type sizes.
 """
 from __future__ import annotations
 
-TOKENS_SCHEMA = 1
+import json
+from pathlib import Path
+
+_TOKEN_PATH = Path(__file__).resolve().parent / "resources" / "design_tokens.json"
+_RAW = json.loads(_TOKEN_PATH.read_text(encoding="utf-8"))
+
+TOKENS_SCHEMA = int(_RAW["schema"])
 
 # Preferred UI font families. The host keeps its chosen QFont; the kit sets
 # sizes/weights through tokens and never forces an application-wide family.
-FONT_FAMILIES = (
-    "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC",
-    "Segoe UI", "Helvetica Neue", "sans-serif",
-)
+FONT_FAMILIES = tuple(_RAW["font_families"])
 
 # role -> pixel size / weight. Roles mirror the dqRole properties in the QSS.
 TYPE = {
-    "body":       {"size": 13, "weight": 400},
-    "small":      {"size": 12, "weight": 400},
-    "caption":    {"size": 11, "weight": 400},
-    "kicker":     {"size": 11, "weight": 600},
-    "section":    {"size": 14, "weight": 600},
-    "heading":    {"size": 15, "weight": 600},
-    "stat":       {"size": 20, "weight": 700},
-    "title":      {"size": 23, "weight": 700},
-    "metric":     {"size": 24, "weight": 600},
+    role: {"size": int(spec["size"]), "weight": int(spec["weight"])}
+    for role, spec in _RAW["type"].items()
 }
 
 # 4px-based spacing ramp plus the two half-step values still needed for
 # compact controls (2px, 3px). Values are device-independent pixels.
-SPACING = {
-    "xxs": 2, "xs": 4, "sm": 6, "md": 8, "lg": 10,
-    "xl": 12, "xxl": 16, "xxxl": 20, "xxxxl": 24,
-    "tiny": 3, "roomy": 7,
-}
+SPACING = {name: int(value) for name, value in _RAW["spacing"].items()}
 
-RADIUS = {
-    "hair": 3,      # scrollbar handle
-    "xs": 4,        # checkbox indicators
-    "bar": 4,       # progress bars
-    "sm": 5,        # small controls, menu items
-    "md": 6,        # inline warnings
-    "lg": 8,        # toasts, tooltips, menus
-    "control": 7,   # buttons, inputs, comboboxes
-    "tile": 9,      # task rows
-    "panel": 10,    # stat panels, empty states
-    "surface": 14,  # cards, sidebars, dialogs
-    "pill": 999,
-}
+RADIUS = {name: int(value) for name, value in _RAW["radius"].items()}
 
 # Outer control heights (border + padding + content).  The QSS template uses
 # derived content min-heights so a 30px field stays exactly 30px tall.
 CONTROL = {
-    "height": {"sm": 30, "md": 33, "lg": 38},
-    "field_pad_y": 2, "field_pad_x": 9,
-    "button_pad_y": 3, "button_pad_x": 14,
-    "border": 1,
-    "hit_target": 24,
-    "search_inset_left": 28,
-    "search_inset_right": 26,
-    "tab_pad_y": 6,
-    "tab_pad_x": 13,
-    "splitter_handle": 8,
+    key: ({k: int(v) for k, v in value.items()} if isinstance(value, dict) else int(value))
+    for key, value in _RAW["control"].items()
 }
 
 # Logical states every interactive component exposes.  Values map the state
 # to the semantic color key in theme.THEMES.
-STATES = ("normal", "hover", "pressed", "focus", "selected", "disabled")
-STATE_COLORS = {
-    "normal": "text", "hover": "control_hover", "pressed": "input",
-    "focus": "accent", "selected": "selected", "disabled": "disabled",
-}
+STATES = tuple(_RAW["states"])
+STATE_COLORS = dict(_RAW["state_colors"])
 
+_MOTION_RAW = _RAW["motion"]
 MOTION = {
-    "durations": {
-        "press": 85, "hover": 125, "selection": 155, "progress": 165,
-        "panel": 190, "toast": 150, "page": 170,
-    },
-    "curves": {"standard": "OutCubic", "emphasized": "OutBack"},
-    "budget": 6,               # simultaneous custom animations per window
-    "design_fps": 60,
-    "frame_interval_ms": 16,
-    "max_scale": 2.0,
+    "durations": {k: int(v) for k, v in _MOTION_RAW["durations"].items()},
+    "curves": dict(_MOTION_RAW["curves"]),
+    "budget": int(_MOTION_RAW["budget"]),
+    "design_fps": int(_MOTION_RAW["design_fps"]),
+    "frame_interval_ms": int(_MOTION_RAW["frame_interval_ms"]),
+    "max_scale": float(_MOTION_RAW["max_scale"]),
 }
 
 TOKENS = {

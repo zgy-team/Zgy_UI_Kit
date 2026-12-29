@@ -1,0 +1,66 @@
+/* Scoped base rules for Zgy UI Kit Web roots — zero global body/html pollution. */
+.zgy-root,
+.zgy-root *,
+.zgy-root *::before,
+.zgy-root *::after,
+[data-zgy-portal],
+[data-zgy-portal] *,
+[data-zgy-portal] *::before,
+[data-zgy-portal] *::after {
+  box-sizing: border-box;
+}
+
+.zgy-root,
+[data-zgy-portal] {
+  font-family: var(--zgy-font-ui);
+  font-size: var(--zgy-fs-body);
+  font-weight: var(--zgy-fw-body);
+  line-height: var(--zgy-lh-body);
+  color: var(--zgy-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.zgy-root {
+  background-color: var(--zgy-canvas);
+}
+
+.zgy-root :focus-visible,
+[data-zgy-portal] :focus-visible {
+  outline: 2px solid var(--zgy-accent);
+  outline-offset: 2px;
+}
+
+.zgy-root ::selection,
+[data-zgy-portal] ::selection {
+  background: var(--zgy-accent);
+  color: var(--zgy-accent-text);
+}
+
+/* Subtle cross-browser scrollbars scoped to Zgy surfaces. */
+.zgy-root ::-webkit-scrollbar,
+[data-zgy-portal] ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.zgy-root ::-webkit-scrollbar-track,
+[data-zgy-portal] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.zgy-root ::-webkit-scrollbar-thumb,
+[data-zgy-portal] ::-webkit-scrollbar-thumb {
+  background: var(--zgy-scroll-handle);
+  border-radius: var(--zgy-r-hair);
+}
+
+.zgy-root ::-webkit-scrollbar-thumb:hover,
+[data-zgy-portal] ::-webkit-scrollbar-thumb:hover {
+  background: var(--zgy-scroll-hover);
+}
+
+.zgy-root ::-webkit-scrollbar-thumb:active,
+[data-zgy-portal] ::-webkit-scrollbar-thumb:active {
+  background: var(--zgy-scroll-pressed);
+}

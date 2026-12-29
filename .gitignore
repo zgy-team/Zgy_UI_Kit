@@ -6,3 +6,8 @@ dist/
 *.egg-info/
 .pytest_cache/
 .coverage
+node_modules/
+web/**/dist/
+web/.vite/
+*.tsbuildinfo
+
