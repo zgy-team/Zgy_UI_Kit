@@ -8,6 +8,7 @@
 
 统一主题、玻璃材质与微交互，让业务工具专注功能，而不必重复设计 UI。
 
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![Version](https://img.shields.io/badge/version-1.6.0-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#兼容性)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-618EA5)](#兼容性)
@@ -82,3 +83,9 @@ Liquid 主题为应用内光学模拟，非 Apple 原生 API。NumPy 可选，�
 | 1.5.1 | 修复下拉菜单圆角外的黑色矩形 |
 
 [完整版本记录](CHANGELOG.md) · [更新器验收](docs/generic-updater.md) · [问题反馈](https://github.com/zgy-team/Zgy_UI_Kit/issues) · [开发协作](AGENTS.md)
+
+## 开源许可
+
+[Apache-2.0](LICENSE)：可用于独立工具、商业项目或再分发，保留原许可、版权及声明。
+发行包内包含 zgy_ui/LICENSE.txt 和 zgy_ui/NOTICE.txt。
+宿主、Qt/PySide 等外部运行时仍受各自许可证约束。

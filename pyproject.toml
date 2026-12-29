@@ -7,6 +7,7 @@ name = "zgy-ui"
 version = "1.6.0"
 description = "Host-agnostic glass-inspired PySide UI toolkit"
 requires-python = ">=3.8"
+license = {file = "LICENSE"}
 dependencies = []
 
 [project.optional-dependencies]
@@ -18,4 +19,4 @@ liquid = ["numpy>=1.21"]
 include = ["zgy_ui*"]
 
 [tool.setuptools.package-data]
-zgy_ui = ["resources/*"]
+zgy_ui = ["resources/*", "LICENSE.txt", "NOTICE.txt"]
