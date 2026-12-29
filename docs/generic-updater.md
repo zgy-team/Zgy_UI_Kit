@@ -13,7 +13,7 @@ UI Kit 是 **独立 Python / PySide UI 组件库**，不是 Maya 插件。更新
 | 其他 DCC / 普通桌面工具 | 同一更新通道；宿主负责启动/UIs | 仅在实际验证兼容的 Python + PySide 环境使用 |
 
 - **stable**：GitHub 正式 Release latest，自动排除 draft / prerelease。
-- **pinned**：显式 `--version 1.5.4`，只查该正式 release tag；可追加 `--commit <完整SHA>` 校验 manifest 的提交声明。不会切换到 main、预览版本或其他仓库。
+- **pinned**：显式 `--version 1.6.0`，只查该正式 release tag；可追加 `--commit <完整SHA>` 校验 manifest 的提交声明。不会切换到 main、预览版本或其他仓库。
 - 本地：每个应用自主指定独立缓存目录；检查、暂存、激活、回退互相分离。网络不可用、版本不兼容或验证失败时不更改已激活的版本，现有缓存离线可用。
 
 ## 先复制可信启动器
@@ -30,16 +30,16 @@ python -B kit_bootstrap.py check
 为一个明确指定的目标下载（这里的 Python 3.11 / PySide6 是**目标宿主**，不要求下载器本身安装 Qt）：
 
 ```powershell
-python -B kit_bootstrap.py --cache "./ui-cache" --qt PySide6 --python 3.11 --current 1.5.3 check
-python -B kit_bootstrap.py --cache "./ui-cache" --qt PySide6 --python 3.11 stage --version 1.5.4
+python -B kit_bootstrap.py --cache "./ui-cache" --qt PySide6 --python 3.11 --current 1.5.4 check
+python -B kit_bootstrap.py --cache "./ui-cache" --qt PySide6 --python 3.11 stage --version 1.6.0
 python -B kit_bootstrap.py --cache "./ui-cache" --qt PySide6 --python 3.11 list
-python -B kit_bootstrap.py --cache "./ui-cache" --qt PySide6 --python 3.11 --current 1.5.3 activate --version 1.5.4 --sha256 <list返回的完整摘要>
+python -B kit_bootstrap.py --cache "./ui-cache" --qt PySide6 --python 3.11 --current 1.5.4 activate --version 1.6.0 --sha256 <list返回的完整摘要>
 ```
 
 显式一键 `install` 等价于查询、下载验证、暂存并激活，效果在下次启动：
 
 ```powershell
-python -B kit_bootstrap.py --cache "./ui-cache" --qt PySide6 --python 3.11 --current 1.5.3 install
+python -B kit_bootstrap.py --cache "./ui-cache" --qt PySide6 --python 3.11 --current 1.5.4 install
 python -B kit_bootstrap.py --cache "./ui-cache" --qt PySide6 --python 3.11 status
 python -B kit_bootstrap.py --cache "./ui-cache" --qt PySide6 --python 3.11 rollback
 # 清除 active，使用宿主随包提供的可信内置版本
@@ -54,8 +54,8 @@ python -B kit_bootstrap.py --cache "./ui-cache" --qt PySide6 --python 3.11 rollb
 # 仅示范更新管理，不在当前进程从缓存热导入 UI。
 from zgy_ui import update
 
-store = update.Store("./ui-cache", "PySide6", py="3.11", current_version="1.5.3")
-candidate = update.check_release("PySide6", version="1.5.4", py="3.11")
+store = update.Store("./ui-cache", "PySide6", py="3.11", current_version="1.5.4")
+candidate = update.check_release("PySide6", version="1.6.0", py="3.11")
 identity = store.stage(candidate)  # 下载 + 验证，未激活
 store.activate(identity)          # 用户主动选择，下次进程启动使用
 # store.rollback()               # 已验证上一版；或 builtin=True
@@ -93,6 +93,15 @@ python -B examples/portable_host.py --updater "./kit_bootstrap.py" --cache "./ui
 ## 首轮验收记录
 
 - 标准 Python 3.13：31 项更新器专项测试通过（绑定探测一致性、目标 AST、固定提交、恶意 ZIP、限流路径、缓存篡改、离线清单、锁与回退、双次启动等）。
-- Windows Maya2024（Python 3.10 / PySide2）与 Maya2025（Python 3.11 / PySide6）：隔离 mayapy 下旧基线 + 新专项测试各 75 项通过，每个绑定 5 主题 × 3 尺寸 smoke 通过。真实 v1.5.4 缓存每个绑定均两次独立进程启动并验证版本。
-- 实际公开 v1.5.3 固定 commit 与 stable v1.5.4 资产下载、激活、离线回退；注入首次 REST 限流后走实际公开 pinned/latest manifest 和 ZIP，均通过。ABC 1.9.19 旧缓存格式顺序互认、候选包的新增模块通过旧验证器。没有修改用户正式安装或队列。
-- Blender 5.2.0 LTS（Python 3.13.13）真实隔离 background/factory-startup：无 PySide，UI 安全跳过；固定 v1.5.4 元数据在线查询通过。未实现或测试 Blender bpy 原生面板、其他 DCC 的真实 GUI、Windows 之外宿主的实机行为；需要各宿主接入验收。
+- Windows Maya2024（Python 3.10 / PySide2）与 Maya2025（Python 3.11 / PySide6）：隔离 mayapy 下旧基线 + 新专项测试各 75 项通过，每个绑定 5 主题 × 3 尺寸 smoke 通过。真实 v1.6.0 缓存每个绑定均两次独立进程启动并验证版本。
+- 实际公开 v1.5.4 固定 commit 与 stable v1.6.0 资产下载、激活、离线回退；注入首次 REST 限流后走实际公开 pinned/latest manifest 和 ZIP，均通过。ABC 1.9.19 旧缓存格式顺序互认、候选包的新增模块通过旧验证器。没有修改用户正式安装或队列。
+- Blender 5.2.0 LTS（Python 3.13.13）真实隔离 background/factory-startup：无 PySide，UI 安全跳过；固定 v1.6.0 元数据在线查询通过。未实现或测试 Blender bpy 原生面板、其他 DCC 的真实 GUI、Windows 之外宿主的实机行为；需要各宿主接入验收。
+
+## 验收记录（1.6.0）
+
+- Windows Maya 2024 / PySide2、Maya 2025 / PySide6：合并当前视觉基线后，每个运行时 85 项 × 3 轮；5 主题 × 3 尺寸 smoke。
+- 独立 Python 3.13 与 Linux x86_64 Python 3.12.16（均无宿主 GUI 依赖）：31 项更新器专项通过，包含 POSIX/Windows 缓存锁、破坏检测、严格重定向、固定版本、回退与重复启动。
+- 真实 GitHub 1.5.3/1.5.4 稳定/固定版本，以及注入 REST 限流后的真实公开备用资产下载、激活、回退均通过；旧 ABC 1.9.19 兼容缓存顺序互认。
+- 实际 Blender 5.2 background/factory-startup：无 PySide，版本查询通过，启动安全跳过 UI；未声称支持 Blender 原生 bpy 面板。
+- CI 新增 Windows/Linux 无 Qt 的 Python 3.8/3.12 独立更新器矩阵。
+- ABC 1.9.19 使用 1.6.0 候选缓存激活，双 Qt 原八页布局与 192 帧切页边缘通过；真实生产 Maya GUI/场景不在隔离验证范围。

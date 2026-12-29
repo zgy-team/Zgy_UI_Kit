@@ -41,3 +41,29 @@ jobs:
       - run: python -m tools.bench_motion
       - run: python -m tools.bench_liquid
       - run: python -m tools.bench_navigation 330
+
+  portable-updater:
+    name: Host-neutral updater (${{ matrix.os }}, Python ${{ matrix.python }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            python: "3.8"
+          - os: windows-2022
+            python: "3.8"
+          - os: ubuntu-latest
+            python: "3.12"
+          - os: windows-latest
+            python: "3.12"
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests -p test_release_updater.py -v
+      - run: python -B zgy_ui/update.py host

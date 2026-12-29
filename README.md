@@ -8,7 +8,7 @@
 
 统一主题、玻璃材质与微交互，让业务工具专注功能，而不必重复设计 UI。
 
-[![Version](https://img.shields.io/badge/version-1.5.4-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.6.0-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#兼容性)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-618EA5)](#兼容性)
 
@@ -29,7 +29,8 @@
 - [x] 自适应侧栏 / 横向标签与轻量动效
 - [x] 固定版本、离线缓存与 SHA256 更新校验
 - [x] PySide2 / PySide6 双运行时兼容
-- [ ] 通用在线更新 API 与跨宿主接入示例
+- [x] 通用更新 API、稳定/指定版本通道、跨宿主启动示例
+- [ ] Blender / 其他 DCC 原生 UI 适配示例
 - [ ] 更完整的输入、滑块、列表与树形组件
 - [ ] 持续精修光学材质、动效及高 DPI 性能
 
@@ -38,7 +39,7 @@
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.5.4"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.6.0"
 ```
 
 ```python
@@ -58,7 +59,7 @@ if owns_app:
     (getattr(app, "exec", None) or app.exec_)()
 ```
 
-组件示例、无 pip 安装和版本回退见 [接入指南](docs/usage.md)。
+组件示例、无 pip 安装和版本回退见 [接入指南](docs/usage.md) · [通用更新器](docs/generic-updater.md)。
 
 ## 兼容性
 
@@ -66,7 +67,7 @@ if owns_app:
 | --- | --- |
 | Windows · Maya 2024 / 2025 | PySide2 / PySide6，隔离实际运行时已验证 |
 | 独立 Python 桌面应用 | PySide2 / PySide6；Windows、Linux |
-| Blender / 其他 DCC | 面向可用 PySide 的宿主或独立窗口；原生 UI 适配待验证 |
+| Blender / 其他 DCC | Blender 5.2 无 Qt 安全查询已验证；可使用独立 PySide 伴随工具，原生 bpy UI 待适配 |
 
 Liquid 主题为应用内光学模拟，非 Apple 原生 API。NumPy 可选，缺失时自动使用轻量玻璃回退。
 
@@ -74,10 +75,10 @@ Liquid 主题为应用内光学模拟，非 Apple 原生 API。NumPy 可选，�
 
 | 版本 | 主要变化 |
 | --- | --- |
-| **1.5.4** | 柔化背景与卡片材质，优化选区、开关、禁用状态和悬停按压 |
+| **1.6.0** | 通用独立更新器，正式版/固定版本、缓存激活与回退；单 Qt 绑定保护 |
+| 1.5.4 | 柔化背景与卡片材质，优化选区、开关、禁用状态和悬停按压 |
 | 1.5.3 | 长页面滚动材质缓存，减少重复计算 |
 | 1.5.2 | 修复切页黑边及 Qt6 重绘中断 |
 | 1.5.1 | 修复下拉菜单圆角外的黑色矩形 |
-| 1.5.0 | 统一指针跟随、按压及光学反射 |
 
-[完整版本记录](CHANGELOG.md) · [本轮验收](docs/component-polish.md) · [问题反馈](https://github.com/zgy-team/Zgy_UI_Kit/issues) · [开发协作](AGENTS.md)
+[完整版本记录](CHANGELOG.md) · [更新器验收](docs/generic-updater.md) · [问题反馈](https://github.com/zgy-team/Zgy_UI_Kit/issues) · [开发协作](AGENTS.md)

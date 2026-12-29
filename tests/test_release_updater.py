@@ -323,7 +323,7 @@ class UpdateTests(unittest.TestCase):
         import subprocess,sys
         code="import sys; tracked=lambda: {x for x in sys.modules if x.startswith(('maya','bpy','PySide','PyQt'))}; before=tracked(); from zgy_ui import update; assert tracked()==before; print('NO_DCC_QT_IMPORT')"
         env=dict(os.environ,PYTHONPATH=str(PROJECT),PYTHONDONTWRITEBYTECODE="1")
-        r=subprocess.run([sys.executable,"-B","-c",code],env=env,text=True,capture_output=True)
+        r=subprocess.run([sys.executable,"-B","-c",code],cwd=str(PROJECT),env=env,text=True,capture_output=True)
         self.assertEqual(r.returncode,0,r.stderr)
         self.assertIn("NO_DCC_QT_IMPORT",r.stdout)
 
@@ -362,12 +362,12 @@ print("SAFE_BOOTSTRAP")
         env=dict(os.environ,PYTHONPATH=str(PROJECT))
         env.pop("PYTHONDONTWRITEBYTECODE",None)
         for _ in range(2):
-            r=subprocess.run([sys.executable,"-B","-c",code,str(bootstrap),str(self.store.root)],env=env,text=True,capture_output=True)
+            r=subprocess.run([sys.executable,"-B","-c",code,str(bootstrap),str(self.store.root)],cwd=str(PROJECT),env=env,text=True,capture_output=True)
             self.assertEqual(r.returncode,0,r.stderr)
             self.assertIn("SAFE_BOOTSTRAP",r.stdout)
             self.assertEqual(self.store.validate(ident),self.store.selected())
         # A caller forgetting -B is rejected, not silently changing sys settings.
-        r=subprocess.run([sys.executable,"-c",code.replace("selection=u.prepare_startup","sys.dont_write_bytecode=False\nselection=u.prepare_startup"),str(bootstrap),str(self.store.root)],env=env,text=True,capture_output=True)
+        r=subprocess.run([sys.executable,"-c",code.replace("selection=u.prepare_startup","sys.dont_write_bytecode=False\nselection=u.prepare_startup"),str(bootstrap),str(self.store.root)],cwd=str(PROJECT),env=env,text=True,capture_output=True)
         self.assertNotEqual(r.returncode,0);self.assertIn("PYTHONDONTWRITEBYTECODE",r.stderr)
         with self.assertRaisesRegex(RuntimeError,"already imported"):
             u.prepare_startup(self.store.root)
@@ -388,7 +388,7 @@ from zgy_ui import qt
 assert qt._BINDING=="PySide6" and "zgy_ui.update" not in sys.modules
 """
         env=dict(os.environ,PYTHONPATH=str(PROJECT),PYTHONDONTWRITEBYTECODE="1")
-        run=subprocess.run([sys.executable,"-B","-c",code],env=env,text=True,capture_output=True)
+        run=subprocess.run([sys.executable,"-B","-c",code],cwd=str(PROJECT),env=env,text=True,capture_output=True)
         self.assertEqual(run.returncode,0,run.stderr)
 
     def test_binding_partial_loaded_and_mixed_policy_isolated(self):
@@ -429,7 +429,7 @@ print("BINDING_POLICY_OK")
 """
         env=dict(os.environ,PYTHONPATH=str(PROJECT),PYTHONDONTWRITEBYTECODE="1")
         for scenario in ("partial","mixed","pyqt","default"):
-            r=subprocess.run([sys.executable,"-B","-c",code,scenario],env=env,text=True,capture_output=True)
+            r=subprocess.run([sys.executable,"-B","-c",code,scenario],cwd=str(PROJECT),env=env,text=True,capture_output=True)
             self.assertEqual(r.returncode,0,r.stderr)
             self.assertIn("BINDING_POLICY_OK",r.stdout)
 

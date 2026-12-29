@@ -9,16 +9,20 @@ Zgy UI Kit 是基于 PySide2 / PySide6 的独立 Qt 组件库，不依赖 Maya A
 - 无 pip：下载仓库的 `tools/cache_install.py`，在宿主外执行。例如：
 
 ```bash
-python tools/cache_install.py --cache ./ui-cache --version 1.5.4
+python tools/cache_install.py --cache ./ui-cache --version 1.6.0
 ```
 
-本地缓存目录为 `ui-cache/v1.5.4`。新的版本使用独立路径；不要在同一个进程中热切换模块或混用 Qt 绑定。旧版本可离线回退。
+本地缓存目录为 `ui-cache/v1.6.0`。新的版本使用独立路径；不要在同一个进程中热切换模块或混用 Qt 绑定。旧版本可离线回退。
 
 ```python
 import sys
-sys.path.insert(0, r"./ui-cache/v1.5.4")
+sys.path.insert(0, r"./ui-cache/v1.6.0")
 import zgy_ui
 ```
+
+## 在线更新（通用）
+
+从已确认的发布版本复制标准库启动器 `zgy_ui/update.py`，使用 CLI 或 Python API 显式查询、下载、校验、启用及回退，适用于不同宿主。不要在运行中的 GUI 热更新或未经确认执行安装。完整步骤与宿主边界见 [通用更新器](generic-updater.md)。
 
 ## 组件与主题
 
