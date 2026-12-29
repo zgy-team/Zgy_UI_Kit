@@ -98,7 +98,7 @@ def build_demo():
         p,v=scroll_page();card=GlassCard(title);card.content.addWidget(label(desc,"muted"))
         row(card.content,button("主要操作",lambda:None,"primary"),button("次要操作",lambda:None,"accentOutline"))
         v.addWidget(card);v.addStretch(1);nav.addTab(p,title,icon)
-    theme.currentIndexChanged.connect(lambda value:apply_theme(root,value))
+    theme.currentIndexChanged.connect(lambda value:apply_theme(root,THEME_IDS[value]))
     apply_theme(root,0)
     return root
 

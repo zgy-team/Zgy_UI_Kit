@@ -3,7 +3,7 @@
 import os
 os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
 import unittest
-from zgy_ui.qt import QtWidgets as w, QtCore as c
+from zgy_ui.qt import QtWidgets as w, QtCore as c, QtGui as g
 from zgy_ui.theme import apply_theme
 from zgy_ui.material import GlassSurface, MaterialBackdrop, backdrop_for
 from zgy_ui.widgets import GlassCard, SidebarPages
@@ -22,12 +22,16 @@ class MaterialTests(unittest.TestCase):
         self.root=w.QWidget();self.root.resize(820,520)
         self.layout=w.QVBoxLayout(self.root)
         self.layout.setContentsMargins(12,12,12,12)
-        apply_theme(self.root,"daiqing-dark")
+        apply_theme(self.root,"liquid-dark")
         self.root.show();APP.processEvents()
     def tearDown(self):
         self.root.close();self.root.deleteLater();APP.processEvents()
 
     def test_blurred_material_shared_once_across_panes_and_animation(self):
+        from zgy_ui.liquid import set_liquid_backdrop
+        image=g.QImage(128,128,g.QImage.Format_RGB32);image.fill(g.QColor("#0a1928"))
+        painter=g.QPainter(image);painter.fillRect(0,0,64,128,g.QColor("#98cada"));painter.end()
+        set_liquid_backdrop(self.root,image)
         row=w.QHBoxLayout();self.layout.addLayout(row)
         a=GlassCard("第一块");b=GlassCard("第二块")
         switch=AnimatedSwitch("开关");a.content.addWidget(switch)
@@ -54,7 +58,7 @@ class MaterialTests(unittest.TestCase):
         APP.processEvents();self.root.grab()
         back=self.root._zgy_material_backdrop
         before=back.build_count
-        apply_theme(self.root,"daiqing-light");APP.processEvents();self.root.grab()
+        apply_theme(self.root,"heritage");APP.processEvents();self.root.grab()
         self.assertIs(self.root._zgy_material_backdrop,back)
         self.assertGreater(back.build_count,before)
         before=back.build_count

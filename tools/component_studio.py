@@ -42,7 +42,7 @@ for name,on in (("Keep config",True),("Exact meshes",False)):
 segment=LiquidSegments(["Overview","ABC","Hair","CSV"]);card2.content.addWidget(segment)
 layout.addStretch()
 root.show();wait()
-for theme in ("liquid-dark","liquid-light"):
+for theme in ("liquid-dark","daiqing-dark","heritage"):
  apply_theme(root,theme);wait();root.grab().save(os.path.join(sys.argv[1],theme+".png"))
 # Capture the same real native interaction state at fixed intervals.
 apply_theme(root,"liquid-dark");root.setFocus();wait()

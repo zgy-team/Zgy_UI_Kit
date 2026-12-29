@@ -89,7 +89,7 @@ def build_liquid_demo():
     head.addWidget(emblem)
     ident=w.QVBoxLayout();ident.setSpacing(1);ident.addWidget(label("Zgy UI Kit","title",False))
     ident.addWidget(label("OPTICAL MATERIAL  /  跨平台液态玻璃","subtitle",False));head.addLayout(ident,1)
-    theme=LiquidSegments(["深色","浅色"]);theme.setFixedWidth(150);head.addWidget(theme)
+    theme=LiquidSegments(["玻璃","藏青"]);theme.setFixedWidth(150);head.addWidget(theme)
     motion=LiquidSwitch("动效");motion.setChecked(True);motion.setFixedWidth(110)
     motion.toggled.connect(lambda value:set_motion_scale(root,1 if value else 0));head.addWidget(motion)
     outer.addLayout(head)
@@ -136,7 +136,7 @@ def build_liquid_demo():
         v.addWidget(card2);v.addStretch(1);nav.addTab(p,title,icon)
     textures={}
     def select(index):
-        apply_theme(root,"liquid-light" if index else "liquid-dark")
+        apply_theme(root,"heritage" if index else "liquid-dark")
         if index not in textures:textures[index]=artwork(light=bool(index))
         set_liquid_backdrop(root,textures[index])
     theme.currentChanged.connect(select);select(0)

@@ -57,7 +57,7 @@ class PolishTests(unittest.TestCase):
 
     def test_switch_state_colours_and_disabled_optics(self):
         set_motion_scale(self.root,0);sw=self.switch
-        for theme in ("liquid-dark","liquid-light"):
+        for theme in ("liquid-dark","heritage"):
             apply_theme(self.root,theme);sw.setEnabled(True);sw.setChecked(False);wait()
             off=sw.grab().toImage().pixelColor(31,sw.height()//2)
             sw.setChecked(True);APP.processEvents()
@@ -99,24 +99,31 @@ class PolishTests(unittest.TestCase):
         combo=self.combo;button=self.button
         combo.setEnabled(False);button.setEnabled(False);APP.processEvents()
         old=(combo._lens.build_count,button._lens.build_count)
-        apply_theme(self.root,"liquid-light");wait();self.root.grab()
+        apply_theme(self.root,"heritage");wait();self.root.grab()
+        apply_theme(self.root,"liquid-dark");self.root.resize(500,530);wait();self.root.grab()
         self.assertEqual(old,(combo._lens.build_count,button._lens.build_count))
         combo.setEnabled(True);button.setEnabled(True);APP.processEvents();self.root.grab()
         self.assertGreater(combo._lens.build_count,old[0]);self.assertGreater(button._lens.build_count,old[1])
 
-    def test_default_liquid_ribbon_has_no_hard_edge_at_abc_size(self):
+    def test_default_canvas_is_solid_and_flat_cards_skip_optics(self):
+        from zgy_ui.theme import THEME_IDS,THEMES,normalize_theme
+        from zgy_ui.widgets import GlassCard
+        card=GlassCard("Surface");self.layout.addWidget(card)
         self.root.resize(996,673)
-        for theme in ("liquid-dark","liquid-light"):
+        self.assertEqual(THEME_IDS,("daiqing-dark","heritage","liquid-dark"))
+        self.assertEqual(normalize_theme("daiqing-light"),"daiqing-dark")
+        self.assertEqual(normalize_theme("liquid-light"),"liquid-dark")
+        for theme in THEME_IDS:
             apply_theme(self.root,theme);wait();self.root.grab()
-            image=self.root._zgy_material_backdrop.background.toImage()
-            diffs=[]
-            for y in (42,60,90,110,140):
-                for x in range(int(image.width()*.36),int(image.width()*.95)):
-                    diffs.append(rgb_dist(image.pixelColor(x,y),image.pixelColor(x+1,y)))
-            # RGB sum across adjacent texture pixels; permit Qt rendering
-            # rounding but reject a hard graphic edge cutting through cards.
-            self.assertLessEqual(max(diffs),18,theme)
-
+            back=self.root._zgy_material_backdrop
+            image=back.background.toImage();expected=g.QColor(THEMES[theme]["canvas"])
+            self.assertEqual((image.width(),image.height()),(16,16))
+            self.assertTrue(all(image.pixelColor(x,y)==expected for y in range(16) for x in range(16)))
+            self.assertIsNone(back._grain)
+            if theme!="liquid-dark":
+                self.assertIsNone(card._material_pixmap)
+                counts=(self.combo._lens.build_count,self.button._lens.build_count)
+                self.root.grab();self.assertEqual(counts,(self.combo._lens.build_count,self.button._lens.build_count))
     def test_task_tile_full_hit_area_native_mark_and_cached_material(self):
         tile=role(GlassCheckBox("ABC"),"task");self.layout.addWidget(tile);wait()
         tile.setMinimumWidth(250);APP.processEvents();self.root.grab()

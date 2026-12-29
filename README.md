@@ -9,7 +9,7 @@
 统一主题、玻璃材质与微交互，让业务工具专注功能，而不必重复设计 UI。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.0-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.6.1-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#兼容性)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-618EA5)](#兼容性)
 
@@ -21,11 +21,11 @@
 
 ![真实 Qt 组件预览](docs/component-studio.png)
 
-[真实导出工作台材质对比](docs/ABC-material-comparison.png) · [浅色界面](docs/ABC-material-light.png) · [动效演示](docs/ABC_Liquid_1_9_17_Feedback.mp4)
+[Liquid Glass](docs/component-studio.png) · [黛青扁平](docs/component-flat.png) · [藏青扁平](docs/component-heritage.png)
 
 ## 功能与目标
 
-- [x] 深浅色、国风及 Liquid 光学主题
+- [x] 一个 Liquid Glass、两种纯色扁平主题
 - [x] 卡片、按钮、下拉框、开关、复选框、进度条与通知
 - [x] 自适应侧栏 / 横向标签与轻量动效
 - [x] 固定版本、离线缓存与 SHA256 更新校验
@@ -40,7 +40,7 @@
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.6.0"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.6.1"
 ```
 
 ```python
@@ -76,7 +76,8 @@ Liquid 主题为应用内光学模拟，非 Apple 原生 API。NumPy 可选，�
 
 | 版本 | 主要变化 |
 | --- | --- |
-| **1.6.0** | 通用独立更新器，正式版/固定版本、缓存激活与回退；单 Qt 绑定保护 |
+| **1.6.1** | 移除装饰性背景与昼主题；Liquid Glass 聚焦控件局部光学，另保留黛青、藏青纯色扁平主题 |
+| 1.6.0 | 通用独立更新器，正式版/固定版本、缓存激活与回退；单 Qt 绑定保护 |
 | 1.5.4 | 柔化背景与卡片材质，优化选区、开关、禁用状态和悬停按压 |
 | 1.5.3 | 长页面滚动材质缓存，减少重复计算 |
 | 1.5.2 | 修复切页黑边及 Qt6 重绘中断 |

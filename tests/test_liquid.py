@@ -32,8 +32,7 @@ class OpticsTests(unittest.TestCase):
         self.root.close();self.root.deleteLater();APP.processEvents()
 
     def test_theme_ids_stable_and_app_owned_background(self):
-        self.assertEqual(THEME_IDS[:3],("daiqing-dark","daiqing-light","heritage"))
-        self.assertEqual(THEME_IDS[3:],("liquid-dark","liquid-light"))
+        self.assertEqual(THEME_IDS,("daiqing-dark","heritage","liquid-dark"))
         self.assertIsNotNone(backdrop_for(self.root)._content_image)
         self.assertEqual(APP.styleSheet(),"")
 

@@ -9,14 +9,14 @@ Zgy UI Kit 是基于 PySide2 / PySide6 的独立 Qt 组件库，不依赖 Maya A
 - 无 pip：下载仓库的 `tools/cache_install.py`，在宿主外执行。例如：
 
 ```bash
-python tools/cache_install.py --cache ./ui-cache --version 1.6.0
+python tools/cache_install.py --cache ./ui-cache --version 1.6.1
 ```
 
-本地缓存目录为 `ui-cache/v1.6.0`。新的版本使用独立路径；不要在同一个进程中热切换模块或混用 Qt 绑定。旧版本可离线回退。
+本地缓存目录为 `ui-cache/v1.6.1`。新的版本使用独立路径；不要在同一个进程中热切换模块或混用 Qt 绑定。旧版本可离线回退。
 
 ```python
 import sys
-sys.path.insert(0, r"./ui-cache/v1.6.0")
+sys.path.insert(0, r"./ui-cache/v1.6.1")
 import zgy_ui
 ```
 
@@ -61,7 +61,7 @@ if owns_app:
     (getattr(app, "exec", None) or app.exec_)()
 ```
 
-主题 ID：`daiqing-dark`、`daiqing-light`、`heritage`、`liquid-dark`、`liquid-light`（前三项索引保持兼容）。`set_motion_scale(window, 0.0)` 关闭自定义动效，`0.5` 减短动效，`1.0` 标准。仅作用于指定根窗口。
+主题 ID：`daiqing-dark`、`heritage`（扁平）、`liquid-dark`（Liquid Glass）。默认纯色画布；旧昼主题 ID 及旧整数索引自动映射到对应深色主题。新主题选择器应按 ID 而非下拉索引传参。`set_motion_scale(window, 0.0)` 关闭自定义动效，`0.5` 减短动效，`1.0` 标准。仅作用于指定根窗口。
 
 ## 宿主兼容
 

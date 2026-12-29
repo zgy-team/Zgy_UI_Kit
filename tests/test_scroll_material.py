@@ -50,7 +50,7 @@ class ScrollMaterialTests(unittest.TestCase):
     def test_scroll_theme_and_hidden_cleanup(self):
         self.scroll.verticalScrollBar().setValue(76);APP.processEvents()
         self.assertTrue(self.scroll._zgy_scroll_material.timer.isActive())
-        apply_theme(self.root,"liquid-light");APP.processEvents();self.root.grab()
+        apply_theme(self.root,"heritage");APP.processEvents();self.root.grab()
         wait();self.root.grab()
         self.assertFalse(self.scroll._zgy_scroll_material.timer.isActive())
         self.scroll.verticalScrollBar().setValue(125)
