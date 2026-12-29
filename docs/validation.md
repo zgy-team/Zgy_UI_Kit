@@ -1,3 +1,28 @@
+# 1.13.4 精致光学手感、弹性微动效、自适应性能守卫与真实浏览器巡检验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。
+
+## 自动化验证与基准
+
+- `design-tokens/sync_tokens.py --check`：**PASS**。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `85.55 kB` / `dist/zgy-ui.css` `75.72 kB` / graph chunk `36.25 kB`；`@zgy-ui/demo` `190.39 kB`）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**26 / 26 PASS**（700ms；新增 `usePerformanceGuard` 迟滞升降级、`ZToast` 动作按钮、`ZSlider` 浮动数值气泡与 `ZCard` 折叠状态断言）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `141.45 ms` / 切主题 `34.14 ms`；20k `ZList` 挂载 `12.77 ms` / 60 步滚动（前缘 rAF 合并）med `0.03 ms` p95 `0.14 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `41.47 ms` / 过滤 p95 `18.88 ms`；`ZSlider` + `ZSplitPane` 100 次更新 p95 `0.74 ms`；100n/150e 挂载 `133.88 ms` / 60 帧拖拽 p95 `3.26 ms`。
+- Python 回归（顺序执行）：`unittest` **114 / 114 PASS**（50.008s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**（`PySide6`, `Python 3.13`）。
+
+## 真实 Chromium 视觉巡检与当轮修复
+
+- 在 `vite preview`（`http://localhost:4173`）巡检全部 5 个页面、3 套主题（`Liquid Glass` / `Daiqing Flat` / `Heritage Flat`）与 `380px` 窄屏模式，零未捕获 JS 异常；发现并当轮修复 6 项真实视觉细节：
+  1. `glass_surface_strong` 透明度过高导致菜单透字 → 提升至 `rgba(24, 26, 31, 0.92)`（明显改善，仍保留极轻磨砂透感）。
+  2. `ZMenu` 子菜单自动左翻时箭头仍指向右 → 新增 `submenuFlippedLeft` 动态切换为 `chevron-left`。
+  3. `380px` 横向侧栏出现原生滚动条与白色角块 → 隐藏横向侧栏滚动条并在 `base.css` 统一 `::-webkit-scrollbar-corner { background: transparent }`。
+  4. `Controls` 演示文本域第 3 行被裁切 → 调整为 `:rows="3"`。
+  5. `Layout & Overlays` 分割面板右侧空状态出现滚动条 → 调整容器为 `min-height: 224px`。
+  6. `Data & Console` 日志行词中截断 & `Node Graph` 标题列被挤压 → 日志消息改用 `text-overflow: ellipsis` + `title` 全文提示；`ZCard` 标题栏/操作栏支持 `flex-wrap: wrap`。
+- 尚未实测边界：真实 Tauri 原生桌面打包窗口、长时间 GPU 帧率采样、交互式 `maya.exe` GUI 停靠窗口、`mayapy`（Maya 2024–2027）下 `1.13.x` 复跑及物理 100 / 125 / 150% 多显示器。
+
+---
+
 # 1.13.3 节点编辑器原语精修、模糊命令搜索与交互演示站验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom`。

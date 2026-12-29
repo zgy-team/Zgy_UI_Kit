@@ -108,12 +108,13 @@ const toggle = () => {
 .zgy-switch__thumb {
   width: 16px;
   height: 16px;
-  border-radius: 50%;
+  border-radius: 999px;
   background: #d5d9e0;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.36);
   transform: translateX(0);
   transition:
-    transform var(--zgy-dur-selection) var(--zgy-ease-standard),
+    transform var(--zgy-dur-selection) var(--zgy-ease-emphasized),
+    width var(--zgy-dur-press) var(--zgy-ease-standard),
     background-color var(--zgy-dur-selection) var(--zgy-ease-standard);
 }
 
@@ -122,13 +123,29 @@ const toggle = () => {
   height: 12px;
 }
 
+.zgy-switch:active:not(:disabled) .zgy-switch__thumb {
+  width: 19px;
+}
+
+.zgy-switch--sm:active:not(:disabled) .zgy-switch__thumb {
+  width: 15px;
+}
+
 .zgy-switch--on .zgy-switch__thumb {
   transform: translateX(16px);
   background: #f5f7fa;
 }
 
+.zgy-switch--on:active:not(:disabled) .zgy-switch__thumb {
+  transform: translateX(13px);
+}
+
 .zgy-switch--sm.zgy-switch--on .zgy-switch__thumb {
   transform: translateX(14px);
+}
+
+.zgy-switch--sm.zgy-switch--on:active:not(:disabled) .zgy-switch__thumb {
+  transform: translateX(11px);
 }
 
 .zgy-switch--disabled .zgy-switch__thumb {

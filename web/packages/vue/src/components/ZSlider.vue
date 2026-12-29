@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import { useZgyTheme } from "../composables/useZgyTheme";
 
 export interface ZSliderProps {
@@ -12,6 +12,7 @@ export interface ZSliderProps {
   orientation?: "horizontal" | "vertical";
   disabled?: boolean;
   showValue?: boolean;
+  showTooltip?: boolean;
   formatValue?: (value: number) => string;
   ariaLabel?: string;
 }
@@ -25,6 +26,7 @@ const props = withDefaults(defineProps<ZSliderProps>(), {
   orientation: "horizontal",
   disabled: false,
   showValue: false,
+  showTooltip: true,
   formatValue: undefined,
   ariaLabel: undefined,
 });
@@ -37,8 +39,23 @@ const emit = defineEmits<{
 const themeCtx = useZgyTheme();
 const trackRef = ref<HTMLElement | null>(null);
 const dragging = ref(false);
+const kbActive = ref(false);
+let kbTimer: ReturnType<typeof setTimeout> | null = null;
 let dragStartVal = 0;
 let dragStartPos = 0;
+
+const pingKbBubble = () => {
+  kbActive.value = true;
+  if (kbTimer) clearTimeout(kbTimer);
+  kbTimer = setTimeout(() => {
+    kbActive.value = false;
+    kbTimer = null;
+  }, 700);
+};
+
+onBeforeUnmount(() => {
+  if (kbTimer) clearTimeout(kbTimer);
+});
 
 const ratio = computed(() => {
   const span = props.max - props.min;
@@ -128,11 +145,13 @@ const onKeyDown = (e: KeyboardEvent) => {
   else if (e.key === "PageDown") delta = -page;
   else if (e.key === "Home") {
     e.preventDefault();
+    pingKbBubble();
     emit("update:modelValue", props.min);
     emit("change", props.min);
     return;
   } else if (e.key === "End") {
     e.preventDefault();
+    pingKbBubble();
     emit("update:modelValue", props.max);
     emit("change", props.max);
     return;
@@ -140,6 +159,7 @@ const onKeyDown = (e: KeyboardEvent) => {
     return;
   }
   e.preventDefault();
+  pingKbBubble();
   const next = snap(props.modelValue + delta);
   emit("update:modelValue", next);
   emit("change", next);
@@ -204,7 +224,15 @@ const instant = computed(() => dragging.value || themeCtx.effectiveMotionReduced
         :style="orientation === 'vertical' ? { bottom: `${markPercent(mark)}%` } : { left: `${markPercent(mark)}%` }"
         aria-hidden="true"
       />
-      <div class="zgy-slider__thumb" :style="thumbStyle" />
+      <div class="zgy-slider__thumb" :style="thumbStyle">
+        <span
+          v-if="showTooltip && (dragging || kbActive)"
+          class="zgy-slider__bubble"
+          aria-hidden="true"
+        >
+          {{ displayText }}
+        </span>
+      </div>
     </div>
     <span v-if="showValue" class="zgy-slider__value">{{ displayText }}</span>
   </div>
@@ -338,6 +366,31 @@ const instant = computed(() => dragging.value || themeCtx.effectiveMotionReduced
 .zgy-slider--vertical .zgy-slider__mark {
   width: 6px;
   height: 2px;
+  transform: translateY(50%);
+}
+
+.zgy-slider__bubble {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  padding: 2px 6px;
+  border-radius: var(--zgy-r-sm);
+  background: var(--zgy-panel);
+  border: 1px solid var(--zgy-border);
+  color: var(--zgy-text);
+  font-family: var(--zgy-font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.36);
+  pointer-events: none;
+}
+
+.zgy-slider--vertical .zgy-slider__bubble {
+  left: calc(100% + 8px);
+  bottom: 50%;
   transform: translateY(50%);
 }
 

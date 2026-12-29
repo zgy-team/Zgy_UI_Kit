@@ -1,5 +1,17 @@
 # 更新记录
 
+## 1.13.4 · 精致光学手感、弹性微动效、自适应性能守卫与发版流程固化
+- **视觉与动效精雕**：
+  - `base.css` 统一克制 `:focus-visible` 聚焦轮廓；`materials.css` 新增 `liquid-dark` 顶部柔光衰减、按压镜面衰减与输入框柔焦环（无布局偏移）。
+  - `ZCard` 改为 `grid-template-rows` 平滑折叠动画；`ZSwitch` 新增按压微拉伸与 `emphasized` 弹性曲线；`ZCheckbox` 勾选弹入动画；`ZSlider` 拖曳/键盘浮动数值气泡；`ZProgress` 玻璃顶光棱线与可选 `shimmer` 微光泽；`ZSplitPane` 握把悬停强调拉长；`ZTabs` 自动滚动露出激活标签。
+  - `ZToastContainer` & `useToast` 新增内联 `action` 按钮（如 Undo）与底部 `2px` 悬停暂停倒计时细线；`ZGraphNode` 新增 `contain: layout style`、分类淡色顶栏与拖曳浮起阴影。
+- **高性能与自适应降级**：
+  - 新增零空转定时器 `usePerformanceGuard()`（`auto` / `full` / `reduced` / `minimal` 迟滞升降级，对齐 Python `zgy_ui.performance`）。
+  - `ZList` / `ZLogView` 接入前缘 `requestAnimationFrame` 滚动合并；`ZLogView` 无搜索词时走零切片分配快路径。
+- **演示站与协作规范**：
+  - `web/apps/demo/` 接入全局 `Ctrl+K` / `⌘K` 命令面板、节点端口拖线真实连线（含兼容高亮与 Toast Undo）。
+  - `AGENTS.md` 升级跨平台定位并固化 **6 步发版标准流程**（同步与升版 → 顺序验证 → 提交推送 → 打 Tag 推送 → `build_release.py` + `gh release create --latest` → 回下载 SHA256/大小校验清理）。
+
 ## 1.13.3 · 节点编辑器视觉原语精修、模糊命令搜索与交互演示站升级
 - **`ZGraphNode`**：新增 `scale` 缩放感知拖拽（适应缩放画布）、`locked`、`category` 与 `#actions` 标题插槽。
 - **`ZGraphPort`**：新增 `multi` 纵向胶囊多输入端口形态与 `typeLabel` 轻量类型徽章。

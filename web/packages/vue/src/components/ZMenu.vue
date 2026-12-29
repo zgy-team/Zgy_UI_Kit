@@ -41,6 +41,7 @@ const style = ref<Record<string, string>>({});
 const activeIdx = ref(-1);
 const openSubmenuIdx = ref(-1);
 const submenuActiveIdx = ref(-1);
+const submenuFlippedLeft = ref(false);
 const submenuStyle = ref<Record<string, string>>({});
 
 const activeSubmenuItems = () => {
@@ -77,6 +78,7 @@ const openSubmenuFor = (idx: number, rowEl?: HTMLElement | null) => {
     const r = base.getBoundingClientRect();
     const width = 192;
     const openLeft = r.right + width > window.innerWidth - 8 && r.left > width + 8;
+    submenuFlippedLeft.value = openLeft;
     const left = openLeft ? Math.max(8, r.left - width - 4) : r.right + 4;
     const estH = Math.min(300, item.children!.length * 32 + 12);
     const top = Math.max(8, Math.min(window.innerHeight - estH - 8, r.top - 4));
@@ -254,7 +256,12 @@ defineExpose({ openAt, close });
             </span>
             <span class="zgy-menu__label">{{ item.label }}</span>
             <kbd v-if="item.shortcut" class="zgy-menu__shortcut">{{ item.shortcut }}</kbd>
-            <ZIcon v-if="item.children?.length" name="chevron-right" :size="12" class="zgy-menu__sub" />
+            <ZIcon
+              v-if="item.children?.length"
+              :name="openSubmenuIdx === idx && submenuFlippedLeft ? 'chevron-left' : 'chevron-right'"
+              :size="12"
+              class="zgy-menu__sub"
+            />
           </button>
         </template>
       </div>

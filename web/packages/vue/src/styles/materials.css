@@ -44,6 +44,7 @@
 [data-zgy-theme="liquid-dark"] .zgy-surface,
 [data-zgy-theme="frosted-dark"] .zgy-surface {
   border-color: rgba(255, 255, 255, 0.04);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 40%);
   box-shadow:
     inset 0 1px 0 var(--zgy-glass-specular),
     inset 0 -1px 0 var(--zgy-glass-caustic),
@@ -172,6 +173,7 @@
 [data-zgy-theme="heritage"] .zgy-overlay-surface {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  background-image: none;
 }
 
 [data-zgy-quality="minimal"] .zgy-surface::before,
@@ -207,6 +209,19 @@
 [data-zgy-theme="frosted-dark"]:not([data-zgy-quality="minimal"]):not([data-zgy-quality="reduced"]):not([data-zgy-motion="reduced"])
   .zgy-specular[data-zgy-hover="true"]:not(:disabled):not([aria-disabled="true"])::after {
   opacity: 1;
+}
+
+.zgy-specular:active:not(:disabled)::after {
+  opacity: 0.42;
+}
+
+/* Soft studio focus halo on interactive inputs (zero layout shift). */
+.zgy-field:focus-within:not(.zgy-field--disabled),
+.zgy-search:focus-within:not(.zgy-search--disabled),
+.zgy-num:focus-within:not(.zgy-num--disabled),
+.zgy-textarea:focus:not(:disabled),
+.zgy-select:focus-visible:not(:disabled) {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zgy-accent) 20%, transparent);
 }
 
 /* Interruptible GPU-only overlay & notification transitions (auto 0ms in reduced/minimal). */

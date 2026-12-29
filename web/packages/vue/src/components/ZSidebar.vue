@@ -184,6 +184,12 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
   width: 100%;
   padding: var(--zgy-sp-sm);
   overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.zgy-sidebar--horizontal::-webkit-scrollbar {
+  display: none;
 }
 
 .zgy-sidebar__header {
@@ -205,6 +211,13 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
   flex-direction: row;
   align-items: center;
   gap: var(--zgy-sp-xs);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.zgy-sidebar--horizontal .zgy-sidebar__list::-webkit-scrollbar {
+  display: none;
 }
 
 .zgy-sidebar__indicator {

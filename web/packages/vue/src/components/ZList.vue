@@ -61,6 +61,10 @@ onMounted(() => {
 onBeforeUnmount(() => {
   ro?.disconnect();
   ro = null;
+  if (scrollRaf) {
+    cancelAnimationFrame(scrollRaf);
+    scrollRaf = 0;
+  }
 });
 
 const numericHeight = computed(() =>
@@ -100,8 +104,22 @@ const visibleItems = computed(() => {
 
 const offsetY = computed(() => windowRange.value.start * props.itemHeight);
 
+let scrollRaf = 0;
+let pendingScrollTop = 0;
+
 const onScroll = (e: Event) => {
-  scrollTop.value = (e.target as HTMLElement).scrollTop;
+  const next = (e.target as HTMLElement).scrollTop;
+  pendingScrollTop = next;
+  if (!scrollRaf) {
+    // Leading-edge flush for zero-latency scrolling; coalesce extra events within same frame.
+    scrollTop.value = next;
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = 0;
+      if (scrollTop.value !== pendingScrollTop) {
+        scrollTop.value = pendingScrollTop;
+      }
+    });
+  }
 };
 
 const selectIndex = (index: number, event?: MouseEvent) => {

@@ -34,7 +34,9 @@ export type { ZgyThemeContext } from "./composables/useZgyTheme";
 export { useReducedMotion } from "./composables/useReducedMotion";
 export { usePointerSpecular } from "./composables/usePointerSpecular";
 export { useToast, pushToast, dismissToast, clearToasts } from "./composables/useToast";
-export type { ZToastItem, ZToastTone } from "./composables/useToast";
+export type { ZToastAction, ZToastItem, ZToastTone } from "./composables/useToast";
+export { usePerformanceGuard } from "./composables/usePerformanceGuard";
+export type { ZgyPerformanceSnapshot, ZgyQualityMode } from "./composables/usePerformanceGuard";
 
 // Base components.
 export { default as ZThemeProvider } from "./components/ZThemeProvider.vue";

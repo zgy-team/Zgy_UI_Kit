@@ -7,6 +7,7 @@ export interface ZProgressProps {
   value?: number;
   max?: number;
   indeterminate?: boolean;
+  shimmer?: boolean;
   tone?: ZProgressTone;
   size?: "sm" | "md";
   showLabel?: boolean;
@@ -17,6 +18,7 @@ const props = withDefaults(defineProps<ZProgressProps>(), {
   value: 0,
   max: 100,
   indeterminate: false,
+  shimmer: false,
   tone: "accent",
   size: "md",
   showLabel: false,
@@ -45,7 +47,10 @@ const percent = computed(() => Math.round(ratio.value * 100));
         class="zgy-progress__fill"
         :class="[
           `zgy-progress__fill--${tone}`,
-          { 'zgy-progress__fill--indeterminate': indeterminate },
+          {
+            'zgy-progress__fill--indeterminate': indeterminate,
+            'zgy-progress__fill--shimmer': shimmer && !indeterminate,
+          },
         ]"
         :style="indeterminate ? undefined : { transform: `scaleX(${ratio})` }"
       />
@@ -83,7 +88,29 @@ const percent = computed(() => Math.round(ratio.value * 100));
   inset: 0;
   border-radius: inherit;
   transform-origin: left center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  overflow: hidden;
   transition: transform var(--zgy-dur-progress) var(--zgy-ease-standard);
+}
+
+.zgy-progress__fill--shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.28) 50%, transparent 100%);
+  transform: translateX(-100%);
+  animation: zgy-progress-shimmer 2.2s ease-in-out infinite;
+}
+
+[data-zgy-motion="reduced"] .zgy-progress__fill--shimmer::after,
+[data-zgy-quality="minimal"] .zgy-progress__fill--shimmer::after {
+  animation: none;
+  display: none;
+}
+
+@keyframes zgy-progress-shimmer {
+  0% { transform: translateX(-100%); }
+  65%, 100% { transform: translateX(100%); }
 }
 
 .zgy-progress__fill--accent {

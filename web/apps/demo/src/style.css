@@ -152,8 +152,8 @@ body {
 
 .demo-canvas__stage {
   position: relative;
-  width: 860px;
-  height: 410px;
+  width: 760px;
+  height: 360px;
 }
 
 .demo-canvas__svg {

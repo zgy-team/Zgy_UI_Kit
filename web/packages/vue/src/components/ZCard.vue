@@ -79,8 +79,16 @@ const toggle = () => {
         <slot name="actions" />
       </div>
     </header>
-    <div v-show="!collapsible || open" class="zgy-card__body">
-      <slot />
+    <div
+      class="zgy-card__collapse"
+      :class="{ 'zgy-card__collapse--closed': collapsible && !open }"
+      :aria-hidden="collapsible && !open ? 'true' : undefined"
+    >
+      <div class="zgy-card__collapse-inner">
+        <div class="zgy-card__body">
+          <slot />
+        </div>
+      </div>
     </div>
   </section>
 </template>
@@ -120,6 +128,7 @@ const toggle = () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--zgy-sp-md);
   min-width: 0;
 }
@@ -170,13 +179,34 @@ const toggle = () => {
 .zgy-card__actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--zgy-sp-sm);
   flex-shrink: 0;
 }
 
-.zgy-card__body {
+.zgy-card__collapse {
   position: relative;
   z-index: 1;
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--zgy-dur-panel) var(--zgy-ease-standard),
+    opacity var(--zgy-dur-panel) var(--zgy-ease-standard);
+}
+
+.zgy-card__collapse--closed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.zgy-card__collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.zgy-card__body {
   display: flex;
   flex-direction: column;
   gap: var(--zgy-sp-lg);

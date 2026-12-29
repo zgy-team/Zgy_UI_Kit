@@ -16,6 +16,7 @@ import {
   ZTooltip,
   clearToasts,
   pushToast,
+  usePerformanceGuard,
 } from "../index";
 
 afterEach(() => {
@@ -250,10 +251,42 @@ describe("Teleported Overlays inherit scoped theme", () => {
     await nextTick();
     expect(document.body.querySelector('[role="tooltip"]')?.textContent).toContain("Helpful tip");
 
-    pushToast({ title: "Saved", message: "All tokens synced", tone: "success", duration: 0 });
+    const onAction = vi.fn();
+    pushToast({
+      title: "Saved",
+      message: "All tokens synced",
+      tone: "success",
+      duration: 0,
+      action: { label: "Undo", onClick: onAction },
+    });
     await nextTick();
     expect(document.body.querySelector('[role="status"]')?.textContent).toContain("Saved");
+    (document.body.querySelector(".zgy-toast__action") as HTMLButtonElement).click();
+    expect(onAction).toHaveBeenCalledTimes(1);
     wrapper.unmount();
+  });
+
+  it("usePerformanceGuard applies hysteresis without oscillating on isolated spikes", () => {
+    const guard = usePerformanceGuard("auto");
+    expect(guard.tier.value).toBe("full");
+    // Isolated spike is ignored.
+    guard.recordFrameTime(60);
+    guard.recordFrameTime(16);
+    expect(guard.tier.value).toBe("full");
+    // Sustained slow frames downgrade full -> reduced -> minimal.
+    for (let i = 0; i < 4; i += 1) guard.recordFrameTime(45);
+    expect(guard.tier.value).toBe("reduced");
+    for (let i = 0; i < 4; i += 1) guard.recordFrameTime(45);
+    expect(guard.tier.value).toBe("minimal");
+    // Sustained fast frames recover minimal -> reduced.
+    for (let i = 0; i < 8; i += 1) guard.recordFrameTime(12);
+    expect(guard.tier.value).toBe("reduced");
+    expect(guard.snapshot().downgrades).toBe(2);
+    expect(guard.snapshot().recoveries).toBe(1);
+    // Explicit override wins.
+    guard.setMode("full");
+    guard.recordFrameTime(120);
+    expect(guard.tier.value).toBe("full");
   });
 });
 

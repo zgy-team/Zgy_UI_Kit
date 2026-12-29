@@ -65,8 +65,8 @@ const onChange = (e: Event) => {
       @change="onChange"
     />
     <span class="zgy-check__box" aria-hidden="true">
-      <ZIcon v-if="indeterminate" name="minus" :size="11" :stroke-width="2.2" />
-      <ZIcon v-else-if="modelValue" name="check" :size="11" :stroke-width="2.2" />
+      <ZIcon v-if="indeterminate" name="minus" :size="11" :stroke-width="2.2" class="zgy-check__glyph" />
+      <ZIcon v-else-if="modelValue" name="check" :size="11" :stroke-width="2.2" class="zgy-check__glyph" />
     </span>
     <span v-if="label || $slots.default" class="zgy-check__label">
       <slot>{{ label }}</slot>
@@ -162,5 +162,19 @@ const onChange = (e: Event) => {
 .zgy-check--disabled.zgy-check--indeterminate .zgy-check__box {
   background: var(--zgy-disabled);
   border-color: var(--zgy-disabled);
+}
+
+.zgy-check__glyph {
+  animation: zgy-check-pop var(--zgy-dur-selection) var(--zgy-ease-emphasized);
+}
+
+[data-zgy-motion="reduced"] .zgy-check__glyph,
+[data-zgy-quality="minimal"] .zgy-check__glyph {
+  animation: none;
+}
+
+@keyframes zgy-check-pop {
+  from { transform: scale(0.45); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 </style>

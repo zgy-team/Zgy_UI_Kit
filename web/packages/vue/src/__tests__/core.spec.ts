@@ -171,6 +171,10 @@ describe("Core form & display controls", () => {
     expect(marked.findAll(".zgy-slider__mark")).toHaveLength(3);
     await marked.find('[role="slider"]').trigger("dblclick");
     expect(marked.emitted("update:modelValue")?.[0]).toEqual([25]);
+
+    await marked.find('[role="slider"]').trigger("keydown", { key: "ArrowRight" });
+    expect(marked.find(".zgy-slider__bubble").exists()).toBe(true);
+    expect(marked.find(".zgy-slider__bubble").text()).toBe("80");
   });
 
   it("ZCheckbox and ZSwitch handle checked, indeterminate, disabled semantics", async () => {
@@ -213,6 +217,7 @@ describe("Core form & display controls", () => {
     await toggle.trigger("click");
     expect(toggle.attributes("aria-expanded")).toBe("false");
     expect(card.emitted("toggle")?.[0]).toEqual([false]);
+    expect(card.find(".zgy-card__collapse--closed").exists()).toBe(true);
     expect(card.find(".body-copy").exists()).toBe(true);
   });
 

@@ -240,6 +240,10 @@ const firstStyle = computed(() =>
 .zgy-split__grip {
   border-radius: var(--zgy-r-pill);
   background: var(--zgy-border);
+  transition:
+    background-color var(--zgy-dur-hover) var(--zgy-ease-standard),
+    height var(--zgy-dur-hover) var(--zgy-ease-standard),
+    width var(--zgy-dur-hover) var(--zgy-ease-standard);
 }
 
 .zgy-split--horizontal > .zgy-split__handle > .zgy-split__grip {
@@ -250,5 +254,20 @@ const firstStyle = computed(() =>
 .zgy-split--vertical > .zgy-split__handle > .zgy-split__grip {
   width: 28px;
   height: 2px;
+}
+
+.zgy-split__handle:hover > .zgy-split__grip,
+.zgy-split--dragging > .zgy-split__handle > .zgy-split__grip {
+  background: var(--zgy-accent);
+}
+
+.zgy-split--horizontal > .zgy-split__handle:hover > .zgy-split__grip,
+.zgy-split--horizontal.zgy-split--dragging > .zgy-split__handle > .zgy-split__grip {
+  height: 44px;
+}
+
+.zgy-split--vertical > .zgy-split__handle:hover > .zgy-split__grip,
+.zgy-split--vertical.zgy-split--dragging > .zgy-split__handle > .zgy-split__grip {
+  width: 44px;
 }
 </style>

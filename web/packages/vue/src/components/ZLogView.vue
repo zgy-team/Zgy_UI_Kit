@@ -61,6 +61,10 @@ onMounted(() => {
 onBeforeUnmount(() => {
   ro?.disconnect();
   ro = null;
+  if (scrollRaf) {
+    cancelAnimationFrame(scrollRaf);
+    scrollRaf = 0;
+  }
 });
 
 const levelCounts = computed(() => {
@@ -129,11 +133,25 @@ const range = computed(() => {
 const visibleRows = computed(() => filtered.value.slice(range.value.start, range.value.end));
 const offsetY = computed(() => range.value.start * props.rowHeight);
 
+const hasQuery = computed(() => query.value.trim().length > 0);
+let scrollRaf = 0;
+let pendingScrollTop = 0;
+let pendingPinned = props.autoScroll;
+
 const onScroll = (e: Event) => {
   const el = e.target as HTMLElement;
-  scrollTop.value = el.scrollTop;
+  pendingScrollTop = el.scrollTop;
   const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-  pinnedBottom.value = distFromBottom <= props.rowHeight * 1.5;
+  pendingPinned = distFromBottom <= props.rowHeight * 1.5;
+  if (!scrollRaf) {
+    scrollTop.value = pendingScrollTop;
+    pinnedBottom.value = pendingPinned;
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = 0;
+      if (scrollTop.value !== pendingScrollTop) scrollTop.value = pendingScrollTop;
+      if (pinnedBottom.value !== pendingPinned) pinnedBottom.value = pendingPinned;
+    });
+  }
 };
 
 const jumpToLatest = () => {
@@ -213,16 +231,22 @@ const copyAll = () => {
               <span class="zgy-log__time">{{ entry.timestamp }}</span>
               <span class="zgy-log__level">{{ entry.level.toUpperCase() }}</span>
               <span v-if="entry.source" class="zgy-log__source">
-                <template v-for="(part, pIdx) in highlightParts(entry.source)" :key="pIdx">
-                  <mark v-if="part.match" class="zgy-log__mark">{{ part.text }}</mark>
-                  <span v-else>{{ part.text }}</span>
+                <template v-if="hasQuery">
+                  <template v-for="(part, pIdx) in highlightParts(entry.source)" :key="pIdx">
+                    <mark v-if="part.match" class="zgy-log__mark">{{ part.text }}</mark>
+                    <span v-else>{{ part.text }}</span>
+                  </template>
                 </template>
+                <template v-else>{{ entry.source }}</template>
               </span>
-              <span class="zgy-log__msg">
-                <template v-for="(part, pIdx) in highlightParts(entry.message)" :key="pIdx">
-                  <mark v-if="part.match" class="zgy-log__mark">{{ part.text }}</mark>
-                  <span v-else>{{ part.text }}</span>
+              <span class="zgy-log__msg" :title="entry.message">
+                <template v-if="hasQuery">
+                  <template v-for="(part, pIdx) in highlightParts(entry.message)" :key="pIdx">
+                    <mark v-if="part.match" class="zgy-log__mark">{{ part.text }}</mark>
+                    <span v-else>{{ part.text }}</span>
+                  </template>
                 </template>
+                <template v-else>{{ entry.message }}</template>
               </span>
             </div>
           </div>
@@ -332,7 +356,7 @@ const copyAll = () => {
 .zgy-log__viewport {
   position: relative;
   overflow-y: auto;
-  overflow-x: auto;
+  overflow-x: hidden;
   font-family: var(--zgy-font-mono);
   font-size: var(--zgy-fs-small);
 }
@@ -400,6 +424,10 @@ const copyAll = () => {
 
 .zgy-log__msg {
   color: var(--zgy-text);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .zgy-log__mark {

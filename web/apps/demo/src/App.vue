@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import {
   THEMES,
   TOKENS_VERSION,
@@ -181,9 +181,9 @@ interface DemoNode {
   collapsed: boolean;
 }
 const graphNodes = ref<DemoNode[]>([
-  { id: "src", title: "Asset Input", subtitle: "Geometry", x: 36, y: 80, accent: "#6D9BC9", status: "success", collapsed: false },
-  { id: "fx", title: "Surface Filter", subtitle: "Subgraph", x: 320, y: 40, accent: "#6FA88E", status: "running", collapsed: false },
-  { id: "out", title: "Viewport Out", subtitle: "Display", x: 604, y: 120, accent: "#C9A563", status: "idle", collapsed: false },
+  { id: "src", title: "Asset Input", subtitle: "Geometry", x: 18, y: 64, accent: "#6D9BC9", status: "success", collapsed: false },
+  { id: "fx", title: "Surface Filter", subtitle: "Subgraph", x: 266, y: 24, accent: "#6FA88E", status: "running", collapsed: false },
+  { id: "out", title: "Viewport Out", subtitle: "Display", x: 514, y: 92, accent: "#C9A563", status: "idle", collapsed: false },
 ]);
 const selectedNodeId = ref<string | null>("fx");
 const selectedEdgeId = ref<string | null>("e1");
@@ -200,11 +200,29 @@ const graphPath = ref<ZBreadcrumbItem[]>([
   { id: "glass", label: "Glass Core" },
 ]);
 
+const onGlobalKeyDown = (e: KeyboardEvent) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    pickerOpen.value = !pickerOpen.value;
+  }
+};
+
+onMounted(() => {
+  window.addEventListener("keydown", onGlobalKeyDown);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onGlobalKeyDown);
+});
+
 const pickerItems: ZCommandSearchItem[] = [
-  { id: "input", label: "Asset Input", category: "Source", description: "Visual placeholder node", shortcut: "I", icon: "folder" },
-  { id: "filter", label: "Surface Filter", category: "Style", description: "Parameter card node", shortcut: "F", icon: "sliders" },
-  { id: "merge", label: "Merge Node", category: "Utility", description: "Multi-input layout node", shortcut: "M", icon: "node" },
-  { id: "output", label: "Viewport Out", category: "Sink", description: "Terminal preview node", shortcut: "O", icon: "play" },
+  { id: "input", label: "Asset Input", category: "Nodes", description: "Visual placeholder node", shortcut: "I", icon: "folder" },
+  { id: "filter", label: "Surface Filter", category: "Nodes", description: "Parameter card node", shortcut: "F", icon: "sliders" },
+  { id: "merge", label: "Merge Node", category: "Nodes", description: "Multi-input layout node", shortcut: "M", icon: "node" },
+  { id: "output", label: "Viewport Out", category: "Nodes", description: "Terminal preview node", shortcut: "O", icon: "play" },
+  { id: "theme-liquid", label: "Theme: Liquid Glass", category: "Theme", description: "Switch to frosted optical surface", icon: "sparkles" },
+  { id: "theme-daiqing", label: "Theme: Daiqing Flat", category: "Theme", description: "Switch to cool flat palette", icon: "layers" },
+  { id: "theme-heritage", label: "Theme: Heritage Flat", category: "Theme", description: "Switch to warm gold flat palette", icon: "layers" },
 ];
 
 const onNodeDrag = (id: string, delta: { dx: number; dy: number }) => {
@@ -215,6 +233,21 @@ const onNodeDrag = (id: string, delta: { dx: number; dy: number }) => {
 };
 
 const addPickerNode = (item: ZCommandSearchItem) => {
+  if (item.id === "theme-liquid") {
+    theme.value = "liquid-dark";
+    pickerOpen.value = false;
+    return;
+  }
+  if (item.id === "theme-daiqing") {
+    theme.value = "daiqing-dark";
+    pickerOpen.value = false;
+    return;
+  }
+  if (item.id === "theme-heritage") {
+    theme.value = "heritage";
+    pickerOpen.value = false;
+    return;
+  }
   const id = `n-${Date.now()}`;
   graphNodes.value.push({
     id,
@@ -227,6 +260,7 @@ const addPickerNode = (item: ZCommandSearchItem) => {
     collapsed: false,
   });
   selectedNodeId.value = id;
+  page.value = "graph";
   pickerOpen.value = false;
   pushToast({ title: `Added "${item.label}"`, message: "Visual node primitive only", tone: "info" });
 };
@@ -241,17 +275,27 @@ const drillIntoSubgraph = () => {
   }
 };
 
+interface EdgeLink {
+  id: string;
+  from: string;
+  to: string;
+  active?: boolean;
+  label?: string;
+}
+const edgeLinks = ref<EdgeLink[]>([
+  { id: "e1", from: "src", to: "fx", active: true, label: "data" },
+  { id: "e2", from: "fx", to: "out", active: false, label: "out" },
+]);
+
 const edgeCoords = computed(() => {
   const map = new Map(graphNodes.value.map((n) => [n.id, n]));
-  const src = map.get("src");
-  const fx = map.get("fx");
-  const out = map.get("out");
   const list = [];
-  if (src && fx && !deletedEdges.value.has("e1")) {
-    list.push({ id: "e1", x1: src.x + 220, y1: src.y + 62, x2: fx.x, y2: fx.y + 62, active: true, label: "data" });
-  }
-  if (fx && out && !deletedEdges.value.has("e2")) {
-    list.push({ id: "e2", x1: fx.x + 220, y1: fx.y + 62, x2: out.x, y2: out.y + 62, active: false, label: "out" });
+  for (const link of edgeLinks.value) {
+    if (deletedEdges.value.has(link.id)) continue;
+    const a = map.get(link.from);
+    const b = map.get(link.to);
+    if (!a || !b) continue;
+    list.push({ id: link.id, x1: a.x + 220, y1: a.y + 62, x2: b.x, y2: b.y + 62, active: link.active, label: link.label });
   }
   return list;
 });
@@ -259,19 +303,55 @@ const edgeCoords = computed(() => {
 const onDeleteEdge = (id: string) => {
   deletedEdges.value = new Set([...deletedEdges.value, id]);
   if (selectedEdgeId.value === id) selectedEdgeId.value = null;
-  pushToast({ title: `Removed wire ${id}`, tone: "warning" });
+  pushToast({
+    title: `Removed wire ${id}`,
+    tone: "warning",
+    action: {
+      label: "Undo",
+      onClick: () => {
+        const next = new Set(deletedEdges.value);
+        next.delete(id);
+        deletedEdges.value = next;
+      },
+    },
+  });
 };
 
 const onWireStart = (nodeId: string, portId: string) => {
   const node = graphNodes.value.find((n) => n.id === nodeId);
   if (!node) return;
   draftWire.value = {
-    fromId: `${nodeId}:${portId}`,
+    fromId: nodeId,
     x1: node.x + 220,
     y1: node.y + 62,
     x2: node.x + 220,
     y2: node.y + 62,
   };
+  void portId;
+};
+
+const onWireEnd = (targetNodeId: string) => {
+  const pending = draftWire.value;
+  draftWire.value = null;
+  if (!pending || pending.fromId === targetNodeId) return;
+  const exists = edgeLinks.value.some(
+    (e) => e.from === pending.fromId && e.to === targetNodeId && !deletedEdges.value.has(e.id),
+  );
+  if (exists) return;
+  const id = `e-${Date.now()}`;
+  edgeLinks.value.push({ id, from: pending.fromId, to: targetNodeId, label: "wire" });
+  selectedEdgeId.value = id;
+  pushToast({
+    title: "Connected wire",
+    message: `${pending.fromId} → ${targetNodeId}`,
+    tone: "success",
+    action: {
+      label: "Undo",
+      onClick: () => {
+        edgeLinks.value = edgeLinks.value.filter((e) => e.id !== id);
+      },
+    },
+  });
 };
 
 const onCanvasMove = (e: PointerEvent) => {
@@ -404,7 +484,7 @@ const swatches = computed(() => {
                 <ZBadge tone="warning">Liquid Glass Optical</ZBadge>
                 <ZBadge tone="danger">Zero Global CSS</ZBadge>
               </div>
-              <ZProgress :value="sliderVal" :max="100" show-label />
+              <ZProgress :value="sliderVal" :max="100" show-label shimmer />
               <div class="demo-swatch-grid">
                 <div v-for="[name, color] in swatches" :key="name" class="demo-swatch">
                   <div class="demo-swatch__chip" :style="{ background: color }" />
@@ -457,7 +537,7 @@ const swatches = computed(() => {
                     show-value
                     aria-label="Opacity"
                   />
-                  <ZTextarea v-model="noteVal" :rows="2" />
+                  <ZTextarea v-model="noteVal" :rows="3" />
                 </div>
               </ZCard>
             </div>
@@ -515,7 +595,7 @@ const swatches = computed(() => {
             </ZCard>
 
             <ZCard title="Responsive Split Pane" subtitle="Auto-stacks vertically below 480px; double-click handle to reset">
-              <div style="height: 180px">
+              <div style="min-height: 224px">
                 <ZSplitPane v-model="splitRatio">
                   <template #first>
                     <ZCard variant="inset" title="Target Host" :padded="true">
@@ -645,7 +725,17 @@ const swatches = computed(() => {
                     @drag="onNodeDrag"
                   >
                     <template #inputs>
-                      <ZGraphPort id="in" direction="input" label="In" type-label="any" tone="data" :multi="node.id === 'out'" :connected="node.id !== 'src'" />
+                      <ZGraphPort
+                        id="in"
+                        direction="input"
+                        label="In"
+                        type-label="any"
+                        tone="data"
+                        :multi="node.id === 'out'"
+                        :compatible="Boolean(draftWire && draftWire.fromId !== node.id)"
+                        :connected="node.id !== 'src'"
+                        @connect-end="onWireEnd(node.id)"
+                      />
                     </template>
                     <template #outputs>
                       <ZGraphPort id="out" direction="output" label="Out" tone="num" :connected="node.id !== 'out'" @connect-start="onWireStart(node.id, $event)" />

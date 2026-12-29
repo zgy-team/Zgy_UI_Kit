@@ -38,19 +38,12 @@ const updateThumb = () => {
     thumbStyle.value = { opacity: "0" };
     return;
   }
-  if (props.variant === "segment") {
-    thumbStyle.value = {
-      opacity: "1",
-      width: `${el.offsetWidth}px`,
-      transform: `translate3d(${el.offsetLeft}px, 0, 0)`,
-    };
-  } else {
-    thumbStyle.value = {
-      opacity: "1",
-      width: `${el.offsetWidth}px`,
-      transform: `translate3d(${el.offsetLeft}px, 0, 0)`,
-    };
-  }
+  thumbStyle.value = {
+    opacity: "1",
+    width: `${el.offsetWidth}px`,
+    transform: `translate3d(${el.offsetLeft}px, 0, 0)`,
+  };
+  el.scrollIntoView?.({ block: "nearest", inline: "nearest" });
 };
 
 onMounted(() => {

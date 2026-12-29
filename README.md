@@ -9,7 +9,7 @@
 为独立桌面软件（优先 **Vue 3 + TypeScript / Tauri**）与传统 Python/DCC 工具（**PySide2 / PySide6**）提供统一设计令牌、克制磨砂玻璃与精致扁平主题。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.13.3-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.13.4-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Web](https://img.shields.io/badge/Web-Vue%203%20%7C%20TypeScript-4D78A8)](docs/web-guide.md)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#python--pyside-快速开始)
 
@@ -68,7 +68,7 @@ import { ZThemeProvider, ZCard, ZButton } from "@zgy-ui/vue";
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本（无 Node / Web 依赖）：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.13.3"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.13.4"
 ```
 
 ```python
@@ -89,6 +89,7 @@ window.show()
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **1.13.4** | 精雕视觉与手感：`base.css` 聚焦环、玻璃顶光衰减、卡片平滑折叠、`ZSwitch` 弹性拉伸、`ZCheckbox` 弹入、`ZSlider` 浮动数值气泡、`ZProgress` 微光泽、Toast 动作按钮与倒计时进度线、`usePerformanceGuard` 自适应守卫、列表/日志 rAF 滚动合并与零分配快路径；固化 6 步发版流程进 `AGENTS.md` |
 | **1.13.3** | 精修节点编辑器纯视觉原语：缩放感知拖拽与锁定、`multi` 胶囊端口与类型徽章、反向回环/草稿/箭头/可删除连线、`ZBreadcrumb` 溢出下拉、`ZCommandSearch` 模糊匹配分组；升级交互演示站 |
 | **1.13.2** | 深化桌面级交互：`ZMenu` 嵌套子菜单与右键触发、`ZSelect` 分组/清除/尺寸/首字母定位、`ZNumberInput` 标签拖曳微调与滚轮、`ZSlider` 刻度与双击复位、`ZList` 多选与动态高度、`ZLogView` 安全搜索高亮/级别计数/回到最新、`ZDialog` 尺寸预设、`ZTooltip` 智能避让翻转 |
 | **1.13.1** | 精修 Web **Liquid Glass** 定向折射发丝边与半透晶面控件；为弹层/菜单/对话框/Tooltip/Toast 接入可打断 GPU 过渡；修复侧栏与标签页首帧指示器滑动闪烁；统一数字 `tabular-nums` |

@@ -192,6 +192,7 @@ const onKeyDown = (e: KeyboardEvent) => {
   color: var(--zgy-text);
   outline: none;
   user-select: none;
+  contain: layout style;
   will-change: transform;
   transition:
     border-color var(--zgy-dur-hover) var(--zgy-ease-standard),
@@ -225,6 +226,7 @@ const onKeyDown = (e: KeyboardEvent) => {
 .zgy-gnode--dragging {
   cursor: grabbing;
   z-index: 20;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52), 0 0 0 1px var(--zgy-node-accent);
 }
 
 .zgy-gnode--disabled {
@@ -248,6 +250,7 @@ const onKeyDown = (e: KeyboardEvent) => {
   align-items: center;
   gap: var(--zgy-sp-sm);
   padding: 8px 10px;
+  background: color-mix(in srgb, var(--zgy-node-accent) 9%, transparent);
   border-bottom: 1px solid var(--zgy-hairline);
   cursor: grab;
 }
