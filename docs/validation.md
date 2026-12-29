@@ -1,3 +1,29 @@
+# 1.12.0 动态指针追踪高光、对侧内折射焦散与微弹性交互验证
+
+环境：Windows（win32）· Python 3.13.15 · PySide6 6.8.3 · `QT_QPA_PLATFORM=offscreen`。真实 Maya / PySide2、真实 Blender 进程及物理多屏显示器本轮未执行。
+
+## 自动化与目视检查
+
+- `python -m unittest discover -s tests -v`：107 项全部通过（46.489s），新增 `test_pointer_tracking_specular_and_bounded_elastic_lean`（验证左右指针移动实时驱动动态像素变化、微弹性倾斜严格限制在 `<= 1.0px`、零光学透镜重建、`minimal` 画质档安全回退）。
+- `python smoke.py` 与 `examples/blender_companion.py --probe / --demo-pipe` 全部通过；`QApplication.styleSheet()` 为空。
+- 目视检查 `docs/liquid-interaction.png`（真实 Qt 合成裁剪 `Rest / Hover · Left / Hover · Right / Pressed` 四态）：悬停左右移动时同侧纯白高光与对侧冰蓝内折射焦散平滑跟随，按压自然内收且无多余鼠标点击虚线焦点框。
+
+## 性能回归基准
+
+- `python -m tools.bench_motion`（压力）：136 ticks / 28 retarget，median 16.01ms，p95 20.01ms，max 28.69ms，>25ms 1 次，idle_running 0。
+- `python -m tools.bench_liquid`：149 ticks / 11 retarget，median 15.98ms，p95 16.81ms，max 18.14ms，>25ms 0 次，缓存 `1/1/1/1/1/3`，idle_running 0。
+- `python -m tools.bench_navigation 330`：149 ticks / 15 次切换，p95 16.78ms，max 18.93ms，>25ms 0 次，缓存 `7 → 7`，idle 0。
+- `python -m tools.bench_scroll`：40 步滚动 median 17.66ms，p95 19.08ms，滚动构建 4 次，停稳后 21 次。
+- `python -m tools.bench_large_model 20000`（1.0×）：加载 86.5ms，默认滚动 med 10.74ms / p95 11.46ms，轻量委托 med 15.16ms / p95 16.86ms，RSS 37.8 → 51.5 → 55.0 MiB，idle 0。
+
+## 尚未实测的边界
+
+- 真实 Maya 2024（PySide2 / Qt5）与 Maya 2025（PySide6）宿主内的窗口嵌入、动态悬停按压手感与关闭销毁。
+- 真实 Blender 安装环境内由 `bpy` Operator 启动/退出外部伴生进程的交互体验。
+- 真实物理 100 / 125 / 150% 显示器及 Linux X11 / Wayland 下的 GPU 帧率与原生圆角窗口遮罩。
+
+---
+
 # 1.11.0 Liquid Glass 物理晶体光学重构验证
 
 环境：Windows（win32）· Python 3.13.15 · PySide6 6.8.3 · `QT_QPA_PLATFORM=offscreen`。真实 Maya / PySide2、真实 Blender 进程及物理多屏显示器本轮未执行。

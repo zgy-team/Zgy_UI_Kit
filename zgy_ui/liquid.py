@@ -274,6 +274,17 @@ class LiquidButton(w.QAbstractButton):
         self._interaction=InteractionState(self)
         self._press=self._interaction.press
         self._hover=self._interaction.hover
+        self._keyboard_focus=False
+
+    def focusInEvent(self,event):
+        self._keyboard_focus=event.reason()!=c.Qt.MouseFocusReason
+        super().focusInEvent(event);self.update()
+
+    def focusOutEvent(self,event):
+        self._keyboard_focus=False;super().focusOutEvent(event);self.update()
+
+    def mousePressEvent(self,event):
+        self._keyboard_focus=False;super().mousePressEvent(event)
 
     def sizeHint(self):return c.QSize(max(100,g.QFontMetrics(self.font()).horizontalAdvance(self.text())+36),43)
     def hideEvent(self,event):
@@ -306,8 +317,8 @@ class LiquidButton(w.QAbstractButton):
             else:
                 p.drawRoundedRect(surface,surface.height()/2,surface.height()/2)
         paint_feedback(p,surface,surface.height()/2,self._interaction)
-        if self.hasFocus():
-            p.setPen(g.QPen(g.QColor(t["accent"]),1.,c.Qt.DotLine));p.setBrush(c.Qt.NoBrush)
+        if self.hasFocus() and self._keyboard_focus:
+            p.setPen(g.QPen(g.QColor(t["accent"]),1.1));p.setBrush(c.Qt.NoBrush)
             p.drawRoundedRect(r.adjusted(1,1,-1,-1),r.height()/2,r.height()/2)
         font=g.QFont(self.font());font.setBold(True);p.setFont(font)
         p.setPen(g.QColor(t["text"] if self.isEnabled() else t["disabled"]))

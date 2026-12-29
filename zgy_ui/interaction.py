@@ -2,6 +2,7 @@
 """Small, app-scoped optical feedback. Geometry and hit targets never move."""
 from .qt import QtCore as c,QtGui as g,QtWidgets as w
 from .motion import MotionValue
+from .performance import quality_tier
 from .theme import theme_for,is_liquid
 
 
@@ -66,22 +67,35 @@ class InteractionState(c.QObject):
 
 
 def surface_rect(rect,feedback):
-    """Presentation-only 1–2 logical-pixel lift/compression, no layout changes."""
+    """Presentation-only 1–2 logical-pixel lift, elastic lean and compression.
+
+    Geometry and native hit targets never move. Idle returns ``rect`` verbatim.
+    """
     press=_clamp(feedback.press.value)
     hover=_clamp(feedback.hover.value)*(1.-press)
     r=c.QRectF(rect)
     dx=min(2.0,r.width()*.019)*press
     dy=min(1.5,r.height()*.038)*press
     r.adjust(dx,dy,-dx,-dy)
+    # Subtle magnetic elasticity toward pointer on hover (liquid-glass-react style),
+    # strictly bounded below 0.9px and zero at rest or during release rebound.
+    pull_x=0.
+    pull_y=0.
+    if hover>.001 and r.width()>4 and r.height()>4:
+        center=r.center()
+        nx=max(-1.,min(1.,(feedback.point.x()-center.x())/(r.width()*.5)))
+        ny=max(-1.,min(1.,(feedback.point.y()-center.y())/(r.height()*.5)))
+        pull_x=.85*nx*hover
+        pull_y=.40*ny*hover
     # OutBack may briefly cross zero on release. Preserve a tiny rebound
     # in translation instead of clipping it into a dead stop.
     rebound=max(0.,min(.12,-feedback.press.value))
-    r.translate(0.,.85*press-.55*hover-1.6*rebound)
+    r.translate(pull_x,.85*press-.55*hover+pull_y-1.6*rebound)
     return r
 
 
 def paint_feedback(painter,rect,radius,feedback,primary=False,quiet=False,point=None):
-    """A local moving highlight and inner pressure shading, clipped to glass."""
+    """Pointer-tracking crystal specular, opposing caustic rim and press depth."""
     if not feedback.widget.isEnabled():return
     hover=_clamp(feedback.hover.value);press=_clamp(feedback.press.value)
     if hover<=.001 and press<=.001:return
@@ -90,43 +104,58 @@ def paint_feedback(painter,rect,radius,feedback,primary=False,quiet=False,point=
     radius=max(1.,min(float(radius),r.width()/2,r.height()/2))
     point=feedback.point if point is None else point
     point=point if r.contains(point) else r.center()
-    if not is_liquid(feedback.widget):
-        # Flat themes retain responsive semantic feedback without optical glints.
+    tier=quality_tier(feedback.widget)
+    if not is_liquid(feedback.widget) or tier=="minimal":
+        # Flat themes and minimal-quality mode keep crisp semantic feedback without glints.
         painter.save();painter.setPen(c.Qt.NoPen)
         shade=g.QColor(theme_for(feedback.widget)["accent"]);shade.setAlpha(int(13*hover+18*press))
         painter.setBrush(shade);painter.drawRoundedRect(r,radius,radius);painter.restore();return
-    # The light follows local pointer motion, not a captured frame or desktop.
+    # Local pointer coordinates only (never desktop/host capture).
     p=c.QPointF(max(r.left(),min(r.right(),point.x())),max(r.top(),min(r.bottom(),point.y())))
+    center=r.center()
+    # Diametrically opposite rim point catches refracted internal counter-bounce.
+    opp=c.QPointF(max(r.left(),min(r.right(),2.*center.x()-p.x())),
+                  max(r.top(),min(r.bottom(),2.*center.y()-p.y())))
     path=g.QPainterPath();path.addRoundedRect(r,radius,radius)
     painter.save();painter.setClipPath(path,c.Qt.IntersectClip)
-    falloff=max(14.,min(r.width()*.58,r.height()*1.9))
-    tokens=theme_for(feedback.widget)
-    light_theme=g.QColor(tokens["canvas"]).lightnessF()>.55
-    # A broad, soft glow and a smaller focal reflection move together.
-    # Light themes need less white; a tiny cool shadow defines the pressure.
+    falloff=max(16.,min(r.width()*.60,r.height()*1.95))
+    scale=.62 if quiet else 1.
+
+    # 1. Pure achromatic crystal specular tracking the pointer.
     glint=g.QRadialGradient(p,falloff)
-    peak=(18 if primary else 32)*hover+9*press
-    peak*=.72 if light_theme else 1.
-    if quiet:peak*=.65
-    light=g.QColor(235,248,255,int(min(52,peak)))
-    glint.setColorAt(0,light);light.setAlpha(int(light.alpha()*.30));glint.setColorAt(.48,light)
+    peak=((20 if primary else 34)*hover+10*press)*scale
+    light=g.QColor(255,255,255,int(min(54,peak)))
+    glint.setColorAt(0,light);light.setAlpha(int(light.alpha()*.28));glint.setColorAt(.46,light)
     light.setAlpha(0);glint.setColorAt(1,light)
     painter.fillRect(r,glint)
-    focal=g.QRadialGradient(p,max(8.,falloff*.38))
-    bright=g.QColor(255,255,255,int((14 if primary else 20)*hover*(.65 if quiet else 1.)))
+
+    focal=g.QRadialGradient(p,max(8.,falloff*.36))
+    bright=g.QColor(255,255,255,int((16 if primary else 26)*hover*scale))
     focal.setColorAt(0,bright);bright.setAlpha(0);focal.setColorAt(1,bright)
     painter.fillRect(r,focal)
+
+    # 2. Internal press occlusion + crisp bottom rebound glow when depressed.
     if press>.001:
         shade=g.QLinearGradient(r.left(),r.top(),r.left(),r.bottom())
-        darkness=g.QColor(0,8,16,int((18 if primary else 25)*press))
-        shade.setColorAt(0,darkness);darkness.setAlpha(0);shade.setColorAt(.56,darkness)
-        darkness.setAlpha(int(8*press));shade.setColorAt(1,darkness)
+        darkness=g.QColor(0,0,0,int((24 if primary else 34)*press))
+        shade.setColorAt(0,darkness);darkness.setAlpha(0);shade.setColorAt(.52,darkness)
+        bounce=g.QColor(255,255,255,int(14*press))
+        shade.setColorAt(1,bounce)
         painter.fillRect(r,shade)
-    # Bright only in the immediate pointer neighborhood. A real edge glint,
-    # not an always-on or glowing uniform outline.
-    rim=g.QRadialGradient(p,max(14.,falloff*.85))
-    edge=g.QColor(236,249,255,int((72 if not quiet else 42)*hover+24*press))
-    rim.setColorAt(0,edge);edge.setAlpha(0);rim.setColorAt(1,edge)
-    painter.setPen(g.QPen(g.QBrush(rim),1.0));painter.setBrush(c.Qt.NoBrush)
-    painter.drawRoundedRect(r.adjusted(.6,.6,-.6,-.6),max(1.,radius-.6),max(1.,radius-.6))
+
+    # 3. Direct pointer-side grazing Fresnel rim catchlight (pure crystal white).
+    rim=g.QRadialGradient(p,max(16.,falloff*.90))
+    edge=g.QColor(255,255,255,int((96 if not quiet else 52)*hover+32*press))
+    rim.setColorAt(0,edge);edge.setAlpha(int(edge.alpha()*.25));rim.setColorAt(.55,edge)
+    edge.setAlpha(0);rim.setColorAt(1,edge)
+    painter.setPen(g.QPen(g.QBrush(rim),1.05));painter.setBrush(c.Qt.NoBrush)
+    painter.drawRoundedRect(r.adjusted(.55,.55,-.55,-.55),max(1.,radius-.55),max(1.,radius-.55))
+
+    # 4. Opposing-rim refracted counter-caustic & subtle prism tint (full tier).
+    if tier=="full" and not quiet:
+        opp_rim=g.QRadialGradient(opp,max(14.,falloff*.75))
+        opp_c=g.QColor(195,235,255,int(46*hover+20*press))
+        opp_rim.setColorAt(0,opp_c);opp_c.setAlpha(0);opp_rim.setColorAt(1,opp_c)
+        painter.setPen(g.QPen(g.QBrush(opp_rim),.95))
+        painter.drawRoundedRect(r.adjusted(1.1,1.1,-1.1,-1.1),max(1.,radius-1.1),max(1.,radius-1.1))
     painter.restore()

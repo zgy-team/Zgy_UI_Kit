@@ -153,6 +153,48 @@ wait(165); shot("hover")
 QTest.mousePress(b, c.Qt.LeftButton, c.Qt.NoModifier, point); wait(105); shot("press")
 QTest.mouseRelease(b, c.Qt.LeftButton, c.Qt.NoModifier, point); wait(90); shot("release")
 wait(250); shot("settled")
+
+# Build an annotated 4-state real-Qt interaction strip (Rest / Hover Left / Hover Right / Press).
+strip_btn = root.findChild(LiquidButton)
+if strip_btn is not None:
+    strip_btn._interaction.reset(); wait(40)
+    captures = []
+    def grab_btn(label_text):
+        pos = strip_btn.mapTo(root, c.QPoint(0, 0))
+        crop = c.QRect(pos.x() - 6, pos.y() - 6, strip_btn.width() + 12, strip_btn.height() + 12)
+        captures.append((label_text, root.grab(crop)))
+    grab_btn("Rest")
+    left_pt = c.QPoint(22, strip_btn.height() // 2)
+    APP.sendEvent(strip_btn, g.QEnterEvent(c.QPointF(left_pt), c.QPointF(left_pt), c.QPointF(strip_btn.mapToGlobal(left_pt))))
+    APP.sendEvent(strip_btn, g.QMouseEvent(c.QEvent.MouseMove, c.QPointF(left_pt), c.QPointF(strip_btn.mapToGlobal(left_pt)),
+                                           c.Qt.NoButton, c.Qt.NoButton, c.Qt.NoModifier))
+    wait(180); grab_btn("Hover · Left")
+    right_pt = c.QPoint(strip_btn.width() - 22, strip_btn.height() // 2)
+    APP.sendEvent(strip_btn, g.QMouseEvent(c.QEvent.MouseMove, c.QPointF(right_pt), c.QPointF(strip_btn.mapToGlobal(right_pt)),
+                                           c.Qt.NoButton, c.Qt.NoButton, c.Qt.NoModifier))
+    wait(40); grab_btn("Hover · Right")
+    QTest.mousePress(strip_btn, c.Qt.LeftButton, c.Qt.NoModifier, strip_btn.rect().center())
+    wait(110); grab_btn("Pressed")
+    QTest.mouseRelease(strip_btn, c.Qt.LeftButton, c.Qt.NoModifier, strip_btn.rect().center())
+    APP.sendEvent(strip_btn, c.QEvent(c.QEvent.Leave)); wait(240)
+
+    cell_w = max(pm.width() for _, pm in captures) + 28
+    cell_h = max(pm.height() for _, pm in captures) + 46
+    sheet = g.QImage(cell_w * len(captures) + 24, cell_h + 24, g.QImage.Format_RGBA8888)
+    sheet.fill(g.QColor("#090C11"))
+    sp = g.QPainter(sheet); sp.setRenderHint(g.QPainter.Antialiasing, True)
+    lbl_font = g.QFont(app.font()); lbl_font.setPixelSize(11); sp.setFont(lbl_font)
+    for i, (caption, pm) in enumerate(captures):
+        x0 = 12 + i * cell_w
+        card_r = c.QRectF(x0 + 4, 12, cell_w - 8, cell_h)
+        sp.setPen(g.QPen(g.QColor(255, 255, 255, 32), 1.0))
+        sp.setBrush(g.QColor("#141922"))
+        sp.drawRoundedRect(card_r, 12, 12)
+        sp.drawPixmap(int(x0 + (cell_w - pm.width()) / 2), 24, pm)
+        sp.setPen(g.QColor("#B2BECE"))
+        sp.drawText(c.QRectF(x0, 28 + pm.height(), cell_w, 22), c.Qt.AlignCenter, caption)
+    sp.end()
+    sheet.save(str(out / "liquid-interaction.png"))
 root.close()
 
 # --- second studio sheet: tabs, splitter, tree, table, elided text, menu & dialog ---

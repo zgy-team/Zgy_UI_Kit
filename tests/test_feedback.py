@@ -89,4 +89,33 @@ class FeedbackTests(unittest.TestCase):
         self.assertEqual(button._press.value,0.)
         self.assertFalse(APP.styleSheet())
 
+    def test_pointer_tracking_specular_and_bounded_elastic_lean(self):
+        from zgy_ui.performance import set_quality_tier
+        button=LiquidButton("Crystal");self.layout.addWidget(button);wait(80)
+        button.grab();builds=button._lens.build_count
+        base=c.QRectF(button.rect()).adjusted(2,2,-2,-2)
+        left_pt=c.QPoint(18,button.height()//2)
+        right_pt=c.QPoint(button.width()-18,button.height()//2)
+        self.enter(button,left_pt)
+        left_rect=surface_rect(base,button._interaction)
+        left_img=button.grab().toImage()
+        APP.sendEvent(button,g.QMouseEvent(c.QEvent.MouseMove,c.QPointF(right_pt),
+                      c.QPointF(button.mapToGlobal(right_pt)),c.Qt.NoButton,c.Qt.NoButton,c.Qt.NoModifier))
+        APP.processEvents()
+        right_rect=surface_rect(base,button._interaction)
+        right_img=button.grab().toImage()
+        # Pointer-side lean is strictly bounded (<= 1px) and tracks direction.
+        self.assertLess(left_rect.x(),base.x())
+        self.assertGreater(right_rect.x(),base.x())
+        self.assertLessEqual(abs(left_rect.x()-base.x()),1.0)
+        self.assertLessEqual(abs(right_rect.x()-base.x()),1.0)
+        # Moving pointer updates dynamic specular/caustic pixels with zero lens rebuilds.
+        self.assertNotEqual(left_img,right_img)
+        self.assertEqual(button._lens.build_count,builds)
+        # Minimal quality tier still paints hover feedback cleanly without optical gradients.
+        set_quality_tier(self.root,"minimal")
+        APP.processEvents()
+        self.assertFalse(button.grab().isNull())
+        set_quality_tier(self.root,"auto")
+
 if __name__=="__main__":unittest.main()

@@ -1,5 +1,12 @@
 # 更新记录
 
+## 1.12.0 · 动态指针追踪高光、对侧内折射焦散与微弹性交互
+- **Liquid Glass 动态光学交互升级**（`zgy_ui/interaction.py`、`zgy_ui/liquid.py`）：
+  - `surface_rect()` 引入悬停指针方向微弹性倾斜（严格限定 `<= 0.85px` 视觉位移，零布局跳动、零命中区域偏移，静止与释放回弹归零）。
+  - `paint_feedback()` 升级为纯白晶体指针高光 + 同侧锐利菲涅耳缘高光 + 对侧弧面内折射焦散回光（仅在 `full` 画质启用，`minimal` 档自动回退为轻量纯色反馈），按压时叠加顶部内压暗影与底缘回弹亮边；移动指针不触发任何透镜重建。
+  - `LiquidButton` 统一为仅键盘聚焦显示清晰焦点框（与 `MotionButton`、`LiquidComboBox` 一致），消除鼠标点击按压时多余的虚线外框。
+- 新增真实 Qt 四态交互对照图 `docs/liquid-interaction.png`（`Rest / Hover · Left / Hover · Right / Pressed`）与 `test_pointer_tracking_specular_and_bounded_elastic_lean` 回归测试。
+
 ## 1.11.0 · Liquid Glass 物理晶体光学重构
 - **第一性原理重构 Liquid Glass 光学模型**（彻底移除浑浊蓝雾渐变与塑料光泽感，对标真实光学玻璃与 `liquid-glass-react`）：
   - `zgy_ui/liquid.py`：`lens_map` 改用物理凸超椭圆（convex squircle）曲面导数结合斯涅尔定律（高折射晶体 `n=1.68`）计算弯边折射位移，保证中心区域位移严格为 `0.0`（文字零畸变），弯边呈现自然流体拉伸与放大；`render_lens` 采用无色差烟晶透射（不再叠加浑浊蓝漆）、1.5–3px 内全反射（TIR）暗边厚度、135° / 315° 对角双菲涅耳锐利高光与弯角微棱镜色散（`saturation=1.42`）。
