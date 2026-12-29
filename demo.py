@@ -5,8 +5,12 @@ from zgy_ui.qt import QtCore as c, QtGui as g, QtWidgets as w
 from zgy_ui import __version__
 from zgy_ui.theme import THEME_IDS, THEMES, apply_theme
 from zgy_ui.motion import set_motion_scale
+from zgy_ui.performance import QUALITY_MODES, performance_snapshot, set_quality_tier
 from zgy_ui.liquid import LiquidComboBox
-from zgy_ui.controls import SearchField, MotionSlider, EmptyState, Divider, GlassSplitter, ElidedLabel
+from zgy_ui.controls import (
+    SearchField, MotionSlider, EmptyState, Divider,
+    GlassSplitter, ElidedLabel, CompactItemDelegate, StatusBadge,
+)
 from zgy_ui.overlays import GlassMenu, GlassDialog, confirm_dialog, message_dialog, attach_tooltip
 from zgy_ui.widgets import SidebarPages, GlassCard, GlassCheckBox, label, button, row, scroll_page
 from zgy_ui.components import AnimatedSwitch, AnimatedProgressBar, CollapsiblePanel, ToastBar
@@ -81,8 +85,16 @@ def build_demo():
     theme.setAccessibleName("界面主题")
     for identifier in THEME_IDS:
         theme.addItem(THEMES[identifier]["label"])
+    quality = LiquidComboBox()
+    quality.setMinimumWidth(92)
+    quality.setAccessibleName("渲染画质")
+    quality_labels = {"auto": "画质·自动", "full": "画质·完整", "reduced": "画质·精简", "minimal": "画质·极简"}
+    for mode in QUALITY_MODES:
+        quality.addItem(quality_labels[mode], mode)
+    attach_tooltip(quality, "按窗口切换光学与动效画质档位，默认自动按真实帧耗时降级与恢复。")
     settings_layout.addStretch(1)
     settings_layout.addWidget(theme, 0, c.Qt.AlignVCenter)
+    settings_layout.addWidget(quality, 0, c.Qt.AlignVCenter)
     reduce = AnimatedSwitch("动效")
     reduce.setChecked(True)
     reduce.setToolTip("关闭后所有自定义动效立即完成")
@@ -179,6 +191,11 @@ def build_demo():
         check = GlassCheckBox(name)
         check.setChecked(checked)
         options.addWidget(check)
+    options.addSpacing(8)
+    for name, checked in (("标准采样", True), ("高精度", False)):
+        radio = w.QRadioButton(name)
+        radio.setChecked(checked)
+        options.addWidget(radio)
     options.addStretch(1)
     form.content.addLayout(options)
 
@@ -253,6 +270,7 @@ def build_demo():
     tree.setHeaderLabels(["组件分类"])
     tree.setAccessibleName("组件分类树")
     tree.setMinimumHeight(210)
+    tree.setItemDelegate(CompactItemDelegate(tree))
     for group_name, children in (
         ("表单与输入", ("SearchField", "MotionSlider", "LiquidComboBox")),
         ("数据与容器", ("GlassSplitter", "QTreeWidget", "QTableWidget")),
@@ -284,6 +302,7 @@ def build_demo():
         for col_idx, val in enumerate(row_vals):
             table.setItem(row_idx, col_idx, w.QTableWidgetItem(val))
     table.setSortingEnabled(True)
+    table.setItemDelegate(CompactItemDelegate(table))
     table.setColumnWidth(0, 140)
     table.setColumnWidth(1, 100)
     table.selectRow(0)
@@ -311,8 +330,11 @@ def build_demo():
     disabled_button = button("已禁用", lambda: None, "primary")
     disabled_button.setEnabled(False)
     state_row = row(states.content, button("主要操作", lambda: None, "primary"), button("次要操作", lambda: None, "accentOutline"),
-                    button("幽灵操作", lambda: None, "ghost"), disabled_button)
+                    button("幽灵操作", lambda: None, "ghost"), button("危险操作", lambda: None, "danger"), disabled_button)
     state_row.addStretch(1)
+    badges = row(states.content, StatusBadge("中性", "neutral"), StatusBadge("信息", "info"),
+                 StatusBadge("已完成", "success"), StatusBadge("警告", "warning"), StatusBadge("失败", "danger"))
+    badges.addStretch(1)
     states.content.addWidget(Divider())
     states.content.addWidget(label("进度状态", "fieldLabel", False))
     second = AnimatedProgressBar()
@@ -373,13 +395,34 @@ def build_demo():
     attach_tooltip(info_btn, "打开模态提示弹窗，验证 Esc / Enter 原生语义与主题同步。")
     overlay_row = row(overlays_card.content, menu_btn, confirm_btn, info_btn)
     overlay_row.addStretch(1)
+    overlays_card.content.addWidget(Divider())
+    perf_status = ElidedLabel("", c.Qt.ElideRight, "status")
+
+    def refresh_perf():
+        snap = performance_snapshot(root)
+        perf_status.setText(
+            "画质模式：{} · 当前档位：{} · 采样 {} · p95 {:.1f}ms · 降级 {} / 恢复 {}".format(
+                snap["mode"], snap["tier"], snap["samples"], snap["p95_ms"],
+                snap["degrade_count"], snap["recover_count"],
+            )
+        )
+
+    perf_row = row(overlays_card.content, perf_status, button("刷新状态", refresh_perf, "ghost"))
+    perf_row.setStretch(0, 1)
     col.addWidget(overlays_card)
     col.addWidget(toast)
     col.addStretch(1)
     nav.addTab(page, "队列", "queue")
 
+    def on_quality_changed(idx):
+        mode = quality.itemData(idx) or "auto"
+        set_quality_tier(root, mode)
+        refresh_perf()
+
+    quality.currentIndexChanged.connect(on_quality_changed)
     theme.currentIndexChanged.connect(lambda value: apply_theme(root, THEME_IDS[value]))
     apply_theme(root, THEME_IDS[0])
+    refresh_perf()
     return root
 
 

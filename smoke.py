@@ -1,8 +1,10 @@
 """Run with QT_QPA_PLATFORM=offscreen python smoke.py."""
 from zgy_ui.qt import QtWidgets
 from zgy_ui.theme import THEME_IDS, apply_theme
+from zgy_ui.performance import quality_tier
 from zgy_ui.widgets import SidebarPages
 from zgy_ui.controls import SearchField, EmptyState, GlassSplitter, ElidedLabel
+from zgy_ui.liquid import LiquidComboBox
 from zgy_ui.overlays import GlassMenu, confirm_dialog
 from demo import build_demo
 
@@ -78,6 +80,15 @@ assert not dlg.grab().isNull()
 dlg.reject()
 dlg.deleteLater()
 app.processEvents()
+
+# Quality-tier selector smoke (auto / full / reduced / minimal -> auto).
+quality_box = next(x for x in window.findChildren(LiquidComboBox) if x.accessibleName() == "渲染画质")
+for idx, expected in ((1, "full"), (2, "reduced"), (3, "minimal"), (0, "full")):
+    quality_box.setCurrentIndex(idx)
+    app.processEvents()
+    assert quality_tier(window) == expected, (idx, quality_tier(window))
+    assert not window.grab().isNull()
+
 assert not app.styleSheet()
-print("Standalone UI kit, 3 themes x 3 responsive sizes, 4 tabs, data views and overlays PASS")
+print("Standalone UI kit, 3 themes x 3 responsive sizes, 4 tabs, data views, overlays and quality tiers PASS")
 window.close()

@@ -98,7 +98,18 @@ def _channel(image,index,x,y):
     return values[y0,x0]*(1-a)*(1-b)+values[y0,x0+1]*a*(1-b)+values[y0+1,x0]*(1-a)*b+values[y0+1,x0+1]*a*b
 
 
-def render_lens(backdrop,rect,radius=21.,readable=False,strength=21.,quality="full"):
+def _saturate(color, factor):
+    """Luminance-preserving saturation boost (Rec.709), inspired by liquid-glass-react."""
+    if abs(factor - 1.0) < 1e-3:
+        return color
+    luma = (color[..., 0:1] * np.float32(0.2126)
+            + color[..., 1:2] * np.float32(0.7152)
+            + color[..., 2:3] * np.float32(0.0722))
+    return np.clip(luma + (color - luma) * np.float32(factor), 0.0, 255.0)
+
+
+def render_lens(backdrop,rect,radius=21.,readable=False,strength=21.,quality="full",
+                saturation=1.35,aberration=1.0):
     """Render one cached lens, in app-root coordinates. Returns QPixmap or None."""
     if np is None or quality=="minimal":return None
     # Source and geometry are static during material generation. Interactive
@@ -118,46 +129,74 @@ def render_lens(backdrop,rect,radius=21.,readable=False,strength=21.,quality="fu
     sx=(rgb.shape[1]-1)/max(1,backdrop.root.width())
     sy=(rgb.shape[0]-1)/max(1,backdrop.root.height())
     # Opposite radial refraction across the near perimeter reproduces bending,
-    # with subtle channel separation only in the high-curvature band.
+    # with subtle 3-channel chromatic aberration in the curved bevel band.
     u=(rect.x()+x+nx*displacement)*sx
     v=(rect.y()+y+ny*displacement)*sy
-    color=_sample(readable_source if readable else clear_source,u,v)
-    if not readable and strength>0 and quality=="full":
-        # Very small dispersion; no rainbow outlines.
-        red=_channel(rgb,0,u+nx*edge*1.0*sx,v+ny*edge*1.0*sy)
-        blue=_channel(rgb,2,u-nx*edge*.8*sx,v-ny*edge*.8*sy)
-        color[...,0]=color[...,0]*(1-edge*.28)+red*edge*.28
-        color[...,2]=color[...,2]*(1-edge*.28)+blue*edge*.28
+    source_img=readable_source if readable else clear_source
+    color=_sample(source_img,u,v)
+    if strength>0 and quality=="full" and aberration>0:
+        ab=float(aberration)*(.65 if readable else 1.15)
+        red=_channel(rgb,0,u+nx*edge*1.35*ab*sx,v+ny*edge*1.35*ab*sy)
+        blue=_channel(rgb,2,u-nx*edge*1.15*ab*sx,v-ny*edge*1.15*ab*sy)
+        mix=edge*(.22 if readable else .38)
+        color[...,0]=color[...,0]*(1.-mix)+red*mix
+        color[...,2]=color[...,2]*(1.-mix)+blue*mix
+    # Enrich refracted colors like real optical glass (saturation ~135%).
+    color=_saturate(color,float(saturation) if not readable else (1.0+(float(saturation)-1.0)*0.72))
     light=backdrop.identifier=="liquid-light"
-    tint=np.array((240,251,255) if light else (22,38,57),dtype=np.float32)
-    amount=(.23 if light else .20) if readable else (.10 if light else .055)
+    # Luminous transmissive glass body lift so raised lenses sit crisply above
+    # cards on a calm canvas while staying transparent over explicit imagery.
+    has_image=backdrop._content_image is not None
+    tint=np.array((240,251,255) if light else (46,80,112),dtype=np.float32)
+    if has_image:
+        amount=(.22 if light else .24) if readable else (.10 if light else .12)
+    else:
+        amount=(.26 if light else .48) if readable else (.14 if light else .38)
     color=color*(1.-amount)+tint*amount
     distance=np.maximum(0.,-sdf)
-    # Directional Fresnel reflection: bright on top-left / lower right,
-    # weak on opposite sides. Falloff avoids a drawn uniform border.
-    facing=np.maximum(0.,-.46*nx-.89*ny)
-    opposite=np.maximum(0.,.62*nx+.78*ny)
-    # Localised glints, not a uniform white or metallic outline. The brightest
-    # points lie near opposite curved edges; flat edges catch less light.
     u_norm=x/width;v_norm=y/height
-    upper=np.exp(-((u_norm-.19)**2/.055+(v_norm-.04)**2/.29))
-    lower=np.exp(-((u_norm-.88)**2/.065+(v_norm-.96)**2/.31))
-    rim=np.exp(-distance/.95)
-    inner=np.exp(-np.square((distance-2.7)/2.05))
-    # A brighter asymmetric meniscus and a softer inner rim suggest thickness.
-    # Peaked outer reflection, a wider inner caustic, and a diffuse curved
-    # highlight give the edge thickness without a uniform bright outline.
-    caustic=np.exp(-np.square((distance-4.2)/3.1))
-    shine=(rim*(.028+.73*facing**2*upper+.54*opposite**3*lower)
-           +inner*(.21*facing*upper+.095*opposite*lower)
-           +caustic*(.060*facing**2*upper+.035*opposite*lower))*(.83 if readable else 1.)
-    body=np.exp(-np.square((v_norm-.12)/.24))*np.exp(-np.square((u_norm-.28)/.49))
-    shine+=body*(.055 if readable else .080)
-    shine=np.clip(shine,0.,.82)
-    shadow=np.exp(-distance/3.0)*(np.maximum(0.,ny)+.16*np.maximum(0.,nx))*(.115 if light else .19)
-    color=color*(1.-shadow[...,None])
-    spec=np.array((255,255,255) if light else (220,246,255),dtype=np.float32)
+
+    # Curved overhead studio sky-dome reflection (smooth convex glass volume).
+    dome=np.exp(-np.square((v_norm-.06)/.25))*(.58+.42*np.exp(-np.square((u_norm-.32)/.52)))
+    dome_color=np.array((255,255,255) if light else (196,236,255),dtype=np.float32)
+    dome_amt=dome*(.18 if readable else .25)
+    color=color*(1.-dome_amt[...,None])+dome_color*dome_amt[...,None]
+
+    # Internal lower-curve caustic return (refracted light exiting bottom bevel).
+    caustic_band=np.exp(-np.square((distance-3.2)/2.5))*np.maximum(0.,ny)
+    caustic_arc=np.exp(-np.square((v_norm-.91)/.16))*(.48+.52*np.exp(-np.square((u_norm-.68)/.46)))
+    caustic_amt=np.clip(caustic_band*.24+caustic_arc*.16,0.,.36)*(.82 if readable else 1.)
+    caustic_color=np.array((220,246,255) if light else (120,220,252),dtype=np.float32)
+    color=color*(1.-caustic_amt[...,None])+caustic_color*caustic_amt[...,None]
+
+    # Subtle curved glass thickness depth shadow just inside the bevel.
+    bevel_depth=np.exp(-np.square((distance-2.4)/1.7))*(.48*np.maximum(0.,ny)+.24*np.abs(nx))*(.08 if light else .15)
+    color=color*(1.-bevel_depth[...,None])
+
+    # Dual-layer Fresnel specular meniscus (inspired by liquid-glass-react):
+    # crisp grazing highlight at opposing curved arcs, soft along flat edges.
+    facing=np.maximum(0.,-.44*nx-.90*ny)
+    opposite=np.maximum(0.,.56*nx+.83*ny)
+    upper=np.exp(-((u_norm-.22)**2/.14+(v_norm-.05)**2/.28))
+    lower=np.exp(-((u_norm-.82)**2/.16+(v_norm-.95)**2/.28))
+    rim=np.exp(-distance/.98)
+    inner=np.exp(-np.square((distance-2.4)/1.8))
+    grazing=np.exp(-distance/1.5)
+    shine=(rim*(.09+.86*(facing**1.7)*upper+.68*(opposite**2.0)*lower+.18*facing+.08*opposite)
+           +inner*(.28*facing*upper+.18*opposite*lower)
+           +grazing*(.09*(facing**2)+.07*(opposite**2)))*(.90 if readable else 1.)
+    shine=np.clip(shine,0.,.94)
+    spec=np.array((255,255,255) if light else (234,250,255),dtype=np.float32)
     color=color*(1.-shine[...,None])+spec*shine[...,None]
+
+    # Subtle prism dispersion along curved outer specular arcs (R outward, B inward).
+    if quality=="full" and strength>0 and aberration>0:
+        ab_scale=float(aberration)*(.12 if readable else .20)
+        outer_arc=np.exp(-np.square((distance-.75)/.75))*(facing*upper+opposite*lower*.8)
+        inner_arc=np.exp(-np.square((distance-2.1)/1.1))*(facing*upper+opposite*lower*.8)
+        color[...,0]=np.clip(color[...,0]+outer_arc*ab_scale*115.,0,255)
+        color[...,1]=np.clip(color[...,1]+(outer_arc*.35+inner_arc*.45)*ab_scale*55.,0,255)
+        color[...,2]=np.clip(color[...,2]+inner_arc*ab_scale*135.,0,255)
     # AA against rounded silhouette; QImage owns a copy of the byte buffer.
     alpha=np.clip(.5-sdf*ratio,0,1)
     rgba=np.empty((oh,ow,4),dtype=np.uint8)
@@ -248,11 +287,22 @@ class LiquidButton(w.QAbstractButton):
         p.setPen(c.Qt.NoPen)
         from .theme import is_liquid
         if is_liquid(self):
-            shadow=g.QColor(0,5,12,45 if self.isEnabled() else 12);p.setBrush(shadow);p.drawRoundedRect(surface.translated(0,1.5),surface.height()/2,surface.height()/2)
+            shadow=g.QColor(0,5,14,68 if self.isEnabled() else 16);p.setBrush(shadow);p.drawRoundedRect(surface.translated(0,1.8),surface.height()/2,surface.height()/2)
         if lens is not None:
             p.drawPixmap(surface,lens,c.QRectF(lens.rect()))
+            if self.isEnabled():
+                # Soft luminous glaze so the clear crystal capsule floats above cards.
+                glaze=g.QLinearGradient(surface.topLeft(),surface.bottomLeft())
+                glaze.setColorAt(0,g.QColor(215,244,255,34));glaze.setColorAt(.52,g.QColor(165,220,250,10));glaze.setColorAt(1,g.QColor(115,212,248,26))
+                p.setBrush(glaze);p.drawRoundedRect(surface,surface.height()/2,surface.height()/2)
         else:
-            p.setBrush(g.QColor(t["selected"] if self.isEnabled() else t["surface"]));p.drawRoundedRect(surface,surface.height()/2,surface.height()/2)
+            p.setBrush(g.QColor(t["panel"] if self.isEnabled() else t["surface"]))
+            if not is_liquid(self):
+                p.setPen(g.QPen(g.QColor(t["border"] if self.isEnabled() else t["soft_border"]),.9))
+                p.drawRoundedRect(surface.adjusted(.5,.5,-.5,-.5),max(1.,surface.height()/2-.5),max(1.,surface.height()/2-.5))
+                p.setPen(c.Qt.NoPen)
+            else:
+                p.drawRoundedRect(surface,surface.height()/2,surface.height()/2)
         paint_feedback(p,surface,surface.height()/2,self._interaction)
         if self.hasFocus():
             p.setPen(g.QPen(g.QColor(t["accent"]),1.,c.Qt.DotLine));p.setBrush(c.Qt.NoBrush)
@@ -291,16 +341,22 @@ class LiquidSwitch(w.QCheckBox):
         pos=max(0.,min(1.,self._position.value));enabled=self.isEnabled()
         from .theme import is_liquid
         if not is_liquid(self):
-            # Flat themes keep track contrast clear against solid card surfaces.
-            track_fill=g.QColor(t["input"] if not enabled else t["selected"] if pos>=.5 else t["input"])
-            if not enabled:track_fill.setAlpha(185)
-            track_edge=g.QColor(t["border"] if not enabled else t["accent"] if pos>=.5 else t["border"])
-            track_edge.setAlpha(120 if not enabled else 185 if pos>=.5 else 165)
+            # Clean modern flat switch: muted neutral thumb when Off, vibrant
+            # accent track with crisp light thumb when On.
+            from .motion import blend
+            if not enabled:
+                track_fill=g.QColor(t["input"]);track_fill.setAlpha(185)
+                track_edge=g.QColor(t["border"]);track_edge.setAlpha(120)
+                thumb_fill=g.QColor(t["disabled"])
+            else:
+                track_fill=blend(t["input"],t["accent"],pos)
+                track_edge=blend(t["border"],t["accent"],pos)
+                thumb_fill=blend(t["muted"],"#F8FCFF",pos)
             p.setPen(g.QPen(track_edge,1.));p.setBrush(track_fill)
             p.drawRoundedRect(track.adjusted(.5,.5,-.5,-.5),12.5,12.5)
-            thumb=c.QRectF(track.x()+2+30*pos,track.y()+2,24,22)
-            p.setPen(c.Qt.NoPen)
-            p.setBrush(g.QColor(t["accent"] if enabled else t["disabled"]));p.drawRoundedRect(thumb,11,11)
+            thumb=c.QRectF(track.x()+3+28*pos,track.y()+3,20,20)
+            p.setPen(c.Qt.NoPen);p.setBrush(thumb_fill)
+            p.drawRoundedRect(thumb,10,10)
             paint_feedback(p,track,13,self._interaction,quiet=True)
             if self.hasFocus() and enabled:
                 p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QColor(t["accent"]),1,c.Qt.DotLine))
@@ -317,17 +373,24 @@ class LiquidSwitch(w.QCheckBox):
         if lens is not None:p.drawPixmap(track,lens,c.QRectF(lens.rect()))
         else:
             p.setBrush(g.QColor(t["surface"]));p.drawRoundedRect(track,13,13)
-        neutral=g.QColor(t["input"]);neutral.setAlpha(int((45 if light_theme else 95)*(1-pos)))
-        accent=g.QColor(t["accent"]);accent.setAlpha(int((128 if light_theme else 104)*pos*(1 if enabled else .30)))
+        # Recessed glass channel with luminous accent glow when active.
+        neutral=g.QColor(t["input"]);neutral.setAlpha(int((45 if light_theme else 135)*(1-pos)))
+        accent=g.QColor(t["accent"]);accent.setAlpha(int((145 if light_theme else 165)*pos*(1 if enabled else .28)))
         p.setBrush(neutral);p.drawRoundedRect(track,13,13)
         p.setBrush(accent);p.drawRoundedRect(track,13,13)
-        # Thin lower occlusion gives the track a recessed, glass-cut edge.
+        # Inner channel shadow + subtle bottom catchlight for recessed glass feel.
         shade=g.QLinearGradient(track.topLeft(),track.bottomLeft())
-        shade.setColorAt(0,g.QColor(0,12,20,38 if enabled else 12))
-        shade.setColorAt(.34,g.QColor(0,12,20,0))
-        shade.setColorAt(.82,g.QColor(0,12,20,0))
-        shade.setColorAt(1,g.QColor(255,255,255,30 if enabled else 10))
+        shade.setColorAt(0,g.QColor(0,8,18,75 if enabled else 28))
+        shade.setColorAt(.35,g.QColor(0,8,18,0))
+        shade.setColorAt(.82,g.QColor(0,8,18,0))
+        shade.setColorAt(1,g.QColor(215,245,255,48 if enabled else 16))
         p.setBrush(shade);p.drawRoundedRect(track,13,13)
+        track_rim=g.QLinearGradient(track.topLeft(),track.bottomLeft())
+        track_rim.setColorAt(0,g.QColor(180,228,252,32 if enabled else 18))
+        track_rim.setColorAt(1,g.QColor(215,245,255,72 if enabled else 28))
+        p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(track_rim),.8))
+        p.drawRoundedRect(track.adjusted(.4,.4,-.4,-.4),12.6,12.6)
+        p.setPen(c.Qt.NoPen)
         paint_feedback(p,track,13,self._interaction,quiet=True)
         left=c.QRectF(track.x()+2,track.y()+2,24,22)
         right=left.translated(30,0)
@@ -339,24 +402,30 @@ class LiquidSwitch(w.QCheckBox):
         thumb.adjust(-stretch/2,.75*stretch/4.4,stretch/2,-.75*stretch/4.4)
         # Keep the elongated thumb inside the track when pressed at an endpoint.
         thumb.moveLeft(max(track.left()+1,min(track.right()-1-thumb.width(),thumb.left())))
-        shadow=g.QColor(0,8,18,55 if enabled else 20);p.setBrush(shadow)
-        p.drawRoundedRect(thumb.translated(0,1.25),11,11)
+        shadow=g.QColor(0,6,14,72 if enabled else 22);p.setBrush(shadow)
+        p.drawRoundedRect(thumb.translated(0,1.4),11,11)
         if l is not None and r is not None:
             p.drawPixmap(thumb,l,c.QRectF(l.rect()));p.setOpacity(pos)
             p.drawPixmap(thumb,r,c.QRectF(r.rect()));p.setOpacity(1.)
         else:
             p.setBrush(g.QColor(t["disabled"] if not enabled else t["accent"]));p.drawRoundedRect(thumb,11,11)
-        # Neutral silvery glass rather than a colored plastic solid thumb.
+        # Luminous crystal-water droplet specular dome + bottom caustic.
         shine=g.QLinearGradient(thumb.topLeft(),thumb.bottomLeft())
-        shine.setColorAt(0,g.QColor(255,255,255,200 if enabled else 58))
-        shine.setColorAt(.43,g.QColor(244,251,255,132 if enabled else 32))
-        shine.setColorAt(1,g.QColor(220,237,245,92 if enabled else 12))
+        shine.setColorAt(0,g.QColor(255,255,255,232 if enabled else 72))
+        shine.setColorAt(.42,g.QColor(232,247,255,155 if enabled else 38))
+        shine.setColorAt(.78,g.QColor(175,218,240,108 if enabled else 20))
+        shine.setColorAt(1,g.QColor(218,244,255,148 if enabled else 26))
         p.setBrush(shine);p.drawRoundedRect(thumb,11,11)
+        drop_spec=g.QRadialGradient(c.QPointF(thumb.left()+thumb.width()*.34,thumb.top()+thumb.height()*.26),thumb.width()*.42)
+        drop_spec.setColorAt(0,g.QColor(255,255,255,220 if enabled else 50))
+        drop_spec.setColorAt(.55,g.QColor(255,255,255,40 if enabled else 10))
+        drop_spec.setColorAt(1,g.QColor(255,255,255,0))
+        p.setBrush(drop_spec);p.drawRoundedRect(thumb,11,11)
         rim=g.QLinearGradient(thumb.topLeft(),thumb.bottomRight())
-        rim.setColorAt(0,g.QColor(255,255,255,145 if enabled else 48))
-        rim.setColorAt(.45,g.QColor(255,255,255,25))
-        rim.setColorAt(1,g.QColor(16,38,52,85 if enabled else 35))
-        p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),.65))
+        rim.setColorAt(0,g.QColor(255,255,255,195 if enabled else 58))
+        rim.setColorAt(.48,g.QColor(220,244,255,55))
+        rim.setColorAt(1,g.QColor(18,44,64,95 if enabled else 35))
+        p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),.75))
         p.drawRoundedRect(thumb.adjusted(.35,.35,-.35,-.35),10.5,10.5)
         if self.hasFocus() and enabled:
             p.setPen(g.QPen(g.QColor(t["accent"]),1,c.Qt.DotLine))
@@ -418,13 +487,19 @@ class LiquidSegments(w.QWidget):
         r=c.QRectF(self.rect()).adjusted(1,1,-1,-1)
         lens=self._track.sample(r,r.height()/2,readable=True)
         p.setPen(c.Qt.NoPen)
-        if lens is not None:p.drawPixmap(r,lens,c.QRectF(lens.rect()))
+        from .theme import is_liquid
+        liq=is_liquid(self)
+        if lens is not None:
+            p.drawPixmap(r,lens,c.QRectF(lens.rect()))
+            # Recessed smoked trough behind the sliding optical pill.
+            trough=g.QLinearGradient(r.topLeft(),r.bottomLeft())
+            trough.setColorAt(0,g.QColor(4,12,22,128));trough.setColorAt(.45,g.QColor(6,16,28,88));trough.setColorAt(1,g.QColor(12,28,44,68))
+            p.setBrush(trough);p.drawRoundedRect(r,r.height()/2,r.height()/2)
         else:
-            from .theme import is_liquid
-            if is_liquid(self):
-                p.setBrush(g.QColor(t["surface"]));p.drawRoundedRect(r,r.height()/2,r.height()/2)
+            if liq:
+                p.setBrush(g.QColor(t["input"]));p.drawRoundedRect(r,r.height()/2,r.height()/2)
             else:
-                p.setBrush(g.QColor(t["input"]));p.setPen(g.QPen(g.QColor(t["border"]),.8))
+                p.setBrush(g.QColor(t["input"]));p.setPen(g.QPen(g.QColor(t["soft_border"]),.9))
                 p.drawRoundedRect(r.adjusted(.5,.5,-.5,-.5),max(1.,r.height()/2-.5),max(1.,r.height()/2-.5))
                 p.setPen(c.Qt.NoPen)
         # Bake every segment endpoint once after the layout settles, so
@@ -448,10 +523,21 @@ class LiquidSegments(w.QWidget):
         if not self._offset.running:segment=surface_rect(segment,self._feedbacks[self._index])
         clip=g.QPainterPath();clip.addRoundedRect(r,r.height()/2,r.height()/2)
         p.setClipPath(clip)
-        if selected is not None:p.drawPixmap(segment,selected,c.QRectF(selected.rect()))
-        # Subtle selection color lives under the text; not a physical line.
-        tint=g.QColor(t["accent"]);tint.setAlpha(36 if selected is not None else 85)
-        p.setBrush(tint);p.drawRoundedRect(segment,segment.height()/2,segment.height()/2)
+        if selected is not None:
+            p.setBrush(g.QColor(0,6,14,62));p.drawRoundedRect(segment.translated(0,1.2),segment.height()/2,segment.height()/2)
+            p.drawPixmap(segment,selected,c.QRectF(selected.rect()))
+            glaze=g.QLinearGradient(segment.topLeft(),segment.bottomLeft())
+            glaze.setColorAt(0,g.QColor(225,247,255,44));glaze.setColorAt(.52,g.QColor(150,218,248,18));glaze.setColorAt(1,g.QColor(115,212,248,38))
+            p.setBrush(glaze);p.drawRoundedRect(segment,segment.height()/2,segment.height()/2)
+        else:
+            # Clean elevated pill in flat themes; zero muddy translucency.
+            p.setBrush(g.QColor(t["selected"]))
+            if not liq:
+                p.setPen(g.QPen(g.QColor(t["border"]),.85))
+                p.drawRoundedRect(segment.adjusted(.5,.5,-.5,-.5),max(1.,segment.height()/2-.5),max(1.,segment.height()/2-.5))
+                p.setPen(c.Qt.NoPen)
+            else:
+                p.drawRoundedRect(segment,segment.height()/2,segment.height()/2)
         # The native segment buttons keep layout, signals and hit areas.
         # Local hover/press reflects on the moving material underneath.
         for i,(button,feedback) in enumerate(zip(self._buttons,self._feedbacks)):

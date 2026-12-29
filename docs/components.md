@@ -10,14 +10,14 @@ Zgy UI Kit 所有通用组件均基于原生 PySide2 / PySide6 控件构建，�
 | `QLineEdit` / `QSpinBox` / `QDoubleSpinBox` / `SearchField` | ✓ | ✓ | ✓（微调按钮） | ✓ | ✓（文本选区） | ✓（含 read-only） |
 | `LiquidComboBox` / `QComboBox` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `MotionSlider` | ✓ | ✓ | ✓ | ✓ | — | ✓ |
-| `GlassCheckBox` / `AnimatedSwitch` / `LiquidSwitch` | ✓ | ✓ | ✓ | ✓ | ✓（含三态） | ✓ |
+| `GlassCheckBox` / `QRadioButton` / `AnimatedSwitch` / `LiquidSwitch` | ✓ | ✓ | ✓ | ✓ | ✓（含三态） | ✓ |
 | `SidebarPages` / `LiquidSegments` / `QTabWidget` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `GlassCard` / `GlassSurface` / `CollapsiblePanel` | ✓ | ✓（折叠头） | ✓（折叠头） | ✓（折叠头） | ✓（展开态） | ✓ |
-| `QListWidget` / `QTreeWidget` / `QTableWidget` | ✓ | ✓ | ✓（表头） | ✓ | ✓（含非活动选中） | ✓ |
+| `GlassCard` / `GlassSurface` / `CollapsiblePanel` / `QGroupBox` | ✓ | ✓（折叠头） | ✓（折叠头） | ✓（折叠头） | ✓（展开态） | ✓ |
+| `QListWidget` / `QTreeWidget` / `QTableWidget` / `CompactItemDelegate` | ✓ | ✓ | ✓（表头） | ✓ | ✓（含非活动选中） | ✓ |
 | `GlassSplitter` / `QSplitter` | ✓ | ✓ | ✓ | — | — | ✓ |
 | `GlassMenu` / `QMenu` | ✓ | ✓ | ✓ | ✓（键盘） | ✓（可勾选） | ✓ |
 | `GlassDialog` / `confirm_dialog` / `message_dialog` | ✓ | ✓（按钮） | ✓（按钮） | ✓（Esc/Enter） | — | ✓ |
-| `QToolTip` / `attach_tooltip` / `ElidedLabel` | ✓ | ✓（触发） | — | — | — | ✓ |
+| `QToolTip` / `attach_tooltip` / `ElidedLabel` / `StatusBadge` / `QStatusBar` | ✓ | ✓（触发） | — | — | — | ✓ |
 | `AnimatedProgressBar` / `ToastBar` / `EmptyState` / `Divider` | ✓ | ✓（动作按钮） | ✓（动作按钮） | ✓（动作按钮） | — | ✓ |
 
 ## 最小调用示例
@@ -69,6 +69,7 @@ root.show()
 
 - `GlassSplitter` 保持原生拖动与折叠语义，手柄居中绘制克制的握把条，悬停/按压不改变命中区域。
 - `ElidedLabel` 在窄容器内按 `ElideRight` / `ElideMiddle` / `ElideLeft` 自动省略，仅在文本确实被截断时把完整文本写入 `toolTip`，不覆盖调用方显式设置的提示。
+- 高密度万级表格/树可调用 `view.setItemDelegate(CompactItemDelegate(view))` 跳过逐单元格 QSS 伪状态求值，保留原生行内编辑、图标、前景色、禁用态，并在单元格文本省略时自动显示完整 Tooltip。
 
 ### 菜单、弹窗与 Tooltip
 

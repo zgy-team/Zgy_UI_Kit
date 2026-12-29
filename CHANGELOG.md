@@ -1,5 +1,17 @@
 # 更新记录
 
+## 1.10.0 · Liquid Glass 光学材质升级、现代扁平配色重调与零缺口组件补全
+- **Liquid Glass 光学重做**（参考 `liquid-glass-react` 光学模型，保持零桌面截图与零外部着色器依赖）：
+  - `zgy_ui/liquid.py`：`render_lens` 新增亮度保持饱和度增强（Rec.709 `saturation=1.35`）、弯边三通道色散（`aberration=1.0`）、顶部天空穹顶反射、底缘内折射焦散回光、双层定向菲涅耳弯月面高光与边缘微棱镜分色；保留显式应用背景图的真实像素折射。
+  - `zgy_ui/material.py`：`GlassSurface` 卡片改为多层缓存玻璃材质（柔和双层接地阴影、通透玻璃体梯度、柔和左上反射穹顶、右下内部焦散回光、非对称菲涅耳外轮廓与 1.25px 内厚度倒角），消除纯色画布上卡片退化为纯色矩形的问题。
+  - 升级 `LiquidSwitch`（3D 水滴晶透滑块与凹槽光效）、`LiquidSegments`（暗透凹槽与悬浮折射胶囊）、`LiquidButton` / `MotionButton` 与 `MotionSlider`（晶透水滴旋钮）。
+- **扁平主题配色与层次重调**（`zgy_ui/theme.py`）：
+  - 黛青扁平（`daiqing-dark`）与藏青扁平（`heritage`）全面采用现代克制扁平色阶：纯色主按钮与进度条（无伪渐变）、低对比度发丝边框、柔和中性滚动条手柄，并修正扁平开关关闭态滑块为中性柔和色、开启态为高对比亮色。
+  - 新增 `theme.parse_color()` 统一解析 `#hex` 与 `rgba()` 令牌，消除 `CompactItemDelegate` 与 `minimal` 降级卡片在 `rgba()` 令牌下的无效黑底风险。
+- **补齐剩余组件缺口与高频工具**：
+  - `zgy_ui/resources/glass.qss` 补全 `QRadioButton`（全状态同心圆指示器）、`QTextEdit`、`QGroupBox`、`QStatusBar`、无割裂竖线的 `QSpinBox`/`QDoubleSpinBox` 微调按钮与语义胶囊徽章。
+  - 新增 `StatusBadge` 与 `CompactItemDelegate`（`zgy_ui.controls`，并从 `zgy_ui` 顶层惰性导出）；升级 `demo.py`（顶栏窗口级画质选择器 + 队列页事件驱动性能状态条）、`smoke.py`、`tools/bench_large_model.py` 与 `.github/workflows/ci.yml`。
+
 ## 1.9.0 · 性能自适应降级、Blender 伴生适配与架构边界
 - 新增 `zgy_ui.performance`：窗口级 `PerformanceGuard`（零空转定时器、无后台线程），支持 `full` / `reduced` / `minimal` 三档画质与 `auto` 迟滞升降级（防止单帧抖动振荡），并通过 `set_quality_tier()`、`quality_tier()`、`record_frame_time()`、`performance_snapshot()`、`reset_performance()` 暴露显式控制与观测接口。
 - 动效与光学层接入性能守卫：`reduced` 档将每窗动画预算减半、缩小透镜缓存分辨率并关闭边缘色散、跳过切页光带；`minimal` 档跳过 NumPy 光学折射并即时收敛动效，同时完整保留原生控件交互与业务状态；`GlassDialog` 自动继承父窗口画质策略。

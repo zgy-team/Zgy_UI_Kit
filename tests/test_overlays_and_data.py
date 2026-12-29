@@ -12,7 +12,7 @@ from zgy_ui.tokens import CONTROL
 from zgy_ui.motion import MotionValue, motion_scale, set_motion_scale
 from zgy_ui.widgets import GlassCard
 from zgy_ui.liquid import LiquidSwitch, LiquidSegments
-from zgy_ui.controls import GlassSplitter, ElidedLabel
+from zgy_ui.controls import GlassSplitter, ElidedLabel, CompactItemDelegate, StatusBadge
 from zgy_ui.overlays import GlassMenu, GlassDialog, confirm_dialog, message_dialog, attach_tooltip
 
 APP = w.QApplication.instance() or w.QApplication([])
@@ -66,6 +66,10 @@ class OverlayAndDataTests(unittest.TestCase):
             "QMenu::right-arrow",
             "QToolTip",
             'QDialog[dqRole="dialog"]',
+            "QRadioButton::indicator:checked",
+            "QGroupBox::title",
+            "QStatusBar",
+            'QLabel[dqRole="badge"]',
         )
         for identifier in THEME_IDS:
             sheet = stylesheet(identifier)
@@ -319,6 +323,95 @@ class OverlayAndDataTests(unittest.TestCase):
             seg_img = seg.grab().toImage()
             seg_px = seg_img.pixelColor(seg.width() - 16, seg.height() // 2)
             self.assertGreater(rgb_dist(seg_px, surface), 12, identifier)
+
+    def test_compact_item_delegate_roles_editing_elided_tooltip_and_themes(self):
+        table = w.QTableWidget(2, 2)
+        table.setHorizontalHeaderLabels(["Path", "Status"])
+        delegate = CompactItemDelegate(table, row_height=26)
+        table.setItemDelegate(delegate)
+        table.setColumnWidth(0, 90)
+        table.setColumnWidth(1, 90)
+
+        long_path = "T:/studio/projects/hero_asset/caches/alembic/very_long_asset_name_v018.abc"
+        pm = g.QPixmap(16, 16)
+        pm.fill(g.QColor("#78C2D4"))
+        item0 = w.QTableWidgetItem(g.QIcon(pm), long_path)
+        item0.setData(c.Qt.TextAlignmentRole, c.Qt.AlignVCenter | c.Qt.AlignLeft)
+        item1 = w.QTableWidgetItem("Ready")
+        item1.setForeground(g.QColor("#A8DCC7"))
+        item2 = w.QTableWidgetItem("Locked")
+        item2.setFlags(item2.flags() & ~c.Qt.ItemIsEnabled)
+        item3 = w.QTableWidgetItem("Explicit tip")
+        item3.setToolTip("Custom role tip")
+
+        table.setItem(0, 0, item0)
+        table.setItem(0, 1, item1)
+        table.setItem(1, 0, item2)
+        table.setItem(1, 1, item3)
+        table.selectRow(0)
+        self.box.addWidget(table)
+        wait(60)
+
+        # Theme invariance of sizeHint & cached color refresh across all themes.
+        opt = w.QStyleOptionViewItem()
+        opt.font = table.font()
+        opt.fontMetrics = g.QFontMetrics(opt.font)
+        idx0 = table.model().index(0, 0)
+        hint0 = delegate.sizeHint(opt, idx0)
+        self.assertGreaterEqual(hint0.height(), 26)
+        grabs = []
+        for identifier in THEME_IDS:
+            apply_theme(self.root, identifier)
+            wait(40)
+            self.assertEqual(delegate.sizeHint(opt, idx0), hint0)
+            img = table.grab().toImage()
+            self.assertFalse(img.isNull())
+            grabs.append(img)
+        self.assertNotEqual(grabs[0], grabs[1])
+
+        # Native inline editing remains intact via QStyledItemDelegate.
+        editor = delegate.createEditor(table.viewport(), opt, idx0)
+        self.assertIsNotNone(editor)
+        editor.deleteLater()
+
+        # helpEvent returns True and shows tooltip for elided text without explicit ToolTipRole.
+        rect0 = table.visualRect(idx0)
+        opt.rect = rect0
+        ev = g.QHelpEvent(c.QEvent.ToolTip, rect0.center(), table.viewport().mapToGlobal(rect0.center()))
+        self.assertTrue(delegate.helpEvent(ev, table, opt, idx0))
+
+        # Explicit ToolTipRole delegates to Qt's standard handling without clobbering.
+        idx3 = table.model().index(1, 1)
+        rect3 = table.visualRect(idx3)
+        opt.rect = rect3
+        ev3 = g.QHelpEvent(c.QEvent.ToolTip, rect3.center(), table.viewport().mapToGlobal(rect3.center()))
+        delegate.helpEvent(ev3, table, opt, idx3)
+        w.QToolTip.hideText()
+        self.assertEqual(APP.styleSheet(), "")
+
+    def test_status_badge_radio_and_groupbox_across_themes(self):
+        group = w.QGroupBox("Options")
+        gl = w.QHBoxLayout(group)
+        r1 = w.QRadioButton("Alpha")
+        r1.setChecked(True)
+        r2 = w.QRadioButton("Beta")
+        r3 = w.QRadioButton("Locked")
+        r3.setEnabled(False)
+        badge = StatusBadge("Ready", "success")
+        for item in (r1, r2, r3, badge):
+            gl.addWidget(item)
+        self.box.addWidget(group)
+        wait(40)
+        self.assertEqual(badge.tone(), "success")
+        badge.setTone("warning")
+        self.assertEqual(badge.tone(), "warning")
+        badge.setTone("unknown")
+        self.assertEqual(badge.tone(), "neutral")
+        for identifier in THEME_IDS:
+            apply_theme(self.root, identifier)
+            wait(30)
+            self.assertFalse(group.grab().isNull())
+        self.assertEqual(APP.styleSheet(), "")
 
 
 if __name__ == "__main__":

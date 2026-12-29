@@ -93,21 +93,27 @@ class MotionButton(w.QPushButton):
         p.restore()
         if primary:
             fill=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
-            upper=g.QColor(t["primary_start"]);upper.setAlpha(228)
-            lower=g.QColor(t["primary_end"]);lower.setAlpha(214)
+            upper=g.QColor(t["primary_start"]);upper.setAlpha(242)
+            lower=g.QColor(t["primary_end"]);lower.setAlpha(232)
             fill.setColorAt(0,upper);fill.setColorAt(1,lower);p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
-            # A small directional caustic survives the semantic tint. It
-            # reads as a curved meniscus, not an outline around the button.
-            spec=g.QRadialGradient(c.QPointF(visual.left()+visual.width()*.25,visual.top()),
-                                    max(16.,visual.width()*.55))
-            spec.setColorAt(0,g.QColor(248,253,255,25))
-            spec.setColorAt(.48,g.QColor(248,253,255,8))
-            spec.setColorAt(1,g.QColor(248,253,255,0))
+            # Directional curved glass meniscus across upper-left primary surface.
+            spec=g.QRadialGradient(c.QPointF(visual.left()+visual.width()*.28,visual.top()-visual.height()*.15),
+                                    max(22.,visual.width()*.62))
+            spec.setColorAt(0,g.QColor(255,255,255,88))
+            spec.setColorAt(.45,g.QColor(245,253,255,24))
+            spec.setColorAt(1,g.QColor(245,253,255,0))
             p.setBrush(spec);p.drawRoundedRect(visual,radius,radius)
+            rim=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
+            rim.setColorAt(0,g.QColor(255,255,255,155));rim.setColorAt(.5,g.QColor(255,255,255,24));rim.setColorAt(1,g.QColor(15,60,84,48))
+            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),.85))
+            p.drawRoundedRect(visual.adjusted(.4,.4,-.4,-.4),max(1.,radius-.4),max(1.,radius-.4))
+            p.setPen(c.Qt.NoPen)
         elif role_name=="danger":
-            fill=g.QColor(t["danger_bg"]);fill.setAlpha(150);p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
+            fill=g.QColor(t["danger_bg"]);fill.setAlpha(185);p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
         elif not ghost:
-            fill=g.QColor(t["accent"]);fill.setAlpha(15);p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
+            glaze=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
+            glaze.setColorAt(0,g.QColor(200,236,255,34));glaze.setColorAt(.5,g.QColor(155,212,245,12));glaze.setColorAt(1,g.QColor(115,205,245,24))
+            p.setBrush(glaze);p.drawRoundedRect(visual,radius,radius)
         paint_feedback(p,visual,radius,self._interaction,primary=primary)
         if self.hasFocus() and self._keyboard_focus:
             edge=g.QColor(t["accent_text"] if primary else t["accent"]);edge.setAlpha(180)

@@ -43,9 +43,13 @@ jobs:
       - run: python -m pip install --no-deps .
       - run: python -m unittest discover -s tests -v
       - run: python smoke.py
+      - run: python examples/blender_companion.py --probe
+      - run: python examples/blender_companion.py --demo-pipe
       - run: python -m tools.bench_motion
       - run: python -m tools.bench_liquid
       - run: python -m tools.bench_navigation 330
+      - run: python -m tools.bench_data 2000
+      - run: python -m tools.bench_large_model 10000
 
   portable-updater:
     name: Host-neutral updater (${{ matrix.os }}, Python ${{ matrix.python }})
@@ -72,3 +76,4 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests -p test_release_updater.py -v
       - run: python -B zgy_ui/update.py host
+      - run: python -B examples/blender_companion.py --probe

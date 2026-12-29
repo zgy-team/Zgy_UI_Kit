@@ -6,7 +6,7 @@ keep Qt's keyboard, mouse, model and accessibility semantics while using kit
 tokens for presentation.
 """
 from .qt import QtCore as c, QtGui as g, QtWidgets as w
-from .theme import theme_for
+from .theme import theme_for, is_liquid, parse_color
 from .tokens import CONTROL, RADIUS, SPACING
 from .motion import MotionValue, blend
 from .interaction import InteractionState
@@ -263,31 +263,44 @@ class MotionSlider(w.QSlider):
 
         radius = max(5.0, min(8.2, 7.0 + 0.9 * hover - 1.3 * press))
         center = c.QPointF(pos.x(), pos.y())
+        liquid = is_liquid(self)
         if enabled:
             if hover > 0.01 and self._keyboard_focus is False:
                 halo = g.QColor(tokens["accent"])
-                halo.setAlpha(int(26 * hover))
+                halo.setAlpha(int(34 * hover))
                 painter.setPen(c.Qt.NoPen)
                 painter.setBrush(halo)
-                painter.drawEllipse(center, radius + 3.2, radius + 3.2)
-            shadow = g.QColor(0, 0, 0, 34)
+                painter.drawEllipse(center, radius + 3.4, radius + 3.4)
+            shadow = g.QColor(0, 0, 0, 52 if liquid else 28)
             painter.setPen(c.Qt.NoPen)
             painter.setBrush(shadow)
-            painter.drawEllipse(c.QPointF(center.x(), center.y() + 1.1), radius + 0.4, radius + 0.4)
+            painter.drawEllipse(c.QPointF(center.x(), center.y() + 1.2), radius + 0.5, radius + 0.5)
             if self._keyboard_focus:
                 ring = g.QColor(tokens["accent"])
-                ring.setAlpha(190)
+                ring.setAlpha(200)
                 painter.setBrush(c.Qt.NoBrush)
                 painter.setPen(g.QPen(ring, 1.6))
                 painter.drawEllipse(center, radius + 3.0, radius + 3.0)
-            knob = g.QColor(tokens["text"])
-            knob_edge = g.QColor(tokens["border"])
+            if liquid:
+                # Crystal lens droplet knob in Liquid Glass
+                knob_grad = g.QRadialGradient(
+                    c.QPointF(center.x() - radius * 0.28, center.y() - radius * 0.30),
+                    radius * 1.35,
+                )
+                knob_grad.setColorAt(0.0, g.QColor(255, 255, 255, 248))
+                knob_grad.setColorAt(0.55, g.QColor(216, 242, 255, 232))
+                knob_grad.setColorAt(1.0, g.QColor(148, 212, 242, 224))
+                painter.setBrush(knob_grad)
+                painter.setPen(g.QPen(g.QColor(225, 247, 255, 195), 0.9))
+                painter.drawEllipse(center, radius, radius)
+            else:
+                painter.setPen(g.QPen(g.QColor(tokens["accent"]), 1.4))
+                painter.setBrush(g.QColor("#F7FBFE"))
+                painter.drawEllipse(center, radius, radius)
         else:
-            knob = g.QColor(tokens["disabled"])
-            knob_edge = g.QColor(tokens["border"])
-        painter.setPen(g.QPen(knob_edge, 1.0))
-        painter.setBrush(knob)
-        painter.drawEllipse(center, radius, radius)
+            painter.setPen(g.QPen(g.QColor(tokens["border"]), 1.0))
+            painter.setBrush(g.QColor(tokens["disabled"]))
+            painter.drawEllipse(center, radius, radius)
 
 
 class _EmptyGlyph(w.QWidget):
@@ -552,3 +565,147 @@ class ElidedLabel(w.QLabel):
         super().changeEvent(event)
         if event.type() in (c.QEvent.FontChange, c.QEvent.StyleChange, c.QEvent.Polish):
             self._update_elided()
+
+
+class CompactItemDelegate(w.QStyledItemDelegate):
+    """Lightweight token-painted delegate for high-density tables, trees & lists.
+
+    Avoids per-cell QSS pseudo-state re-evaluation during fast scrolling while
+    preserving native inline editing, selection/hover/disabled states, icons,
+    custom foreground brushes, text alignment, and automatic tooltip display
+    when cell text is elided.
+    """
+
+    def __init__(self, parent=None, *, row_height=26, elide_mode=c.Qt.ElideRight):
+        super().__init__(parent)
+        self._row_height = max(20, int(row_height))
+        self._elide_mode = elide_mode
+        self._cached_tokens = None
+        self._colors = None
+
+    def rowHeight(self):
+        return self._row_height
+
+    def _palette(self, widget):
+        tokens = theme_for(widget)
+        if tokens is not self._cached_tokens:
+            self._cached_tokens = tokens
+            self._colors = (
+                parse_color(tokens["selected"]),
+                parse_color(tokens["control_hover"]),
+                parse_color(tokens["control_bg"]),
+                parse_color(tokens["text"]),
+                parse_color(tokens["disabled"]),
+            )
+        return self._colors
+
+    def sizeHint(self, option, index):
+        base = super().sizeHint(option, index)
+        return c.QSize(max(40, base.width()), max(self._row_height, option.fontMetrics.height() + SPACING["md"]))
+
+    def _text_rect(self, option, index):
+        rect = c.QRect(option.rect).adjusted(SPACING["sm"], 0, -SPACING["sm"], 0)
+        decoration = index.data(c.Qt.DecorationRole)
+        if isinstance(decoration, g.QIcon) and not decoration.isNull():
+            rect.setLeft(rect.left() + 20)
+        elif isinstance(decoration, g.QPixmap) and not decoration.isNull():
+            rect.setLeft(rect.left() + 20)
+        return rect
+
+    def paint(self, painter, option, index):
+        widget = option.widget or self.parent()
+        selected_bg, inactive_bg, hover_bg, text_color, disabled_color = self._palette(widget)
+        state = option.state
+        enabled = bool(state & w.QStyle.State_Enabled)
+        selected = bool(state & w.QStyle.State_Selected)
+        hovered = bool(state & w.QStyle.State_MouseOver)
+
+        painter.save()
+        if selected:
+            active = bool(state & w.QStyle.State_Active)
+            painter.fillRect(option.rect, selected_bg if active else inactive_bg)
+        elif hovered:
+            painter.fillRect(option.rect, hover_bg)
+        else:
+            bg = index.data(c.Qt.BackgroundRole)
+            if isinstance(bg, g.QBrush) and bg.style() != c.Qt.NoBrush:
+                painter.fillRect(option.rect, bg)
+            elif isinstance(bg, g.QColor) and bg.isValid():
+                painter.fillRect(option.rect, bg)
+
+        text_rect = c.QRect(option.rect).adjusted(SPACING["sm"], 0, -SPACING["sm"], 0)
+        decoration = index.data(c.Qt.DecorationRole)
+        icon = (
+            decoration if isinstance(decoration, g.QIcon)
+            else g.QIcon(decoration) if isinstance(decoration, g.QPixmap)
+            else None
+        )
+        if icon is not None and not icon.isNull():
+            icon_rect = c.QRect(text_rect.left(), option.rect.center().y() - 8, 16, 16)
+            icon.paint(painter, icon_rect, mode=g.QIcon.Normal if enabled else g.QIcon.Disabled)
+            text_rect.setLeft(text_rect.left() + 20)
+
+        value = index.data(c.Qt.DisplayRole)
+        if value is not None:
+            font = index.data(c.Qt.FontRole)
+            if isinstance(font, g.QFont):
+                painter.setFont(font)
+                fm = g.QFontMetrics(font)
+            else:
+                painter.setFont(option.font)
+                fm = option.fontMetrics
+
+            fg = index.data(c.Qt.ForegroundRole) if enabled else None
+            if isinstance(fg, g.QBrush) and fg.style() != c.Qt.NoBrush:
+                painter.setPen(fg.color())
+            elif isinstance(fg, g.QColor) and fg.isValid():
+                painter.setPen(fg)
+            else:
+                painter.setPen(text_color if enabled else disabled_color)
+
+            align = index.data(c.Qt.TextAlignmentRole)
+            if align is None:
+                align = c.Qt.AlignVCenter | c.Qt.AlignLeft
+            elided = fm.elidedText(str(value), self._elide_mode, max(1, text_rect.width()))
+            painter.drawText(text_rect, align, elided)
+        painter.restore()
+
+    def helpEvent(self, event, view, option, index):
+        if event is not None and event.type() == c.QEvent.ToolTip and index.isValid():
+            explicit = index.data(c.Qt.ToolTipRole)
+            if explicit:
+                return super().helpEvent(event, view, option, index)
+            value = index.data(c.Qt.DisplayRole)
+            if value:
+                text = str(value)
+                rect = self._text_rect(option, index)
+                if option.fontMetrics.horizontalAdvance(text) > max(1, rect.width()):
+                    w.QToolTip.showText(event.globalPos(), text, view)
+                    return True
+                w.QToolTip.hideText()
+                return True
+        return super().helpEvent(event, view, option, index)
+
+
+class StatusBadge(w.QLabel):
+    """Compact semantic status pill (neutral, info, success, warning, danger)."""
+
+    TONES = ("neutral", "info", "success", "warning", "danger")
+
+    def __init__(self, text="", tone="neutral", parent=None):
+        super().__init__(str(text), parent)
+        self.setProperty("dqRole", "badge")
+        self.setAlignment(c.Qt.AlignCenter)
+        self.setSizePolicy(w.QSizePolicy.Maximum, w.QSizePolicy.Fixed)
+        self.setTone(tone)
+
+    def tone(self):
+        return self.property("dqTone") or "neutral"
+
+    def setTone(self, tone):
+        tone = tone if tone in self.TONES else "neutral"
+        if self.property("dqTone") != tone:
+            self.setProperty("dqTone", tone)
+            self.style().unpolish(self)
+            self.style().polish(self)
+            self.update()

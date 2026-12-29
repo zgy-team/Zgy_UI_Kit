@@ -9,14 +9,14 @@ Zgy UI Kit 是基于 PySide2 / PySide6 的独立 Qt 组件库，不依赖 Maya A
 - 无 pip：下载仓库的 `tools/cache_install.py`，在宿主外执行。例如：
 
 ```bash
-python tools/cache_install.py --cache ./ui-cache --version 1.9.0
+python tools/cache_install.py --cache ./ui-cache --version 1.10.0
 ```
 
-本地缓存目录为 `ui-cache/v1.9.0`。新的版本使用独立路径；不要在同一个进程中热切换模块或混用 Qt 绑定。旧版本可离线回退。
+本地缓存目录为 `ui-cache/v1.10.0`。新的版本使用独立路径；不要在同一个进程中热切换模块或混用 Qt 绑定。旧版本可离线回退。
 
 ```python
 import sys
-sys.path.insert(0, r"./ui-cache/v1.9.0")
+sys.path.insert(0, r"./ui-cache/v1.10.0")
 import zgy_ui
 ```
 
@@ -39,6 +39,8 @@ import zgy_ui
 | `Divider` | 1px 水平 / 垂直分割线 |
 | `GlassSplitter` | 水平 / 垂直分割器：居中握把条与原生拖动语义 |
 | `ElidedLabel` | 单行省略文本：窄屏自动省略并仅在截断时提供完整 Tooltip |
+| `CompactItemDelegate` | 高密度树/表格/列表轻量委托：缓存主题色、自动省略并提示完整单元格文本、保留原生行内编辑 |
+| `StatusBadge` | 语义胶囊徽章（`neutral` / `info` / `success` / `warning` / `danger`） |
 | `GlassMenu` | 原生右键 / 下拉菜单：主题继承、圆角窗口裁切、子菜单与勾选状态 |
 | `GlassDialog` / `confirm_dialog` / `message_dialog` | 模态 / 非模态弹窗：继承主题与动效策略，保留 `Esc` / `Enter` 语义 |
 | `attach_tooltip()` | 安全转义并支持自动换行的 Tooltip 辅助函数 |

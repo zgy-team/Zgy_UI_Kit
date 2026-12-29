@@ -1,3 +1,45 @@
+# 1.10.0 Liquid Glass 光学升级、现代扁平重调与零缺口组件验证
+
+环境：Windows（win32）· Python 3.13.15 · PySide6 6.8.3 · `QT_QPA_PLATFORM=offscreen`。真实 Maya / PySide2、真实 Blender 进程及物理多屏显示器本轮未执行。
+
+## 自动化与目视检查
+
+- `python -m unittest discover -s tests -v`：106 项全部通过（46.917s），含新增 `CompactItemDelegate`（多角色绘制、主题色缓存、`createEditor` 原生行内编辑、省略单元格 `helpEvent` 自动 Tooltip）与 `StatusBadge` / `QRadioButton` / `QGroupBox` 回归；零警告。
+- `python smoke.py`：3 套主题 × 3 种响应式宽度 × 4 个页面、搜索筛选/空状态、树/表格/标签页/分割器/省略文本、圆角菜单、弹窗继承/销毁及 4 档画质切换（`auto / full / reduced / minimal`）全部通过；`QApplication.styleSheet()` 为空。
+- `python examples/blender_companion.py --probe` 与 `--demo-pipe` 全部通过。
+- 真实 Qt 离屏多轮截图目视检查（`docs/component-studio.png`、`component-flat.png`、`component-heritage.png`、`component-overlays-data.png`、`component-menu.png`、`component-dialog.png`），期间发现并当轮修复了 4 项真实视觉缺陷：
+  1. `QColor("rgba(...)")` 在 Qt 中解析为无效黑色导致 `CompactItemDelegate` 选中行黑底 → 新增 `theme.parse_color()` 并在委托与降级卡片统一使用。
+  2. `QLabel[dqRole="badge"]` 设置 `border-radius: 999px` 超出控件半高导致 Qt 退化为方角 → 调整为令牌 `{{r_lg}}`（8px）呈现标准圆角胶囊。
+  3. 扁平主题下 `"Danger"` 按钮字母 `g` 下伸部紧贴底部 → 调整按钮垂直内边距配比（总高与 `h_button=25px` 不变）消除裁切。
+  4. 扁平主题 `LiquidSwitch` 关闭态滑块过亮 → 调整为中性柔和滑块，开启态使用高亮白滑块 + 强调色轨道。
+
+## 20,000 行虚拟模型真实滚动、委托对比与 RSS 基准
+
+`python -m tools.bench_large_model 20000`（已移除离屏重复 `grab()` 的双绘干扰，直接测量 `scroll + processEvents` 真实渲染）：
+
+| 缩放 | 加载耗时 | 默认滚动 med / p95 | 轻量委托 med / p95 | 筛选 max | 主题切换 max | 初始 → 加载 → 结束 RSS | 残留动画 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.00 | 115.8ms | 13.82 / 20.46ms | 16.52 / 18.69ms | 330.43ms | 73.35ms | 37.8 → 51.6 → 55.1 MiB | 0 |
+| 1.25 | 126.7ms | 14.74 / 20.52ms | 22.85 / 29.34ms | 386.05ms | 72.76ms | 37.7 → 52.8 → 56.2 MiB | 0 |
+| 1.50 | 140.6ms | 14.55 / 18.32ms | 19.10 / 30.38ms | 338.89ms | 46.06ms | 38.3 → 54.7 → 58.0 MiB | 0 |
+
+注：在高 DPR（1.25× / 1.50×）下，纯 C++ 默认 `QStyledItemDelegate` 在纯文本滚动场景仍略快于 Python 侧 `CompactItemDelegate.paint()`（因每单元格跨 PySide6 桥接调用）；`CompactItemDelegate` 适合需要自动省略 Tooltip、统一令牌状态与图标/前景色的中大型视图。
+
+## 光学、导航与事件循环回归基准
+
+- `python -m tools.bench_motion`（压力）：136 ticks / 28 retarget，median 15.86ms，p95 21.00ms，max 26.53ms，>25ms 2 次，idle_running 0。
+- `python -m tools.bench_liquid`：149 ticks / 11 retarget，median 15.82ms，p95 17.44ms，max 25.42ms，idle_running 0；backdrop / track / 左滑块 / 右滑块 / 按钮均为 1 次构建，选区 3 次。
+- `python -m tools.bench_navigation 330`：148 ticks / 15 次切换，p95 17.30ms，max 19.64ms，>25ms 0 次，idle 0，缓存 7 → 7。
+- `python -m tools.bench_scroll`：40 步滚动 median 20.16ms，p95 28.40ms，滚动构建 4 次，停稳后 21 次。
+
+## 尚未实测的边界
+
+- 真实 Maya 2024（PySide2 / Qt5）与 Maya 2025（PySide6）宿主内的窗口嵌入、自适应降级触发与销毁。
+- 真实 Blender 安装环境内由 `bpy` Operator 启动/退出外部伴生进程的权限与交互体验。
+- 真实物理 100 / 125 / 150% 显示器及 Linux X11 / Wayland 下的 GPU 帧率与原生圆角窗口遮罩。
+
+---
+
 # 1.9.0 性能自适应降级、Blender 伴生适配与架构边界验证
 
 环境：Windows（win32）· Python 3.13.15 · PySide6 6.8.3 · `QT_QPA_PLATFORM=offscreen`。真实 Maya / PySide2、真实 Blender 进程及物理多屏显示器本轮未执行。

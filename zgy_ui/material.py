@@ -216,15 +216,90 @@ class GlassSurface(w.QFrame):
             p.end();return g.QPixmap.fromImage(im)
         radius=min(self.radius,r.width()/2,r.height()/2)
         if backdrop and backdrop._content_image is None:
-            # Workspace cards are deliberately calm on a solid canvas. Keep
-            # the glass meniscus at the contour, not a broad desktop reflection.
-            p.setBrush(g.QColor(t["panel"]))
-            edge=g.QLinearGradient(r.topLeft(),r.bottomLeft())
-            edge.setColorAt(0,g.QColor(140,180,200,92))
-            edge.setColorAt(.22,g.QColor(140,180,200,46))
-            edge.setColorAt(1,g.QColor(140,180,200,18))
-            p.setPen(g.QPen(g.QBrush(edge),.85));p.drawRoundedRect(r,radius,radius)
-            p.end();return g.QPixmap.fromImage(im)
+            # Multi-layered cached Liquid Glass pane on a clean studio canvas:
+            # grounded drop shadow, luminous translucent glass volume, curved
+            # overhead sky dome reflection, subtle bottom caustic bounce, and
+            # an asymmetric Fresnel rim + delicate inner thickness bevel.
+            p.setPen(c.Qt.NoPen)
+            p.setBrush(g.QColor(0, 5, 12, 72))
+            p.drawRoundedRect(r.translated(0, 2.2), radius, radius)
+            p.setBrush(g.QColor(0, 6, 15, 42))
+            p.drawRoundedRect(r.adjusted(-0.8, 0.8, 0.8, 3.4), radius + 0.8, radius + 0.8)
+
+            shape = g.QPainterPath()
+            shape.addRoundedRect(r, radius, radius)
+            p.save()
+            p.setClipPath(shape)
+
+            # Deep translucent glass volume gradient (top catches studio light)
+            body = g.QLinearGradient(r.topLeft(), r.bottomLeft())
+            body.setColorAt(0.0, g.QColor(34, 62, 90, 224))
+            body.setColorAt(0.24, g.QColor(22, 42, 64, 232))
+            body.setColorAt(0.76, g.QColor(16, 31, 48, 238))
+            body.setColorAt(1.0, g.QColor(20, 41, 62, 234))
+            p.fillRect(r, body)
+
+            # Broad, calm overhead light-dome reflection across top-left glass
+            dome = g.QRadialGradient(
+                c.QPointF(r.left() + r.width() * 0.22, r.top() - r.height() * 0.24),
+                max(120.0, r.width() * 0.72),
+            )
+            dome.setColorAt(0.0, g.QColor(186, 232, 255, 44))
+            dome.setColorAt(0.38, g.QColor(156, 214, 248, 16))
+            dome.setColorAt(0.78, g.QColor(130, 196, 235, 0))
+            dome.setColorAt(1.0, g.QColor(130, 196, 235, 0))
+            p.fillRect(r, dome)
+
+            # Subtle internal caustic bounce along the lower-right curved glass edge
+            caustic = g.QRadialGradient(
+                c.QPointF(r.left() + r.width() * 0.82, r.bottom() + r.height() * 0.14),
+                max(90.0, r.width() * 0.56),
+            )
+            caustic.setColorAt(0.0, g.QColor(112, 210, 248, 34))
+            caustic.setColorAt(0.45, g.QColor(96, 190, 235, 11))
+            caustic.setColorAt(1.0, g.QColor(96, 190, 235, 0))
+            p.fillRect(r, caustic)
+
+            # Delicate upper-edge specular meniscus band (fades smoothly inward)
+            top_band = g.QLinearGradient(r.topLeft(), c.QPointF(r.left(), r.top() + min(22.0, r.height() * 0.18)))
+            top_band.setColorAt(0.0, g.QColor(222, 245, 255, 22))
+            top_band.setColorAt(0.48, g.QColor(200, 236, 255, 5))
+            top_band.setColorAt(1.0, g.QColor(200, 236, 255, 0))
+            p.fillRect(r, top_band)
+            p.restore()
+
+            # Inner glass thickness bevel (inset 1.25px)
+            inner = r.adjusted(1.25, 1.25, -1.25, -1.25)
+            if inner.width() > 4 and inner.height() > 4:
+                inner_edge = g.QLinearGradient(inner.topLeft(), inner.bottomLeft())
+                inner_edge.setColorAt(0.0, g.QColor(215, 244, 255, 42))
+                inner_edge.setColorAt(0.28, g.QColor(200, 236, 255, 8))
+                inner_edge.setColorAt(0.75, g.QColor(6, 14, 24, 26))
+                inner_edge.setColorAt(1.0, g.QColor(125, 214, 248, 28))
+                p.setBrush(c.Qt.NoBrush)
+                p.setPen(g.QPen(g.QBrush(inner_edge), 0.75))
+                p.drawRoundedRect(inner, max(1.0, radius - 1.2), max(1.0, radius - 1.2))
+
+            # Asymmetric Fresnel outer contour (brightest on top-left & lower-right curves)
+            outer_base = g.QLinearGradient(r.topLeft(), r.bottomRight())
+            outer_base.setColorAt(0.0, g.QColor(214, 243, 255, 125))
+            outer_base.setColorAt(0.28, g.QColor(148, 198, 226, 46))
+            outer_base.setColorAt(0.68, g.QColor(110, 166, 200, 28))
+            outer_base.setColorAt(1.0, g.QColor(156, 222, 252, 82))
+            p.setBrush(c.Qt.NoBrush)
+            p.setPen(g.QPen(g.QBrush(outer_base), 0.95))
+            p.drawPath(shape)
+
+            # Focused grazing specular cap near top-left corner curve
+            cap = g.QRadialGradient(c.QPointF(r.left() + r.width() * 0.18, r.top()), max(44.0, r.width() * 0.42))
+            cap.setColorAt(0.0, g.QColor(238, 250, 255, 142))
+            cap.setColorAt(0.46, g.QColor(210, 242, 255, 42))
+            cap.setColorAt(1.0, g.QColor(210, 242, 255, 0))
+            p.setPen(g.QPen(g.QBrush(cap), 1.15))
+            p.drawPath(shape)
+
+            p.end()
+            return g.QPixmap.fromImage(im)
         p.setPen(c.Qt.NoPen)
         p.setBrush(g.QColor(*e["shadow"]))
         p.drawRoundedRect(r.translated(0,1.4),radius,radius)
@@ -279,7 +354,7 @@ class GlassSurface(w.QFrame):
         return g.QPixmap.fromImage(im)
 
     def paintEvent(self,event):
-        from .theme import theme_for
+        from .theme import theme_for, parse_color
         backdrop=backdrop_for(self)
         t=theme_for(self)
         tier=quality_tier(self)
@@ -288,10 +363,10 @@ class GlassSurface(w.QFrame):
             self._material_key=None;self._material_pixmap=None;self._scroll_preview=False
             p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
             is_liq=bool(backdrop and backdrop.identifier=="liquid-dark")
-            p.setPen(g.QPen(g.QColor(t["soft_border" if is_liq else "border"]),.7))
-            p.setBrush(g.QColor(t["panel" if is_liq else "surface"]))
+            p.setPen(g.QPen(parse_color(t["soft_border"]),.9))
+            p.setBrush(parse_color(t["panel" if is_liq else "surface"]))
             r=c.QRectF(self.rect()).adjusted(.5,.5,-.5,-.5)
-            radius=min(self.radius,self.radius if is_liq else 8.,r.width()/2,r.height()/2)
+            radius=min(self.radius,self.radius if is_liq else 12.,r.width()/2,r.height()/2)
             p.drawRoundedRect(r,max(0.,radius),max(0.,radius));p.end();return
         e=environment(backdrop.identifier if backdrop else "daiqing-dark")
         if backdrop:

@@ -2,7 +2,23 @@
 """Semantic colors and scope-local glass styles. No Maya dependency."""
 from pathlib import Path
 import json
+import re
 from .tokens import qss_values
+
+_RGBA_RE = re.compile(r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*(\d+))?\s*\)\Z")
+
+
+def parse_color(value):
+    """Parse both ``#RRGGBB`` hex and CSS ``rgba(r,g,b,a)`` into a QColor."""
+    from .qt import QtGui as g
+    if isinstance(value, g.QColor):
+        return g.QColor(value)
+    if isinstance(value, str):
+        match = _RGBA_RE.fullmatch(value.strip())
+        if match:
+            r, gr, b, a = match.groups()
+            return g.QColor(int(r), int(gr), int(b), 255 if a is None else int(a))
+    return g.QColor(value)
 
 ROOT = Path(__file__).resolve().parent / "resources"
 PALETTE = json.loads((ROOT / "daiqing_palette.json").read_text(encoding="utf-8"))["rgb"]
@@ -12,46 +28,52 @@ _RETIRED = {"daiqing-light":"daiqing-dark", "liquid-light":"liquid-dark"}
 # Palette colors are imported verbatim; derived surfaces and semantic warning
 # colors keep text legible against glass layers. Never use app-wide QSS.
 THEMES = {
-    "daiqing-dark": dict(label="黛青 · 扁平", canvas=PALETTE["800"], base=PALETTE["900"],
-        glow=PALETTE["600"], surface="#103146", panel="#143C50", input="#092538",
-        border="#396078", highlight="#739CB4", text="#EAF7FC", muted="#B4CCDA",
-        subtle="#85B3CB", accent=PALETTE["100"], accent_text="#001325", accent_hover=PALETTE["50"],
-        selected="#254D60", disabled="#768FA1", good="#A8DCC7", good_bg="#174A46",
-        warn="#F1D29B", warn_bg="#52442F", danger="#F7BBC0", danger_bg="#512C3C",
-        danger_border="#A85867", glass="rgba(46,90,111,42)", glass_edge="rgba(133,179,203,67)",
-        glass_top="rgba(97,142,165,82)", glass_bottom="rgba(19,65,85,108)"),
-    "heritage": dict(label="藏青 · 扁平", canvas="#17242E", base="#111C25",
-        glow="#2C3E50", surface="#22323F", panel="#2C3E50", input="#192934",
-        border="#415361", highlight="#C8A276", text="#F2E8D5", muted="#C5C7BD",
-        subtle="#C8A276", accent="#D4AF37", accent_text="#17242E", accent_hover="#E6C86D",
-        selected="#38434A", disabled="#8C969E", good="#D2E3BB", good_bg="#4A5F44",
-        warn="#E6BD8D", warn_bg="#5B4937", danger="#F5B6BA", danger_bg="#462F36",
-        danger_border="#9D2933", glass="rgba(44,62,80,100)", glass_edge="rgba(200,162,118,54)",
-        glass_top="rgba(200,162,118,50)", glass_bottom="rgba(44,62,80,98)")
+    "daiqing-dark": dict(label="黛青 · 扁平", canvas="#0F1720", base="#0A1017",
+        glow="#2A4A5E", surface="#16222E", panel="#1D2C3B", input="#0D151E",
+        border="#2B4054", highlight="#4F7896", text="#EAF2F7", muted="#96AEBF",
+        subtle="#7897AD", accent="#59B8CE", accent_text="#071720", accent_hover="#71C8DC",
+        selected="#243C4E", disabled="#5E7384", good="#7DD3B0", good_bg="#163833",
+        warn="#E8C684", warn_bg="#3C3222", danger="#F29CA4", danger_bg="#3F222C",
+        danger_border="#8E4453", glass="rgba(22,34,46,255)", glass_edge="rgba(43,64,84,255)",
+        glass_top="#16222E", glass_bottom="#16222E",
+        scroll_handle="#395368", scroll_hover="#4E6E88", scroll_pressed="#6488A6"),
+    "heritage": dict(label="藏青 · 扁平", canvas="#121821", base="#0C1118",
+        glow="#2C3A4C", surface="#1A2330", panel="#222D3D", input="#10161F",
+        border="#334052", highlight="#8C7A5B", text="#F1ECE1", muted="#A5AAB4",
+        subtle="#B8A37E", accent="#D9AC5B", accent_text="#141920", accent_hover="#E6BF76",
+        selected="#303B4A", disabled="#66707E", good="#A9CFA0", good_bg="#243628",
+        warn="#E6BC7E", warn_bg="#3D3122", danger="#ED9CA2", danger_bg="#3D232A",
+        danger_border="#8F3D48", glass="rgba(26,35,48,255)", glass_edge="rgba(51,64,82,255)",
+        glass_top="#1A2330", glass_bottom="#1A2330",
+        scroll_handle="#3F4C5E", scroll_hover="#55657A", scroll_pressed="#6F8199")
 }
 
 
 # Optical themes are opt-in; legacy material IDs and indices are preserved.
-THEMES["liquid-dark"] = dict(THEMES["daiqing-dark"],label="Liquid Glass",
-    canvas="#091526",base="#050A14",glow="#2E5A6F",surface="#203344",panel="#1A2A3A",
-    input="#101C2A",border="#436273",highlight="#9FC4D6",text="#F3FAFF",muted="#C5DCE7",
-    subtle="#B2D1DF",accent="#D1F3FF",accent_text="#102637",accent_hover="#EDFCFF",
-    selected="#3B5868")
+THEMES["liquid-dark"] = dict(THEMES["daiqing-dark"], label="Liquid Glass",
+    canvas="#070E18", base="#040810", glow="#2C5E7E", surface="#15273B", panel="#1B324A",
+    input="#091320", border="#3F6684", highlight="#8AC5E8", text="#F4FAFF", muted="#A9C5D9",
+    subtle="#80AAC6", accent="#7DD8F6", accent_text="#061724", accent_hover="#A2E5FB",
+    selected="#264C6A", disabled="#5E7B90",
+    scroll_handle="rgba(148,196,226,95)", scroll_hover="rgba(176,220,245,148)",
+    scroll_pressed="rgba(206,236,252,195)")
 # Derived UI material colors. Primary / status colors retain accessible contrast.
-for _id,_tokens in THEMES.items():
-    liquid=_id=="liquid-dark"
+for _id, _tokens in THEMES.items():
+    liquid = _id == "liquid-dark"
     _tokens.update(
-        field_bg="rgba(4,12,20,62)" if liquid else _tokens["input"],
-        control_bg="rgba(192,225,242,18)" if liquid else _tokens["panel"],
-        control_hover="rgba(192,225,242,38)" if liquid else _tokens["selected"],
-        soft_border="rgba(191,222,236,24)" if liquid else _tokens["border"],
+        field_bg="rgba(6,15,27,138)" if liquid else _tokens["input"],
+        control_bg="rgba(162,216,248,24)" if liquid else _tokens["panel"],
+        control_hover="rgba(176,226,252,46)" if liquid else _tokens["selected"],
+        soft_border="rgba(182,226,252,42)" if liquid else ("#223547" if _id == "daiqing-dark" else "#273242"),
         focus_halo=_tokens["accent"],
-        primary_start=_tokens["accent_hover"] if liquid else _tokens["accent"],
-        primary_end=_tokens["accent"],
+        primary_start="#9CE4FB" if liquid else _tokens["accent"],
+        primary_end="#55C2E8" if liquid else _tokens["accent"],
+        progress_start="#5AC6EC" if liquid else _tokens["accent"],
+        progress_end="#A2E6FC" if liquid else _tokens["accent"],
     )
     if not liquid:
-        _tokens.update(glass=_tokens["surface"],glass_top=_tokens["surface"],
-                       glass_bottom=_tokens["surface"],glass_edge=_tokens["border"])
+        _tokens.update(glass=_tokens["surface"], glass_top=_tokens["surface"],
+                       glass_bottom=_tokens["surface"], glass_edge=_tokens["soft_border"])
 
 def normalize_theme(value):
     # Retired stored IDs and historical integer indexes resolve to one live theme.

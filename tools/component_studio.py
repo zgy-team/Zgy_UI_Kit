@@ -15,7 +15,10 @@ from zgy_ui.theme import apply_theme, THEME_IDS
 from zgy_ui.widgets import GlassCard, MotionButton, GlassCheckBox, role
 from zgy_ui.liquid import LiquidButton, LiquidSwitch, LiquidSegments, LiquidComboBox
 from zgy_ui.components import AnimatedProgressBar
-from zgy_ui.controls import SearchField, MotionSlider, EmptyState, Divider, GlassSplitter, ElidedLabel
+from zgy_ui.controls import (
+    SearchField, MotionSlider, EmptyState, Divider,
+    GlassSplitter, ElidedLabel, CompactItemDelegate, StatusBadge,
+)
 from zgy_ui.overlays import GlassMenu, confirm_dialog, attach_tooltip
 from zgy_ui import __version__
 
@@ -48,7 +51,7 @@ layout.addLayout(heading)
 # --- actions and fields -----------------------------------------------------
 card = GlassCard("Actions & inputs"); layout.addWidget(card)
 buttons = w.QHBoxLayout(); buttons.setSpacing(8); card.content.addLayout(buttons)
-for text, kind in (("Primary", "primary"), ("Secondary", None), ("Ghost", "ghost"), ("Disabled", None)):
+for text, kind in (("Primary", "primary"), ("Secondary", None), ("Ghost", "ghost"), ("Danger", "danger"), ("Disabled", None)):
     button = MotionButton(text)
     if kind:
         role(button, kind)
@@ -56,6 +59,8 @@ for text, kind in (("Primary", "primary"), ("Secondary", None), ("Ghost", "ghost
         button.setEnabled(False)
     buttons.addWidget(button)
 buttons.addStretch(1)
+for label_txt, tone in (("Ready", "success"), ("Beta", "info"), ("Warn", "warning"), ("Error", "danger")):
+    buttons.addWidget(StatusBadge(label_txt, tone))
 
 fields = w.QHBoxLayout(); fields.setSpacing(8); card.content.addLayout(fields)
 fields.addWidget(LiquidButton("Clear action"))
@@ -82,6 +87,9 @@ row.addStretch(1)
 row = w.QHBoxLayout(); row.setSpacing(12); card2.content.addLayout(row)
 for name, on, enabled in (("Keep config", True, True), ("Exact meshes", False, True), ("Locked", True, False)):
     check = GlassCheckBox(name); check.setChecked(on); check.setEnabled(enabled); row.addWidget(check)
+row.addSpacing(8)
+for name, checked, enabled in (("Auto", True, True), ("Manual", False, True), ("Read-only", False, False)):
+    radio = w.QRadioButton(name); radio.setChecked(checked); radio.setEnabled(enabled); row.addWidget(radio)
 row.addStretch(1)
 
 row = w.QHBoxLayout(); row.setSpacing(10); card2.content.addLayout(row)
@@ -179,6 +187,7 @@ p1l.addLayout(elided_row)
 
 splitter = GlassSplitter(c.Qt.Horizontal)
 tree = w.QTreeWidget(); tree.setHeaderLabels(["Scene hierarchy"])
+tree.setItemDelegate(CompactItemDelegate(tree))
 for grp, items_list in (
     ("Characters", ("hero_rig_v18", "groom_curves", "archived_proxy")),
     ("Cameras", ("shot_042_cam", "turntable_cam")),
@@ -208,6 +217,7 @@ for r_i, vals in enumerate((
     for c_i, val in enumerate(vals):
         table.setItem(r_i, c_i, w.QTableWidgetItem(val))
 table.setSortingEnabled(True)
+table.setItemDelegate(CompactItemDelegate(table))
 table.sortItems(0, c.Qt.AscendingOrder)
 table.setColumnWidth(0, 155)
 table.setColumnWidth(1, 115)
