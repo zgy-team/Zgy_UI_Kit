@@ -1,5 +1,12 @@
 # 更新记录
 
+## 1.11.0 · Liquid Glass 物理晶体光学重构
+- **第一性原理重构 Liquid Glass 光学模型**（彻底移除浑浊蓝雾渐变与塑料光泽感，对标真实光学玻璃与 `liquid-glass-react`）：
+  - `zgy_ui/liquid.py`：`lens_map` 改用物理凸超椭圆（convex squircle）曲面导数结合斯涅尔定律（高折射晶体 `n=1.68`）计算弯边折射位移，保证中心区域位移严格为 `0.0`（文字零畸变），弯边呈现自然流体拉伸与放大；`render_lens` 采用无色差烟晶透射（不再叠加浑浊蓝漆）、1.5–3px 内全反射（TIR）暗边厚度、135° / 315° 对角双菲涅耳锐利高光与弯角微棱镜色散（`saturation=1.42`）。
+  - `zgy_ui/material.py`：`GlassSurface` 卡片改为中性黑曜石烟晶材质（深接地双层阴影 + 清透中性暗晶本体 + 135°/315° 锐利对角菲涅耳轮廓 + 1.4px 内全反射倒角，移除大面积模糊蓝雾光斑）。
+  - `zgy_ui/theme.py`、`zgy_ui/widgets.py`、`zgy_ui/components.py`、`zgy_ui/controls.py`：`liquid-dark` 切换为深黑曜石中性底色（`#090C11`）配高对比中性文字与清透晶蓝强调色；同步重做 `LiquidSwitch` 透明水滴滑块、`LiquidSegments` 暗晶凹槽与浮起胶囊、`AnimatedProgressBar` 顶部玻璃高光线与 `MotionSlider` 中性晶透旋钮。
+- 同步刷新全部真实 Qt 截图与光学折射对照图（`docs/component-studio.png`、`docs/liquid-refraction.png`、`docs/liquid-dark.png`、`docs/component-overlays-data.png`）。
+
 ## 1.10.0 · Liquid Glass 光学材质升级、现代扁平配色重调与零缺口组件补全
 - **Liquid Glass 光学重做**（参考 `liquid-glass-react` 光学模型，保持零桌面截图与零外部着色器依赖）：
   - `zgy_ui/liquid.py`：`render_lens` 新增亮度保持饱和度增强（Rec.709 `saturation=1.35`）、弯边三通道色散（`aberration=1.0`）、顶部天空穹顶反射、底缘内折射焦散回光、双层定向菲涅耳弯月面高光与边缘微棱镜分色；保留显式应用背景图的真实像素折射。

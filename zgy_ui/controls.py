@@ -282,16 +282,16 @@ class MotionSlider(w.QSlider):
                 painter.setPen(g.QPen(ring, 1.6))
                 painter.drawEllipse(center, radius + 3.0, radius + 3.0)
             if liquid:
-                # Crystal lens droplet knob in Liquid Glass
+                # Neutral crystal glass droplet knob
                 knob_grad = g.QRadialGradient(
                     c.QPointF(center.x() - radius * 0.28, center.y() - radius * 0.30),
                     radius * 1.35,
                 )
-                knob_grad.setColorAt(0.0, g.QColor(255, 255, 255, 248))
-                knob_grad.setColorAt(0.55, g.QColor(216, 242, 255, 232))
-                knob_grad.setColorAt(1.0, g.QColor(148, 212, 242, 224))
+                knob_grad.setColorAt(0.0, g.QColor(255, 255, 255, 245))
+                knob_grad.setColorAt(0.58, g.QColor(232, 238, 246, 224))
+                knob_grad.setColorAt(1.0, g.QColor(186, 198, 214, 218))
                 painter.setBrush(knob_grad)
-                painter.setPen(g.QPen(g.QColor(225, 247, 255, 195), 0.9))
+                painter.setPen(g.QPen(g.QColor(255, 255, 255, 210), 0.9))
                 painter.drawEllipse(center, radius, radius)
             else:
                 painter.setPen(g.QPen(g.QColor(tokens["accent"]), 1.4))

@@ -93,26 +93,20 @@ class MotionButton(w.QPushButton):
         p.restore()
         if primary:
             fill=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
-            upper=g.QColor(t["primary_start"]);upper.setAlpha(242)
-            lower=g.QColor(t["primary_end"]);lower.setAlpha(232)
+            upper=g.QColor(t["primary_start"]);upper.setAlpha(244)
+            lower=g.QColor(t["primary_end"]);lower.setAlpha(238)
             fill.setColorAt(0,upper);fill.setColorAt(1,lower);p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
-            # Directional curved glass meniscus across upper-left primary surface.
-            spec=g.QRadialGradient(c.QPointF(visual.left()+visual.width()*.28,visual.top()-visual.height()*.15),
-                                    max(22.,visual.width()*.62))
-            spec.setColorAt(0,g.QColor(255,255,255,88))
-            spec.setColorAt(.45,g.QColor(245,253,255,24))
-            spec.setColorAt(1,g.QColor(245,253,255,0))
-            p.setBrush(spec);p.drawRoundedRect(visual,radius,radius)
-            rim=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
-            rim.setColorAt(0,g.QColor(255,255,255,155));rim.setColorAt(.5,g.QColor(255,255,255,24));rim.setColorAt(1,g.QColor(15,60,84,48))
-            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),.85))
-            p.drawRoundedRect(visual.adjusted(.4,.4,-.4,-.4),max(1.,radius-.4),max(1.,radius-.4))
+            # Crisp 135/315-deg diagonal glass rim — clean, never a glossy plastic blob.
+            rim=g.QLinearGradient(visual.topLeft(),visual.bottomRight())
+            rim.setColorAt(0,g.QColor(255,255,255,190));rim.setColorAt(.42,g.QColor(255,255,255,26));rim.setColorAt(1,g.QColor(255,255,255,95))
+            p.setBrush(c.Qt.NoBrush);p.setPen(g.QPen(g.QBrush(rim),.9))
+            p.drawRoundedRect(visual.adjusted(.45,.45,-.45,-.45),max(1.,radius-.45),max(1.,radius-.45))
             p.setPen(c.Qt.NoPen)
         elif role_name=="danger":
             fill=g.QColor(t["danger_bg"]);fill.setAlpha(185);p.setBrush(fill);p.drawRoundedRect(visual,radius,radius)
         elif not ghost:
-            glaze=g.QLinearGradient(visual.topLeft(),visual.bottomLeft())
-            glaze.setColorAt(0,g.QColor(200,236,255,34));glaze.setColorAt(.5,g.QColor(155,212,245,12));glaze.setColorAt(1,g.QColor(115,205,245,24))
+            glaze=g.QLinearGradient(visual.topLeft(),visual.bottomRight())
+            glaze.setColorAt(0,g.QColor(255,255,255,22));glaze.setColorAt(.5,g.QColor(255,255,255,6));glaze.setColorAt(1,g.QColor(255,255,255,14))
             p.setBrush(glaze);p.drawRoundedRect(visual,radius,radius)
         paint_feedback(p,visual,radius,self._interaction,primary=primary)
         if self.hasFocus() and self._keyboard_focus:

@@ -216,86 +216,73 @@ class GlassSurface(w.QFrame):
             p.end();return g.QPixmap.fromImage(im)
         radius=min(self.radius,r.width()/2,r.height()/2)
         if backdrop and backdrop._content_image is None:
-            # Multi-layered cached Liquid Glass pane on a clean studio canvas:
-            # grounded drop shadow, luminous translucent glass volume, curved
-            # overhead sky dome reflection, subtle bottom caustic bounce, and
-            # an asymmetric Fresnel rim + delicate inner thickness bevel.
+            # Pure achromatic smoked-crystal glass pane (inspired by modern
+            # Apple Liquid Glass / liquid-glass-react): grounded soft elevation
+            # shadow, crystal-clear neutral smoked body (zero muddy blue fog),
+            # razor-sharp 135/315-deg dual-diagonal Fresnel specular rim, and a
+            # crisp 1.5px inner total-internal-reflection thickness bevel.
             p.setPen(c.Qt.NoPen)
-            p.setBrush(g.QColor(0, 5, 12, 72))
+            p.setBrush(g.QColor(0, 0, 0, 88))
             p.drawRoundedRect(r.translated(0, 2.2), radius, radius)
-            p.setBrush(g.QColor(0, 6, 15, 42))
-            p.drawRoundedRect(r.adjusted(-0.8, 0.8, 0.8, 3.4), radius + 0.8, radius + 0.8)
+            p.setBrush(g.QColor(0, 0, 0, 44))
+            p.drawRoundedRect(r.adjusted(-1.0, 0.8, 1.0, 3.6), radius + 1.0, radius + 1.0)
 
             shape = g.QPainterPath()
             shape.addRoundedRect(r, radius, radius)
             p.save()
             p.setClipPath(shape)
 
-            # Deep translucent glass volume gradient (top catches studio light)
-            body = g.QLinearGradient(r.topLeft(), r.bottomLeft())
-            body.setColorAt(0.0, g.QColor(34, 62, 90, 224))
-            body.setColorAt(0.24, g.QColor(22, 42, 64, 232))
-            body.setColorAt(0.76, g.QColor(16, 31, 48, 238))
-            body.setColorAt(1.0, g.QColor(20, 41, 62, 234))
+            # Clean neutral smoked-crystal body (subtle diagonal luminance only, no hazy blob)
+            body = g.QLinearGradient(r.topLeft(), r.bottomRight())
+            body.setColorAt(0.0, g.QColor(28, 33, 44, 218))
+            body.setColorAt(0.42, g.QColor(18, 22, 30, 228))
+            body.setColorAt(0.78, g.QColor(15, 19, 27, 232))
+            body.setColorAt(1.0, g.QColor(23, 28, 38, 224))
             p.fillRect(r, body)
 
-            # Broad, calm overhead light-dome reflection across top-left glass
-            dome = g.QRadialGradient(
-                c.QPointF(r.left() + r.width() * 0.22, r.top() - r.height() * 0.24),
-                max(120.0, r.width() * 0.72),
-            )
-            dome.setColorAt(0.0, g.QColor(186, 232, 255, 44))
-            dome.setColorAt(0.38, g.QColor(156, 214, 248, 16))
-            dome.setColorAt(0.78, g.QColor(130, 196, 235, 0))
-            dome.setColorAt(1.0, g.QColor(130, 196, 235, 0))
-            p.fillRect(r, dome)
-
-            # Subtle internal caustic bounce along the lower-right curved glass edge
-            caustic = g.QRadialGradient(
-                c.QPointF(r.left() + r.width() * 0.82, r.bottom() + r.height() * 0.14),
-                max(90.0, r.width() * 0.56),
-            )
-            caustic.setColorAt(0.0, g.QColor(112, 210, 248, 34))
-            caustic.setColorAt(0.45, g.QColor(96, 190, 235, 11))
-            caustic.setColorAt(1.0, g.QColor(96, 190, 235, 0))
-            p.fillRect(r, caustic)
-
-            # Delicate upper-edge specular meniscus band (fades smoothly inward)
-            top_band = g.QLinearGradient(r.topLeft(), c.QPointF(r.left(), r.top() + min(22.0, r.height() * 0.18)))
-            top_band.setColorAt(0.0, g.QColor(222, 245, 255, 22))
-            top_band.setColorAt(0.48, g.QColor(200, 236, 255, 5))
-            top_band.setColorAt(1.0, g.QColor(200, 236, 255, 0))
-            p.fillRect(r, top_band)
+            # Subtle neutral crystal glass reflection sweep across top edge (tight, crisp)
+            top_sheen = g.QLinearGradient(r.topLeft(), c.QPointF(r.left(), r.top() + min(14.0, r.height() * 0.14)))
+            top_sheen.setColorAt(0.0, g.QColor(255, 255, 255, 18))
+            top_sheen.setColorAt(1.0, g.QColor(255, 255, 255, 0))
+            p.fillRect(r, top_sheen)
             p.restore()
 
-            # Inner glass thickness bevel (inset 1.25px)
-            inner = r.adjusted(1.25, 1.25, -1.25, -1.25)
+            # Inner total-internal-reflection (TIR) bevel inset 1.4px
+            inner = r.adjusted(1.4, 1.4, -1.4, -1.4)
             if inner.width() > 4 and inner.height() > 4:
-                inner_edge = g.QLinearGradient(inner.topLeft(), inner.bottomLeft())
-                inner_edge.setColorAt(0.0, g.QColor(215, 244, 255, 42))
-                inner_edge.setColorAt(0.28, g.QColor(200, 236, 255, 8))
-                inner_edge.setColorAt(0.75, g.QColor(6, 14, 24, 26))
-                inner_edge.setColorAt(1.0, g.QColor(125, 214, 248, 28))
+                inner_edge = g.QLinearGradient(inner.topLeft(), inner.bottomRight())
+                inner_edge.setColorAt(0.0, g.QColor(255, 255, 255, 36))
+                inner_edge.setColorAt(0.28, g.QColor(0, 0, 0, 48))
+                inner_edge.setColorAt(0.72, g.QColor(0, 0, 0, 48))
+                inner_edge.setColorAt(1.0, g.QColor(255, 255, 255, 24))
                 p.setBrush(c.Qt.NoBrush)
-                p.setPen(g.QPen(g.QBrush(inner_edge), 0.75))
-                p.drawRoundedRect(inner, max(1.0, radius - 1.2), max(1.0, radius - 1.2))
+                p.setPen(g.QPen(g.QBrush(inner_edge), 0.85))
+                p.drawRoundedRect(inner, max(1.0, radius - 1.4), max(1.0, radius - 1.4))
 
-            # Asymmetric Fresnel outer contour (brightest on top-left & lower-right curves)
-            outer_base = g.QLinearGradient(r.topLeft(), r.bottomRight())
-            outer_base.setColorAt(0.0, g.QColor(214, 243, 255, 125))
-            outer_base.setColorAt(0.28, g.QColor(148, 198, 226, 46))
-            outer_base.setColorAt(0.68, g.QColor(110, 166, 200, 28))
-            outer_base.setColorAt(1.0, g.QColor(156, 222, 252, 82))
+            # Dual-diagonal grazing Fresnel rim (135 deg top-left & 315 deg bottom-right)
+            fresnel = g.QLinearGradient(r.topLeft(), r.bottomRight())
+            fresnel.setColorAt(0.0, g.QColor(255, 255, 255, 138))
+            fresnel.setColorAt(0.18, g.QColor(255, 255, 255, 42))
+            fresnel.setColorAt(0.48, g.QColor(255, 255, 255, 16))
+            fresnel.setColorAt(0.82, g.QColor(255, 255, 255, 36))
+            fresnel.setColorAt(1.0, g.QColor(255, 255, 255, 96))
             p.setBrush(c.Qt.NoBrush)
-            p.setPen(g.QPen(g.QBrush(outer_base), 0.95))
+            p.setPen(g.QPen(g.QBrush(fresnel), 1.0))
             p.drawPath(shape)
 
-            # Focused grazing specular cap near top-left corner curve
-            cap = g.QRadialGradient(c.QPointF(r.left() + r.width() * 0.18, r.top()), max(44.0, r.width() * 0.42))
-            cap.setColorAt(0.0, g.QColor(238, 250, 255, 142))
-            cap.setColorAt(0.46, g.QColor(210, 242, 255, 42))
-            cap.setColorAt(1.0, g.QColor(210, 242, 255, 0))
-            p.setPen(g.QPen(g.QBrush(cap), 1.15))
+            # Razor-crisp corner specular catches (pure white at top-left & bottom-right curves)
+            tl_cap = g.QRadialGradient(c.QPointF(r.left() + radius * 0.9, r.top() + radius * 0.35), max(34.0, radius * 3.8))
+            tl_cap.setColorAt(0.0, g.QColor(255, 255, 255, 145))
+            tl_cap.setColorAt(0.55, g.QColor(255, 255, 255, 28))
+            tl_cap.setColorAt(1.0, g.QColor(255, 255, 255, 0))
+            p.setPen(g.QPen(g.QBrush(tl_cap), 1.15))
+            p.drawPath(shape)
+
+            br_cap = g.QRadialGradient(c.QPointF(r.right() - radius * 0.9, r.bottom() - radius * 0.35), max(30.0, radius * 3.2))
+            br_cap.setColorAt(0.0, g.QColor(255, 255, 255, 95))
+            br_cap.setColorAt(0.55, g.QColor(255, 255, 255, 18))
+            br_cap.setColorAt(1.0, g.QColor(255, 255, 255, 0))
+            p.setPen(g.QPen(g.QBrush(br_cap), 1.05))
             p.drawPath(shape)
 
             p.end()

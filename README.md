@@ -9,7 +9,7 @@
 统一设计令牌、Liquid Glass 光学材质与克制动效，让 DCC 工具保持清晰、一致、可访问的界面。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.10.0-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.11.0-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#兼容性)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-618EA5)](#兼容性)
 
@@ -21,14 +21,14 @@
 
 ![真实 Qt 组件预览](docs/component-studio.png)
 
-[Liquid Glass](docs/component-studio.png) · [黛青扁平](docs/component-flat.png) · [藏青扁平](docs/component-heritage.png) · [树 / 表格 / 标签页 / 分割器](docs/component-overlays-data.png) · [菜单](docs/component-menu.png) · [弹窗](docs/component-dialog.png)
+[Liquid Glass](docs/component-studio.png) · [光学折射对照](docs/liquid-refraction.png) · [光学实景](docs/liquid-dark.png) · [黛青扁平](docs/component-flat.png) · [藏青扁平](docs/component-heritage.png) · [树 / 表格 / 标签页 / 分割器](docs/component-overlays-data.png) · [菜单](docs/component-menu.png) · [弹窗](docs/component-dialog.png)
 
 以上预览全部来自同一套真实 Qt 控件渲染：主题只改变色彩与材质，不改变布局尺寸。
 
 ## 功能与目标
 
 - [x] 单一设计令牌源：字体、字号、间距、圆角、控件高度、状态与动效时长
-- [x] 一套 Liquid Glass 光学材质主题（饱和度增强、弯边三通道色散、定向菲涅耳弯月面与底缘焦散回光），以及黛青、藏青两套现代扁平主题；无装饰背景图
+- [x] 一套 Liquid Glass 物理晶体光学主题（凸超椭圆斯涅尔折射、中性黑曜石烟晶卡片、135°/315° 对角双菲涅耳高光与内全反射厚度边），以及黛青、藏青两套现代扁平主题；无装饰背景图
 - [x] 按钮、输入框、数字输入、下拉框、滑块、复选框、单选框、开关、搜索框、标签页 / 侧栏、卡片 / 分组框、滚动条、进度条、树 / 列表 / 表格 / 轻量委托、菜单、Tooltip、弹窗、通知、状态徽章、状态栏、空状态、单行省略文本与分割器
 - [x] 主题只改变表现，不改变布局：切换主题不引发布局跳动，命中区域保持稳定
 - [x] 每个控件保留 Qt 原生键盘、焦点与禁用语义；隐藏或缩减动效时动画立即收敛
@@ -45,7 +45,7 @@
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.10.0"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.11.0"
 ```
 
 ```python
@@ -113,16 +113,17 @@ Liquid 主题为应用内光学模拟，不采集桌面或宿主视口，也不�
 
 ## 真实效果与验证
 
-- Windows 11 · Python 3.13.15 · PySide6 6.8.3 · Qt offscreen：106 项单元测试全部通过（含顶层 `import zgy_ui` 零 Qt 加载、Blender 伴生子进程往返、`CompactItemDelegate` 与 `StatusBadge` / `QRadioButton` / `QGroupBox` 回归）。
+- Windows 11 · Python 3.13.15 · PySide6 6.8.3 · Qt offscreen：106 项单元测试全部通过（含顶层 `import zgy_ui` 零 Qt 加载、Blender 伴生子进程往返、凸超椭圆斯涅尔折射像素验证与全组件回归）。
 - 独立 smoke：3 套主题 × 3 种响应式宽度、4 个交互页、搜索筛选、标签页 / 树 / 表格 / 分割器 / 省略文本、原生圆角菜单、弹窗继承/销毁与 4 档画质切换全部通过；未设置 QApplication 全局 QSS。
-- 20,000 行虚拟模型（100% / 125% / 150% `QT_SCALE_FACTOR`）：默认视图真实滚动 median 13.82–14.74ms / p95 18.32–20.52ms，`CompactItemDelegate`（含省略单元格自动 Tooltip）在 1.0× 下 p95 18.69ms，进程 RSS 55.1–58.0 MiB，模拟持续超时平滑降级 `full → reduced → minimal`，停止后 0 个活动动画。
-- 光学与导航基准：`bench_liquid` p95 17.44ms（缓存无重建 1/1/1/1/1/3）；`bench_navigation 330` p95 17.30ms（max 19.64ms，缓存 7 → 7）；详见 [验证记录](docs/validation.md)。
+- 20,000 行虚拟模型（100% / 125% / 150% `QT_SCALE_FACTOR`）：默认视图滚动 p95 10.96–11.41ms，`CompactItemDelegate` 滚动 p95 15.07–16.13ms，进程 RSS 55.2–57.8 MiB，停止后 0 个活动动画。
+- 光学、导航与压力基准：`bench_liquid` p95 16.81ms（缓存 1/1/1/1/1/3）；`bench_navigation 330` p95 16.96ms（>25ms 0 次，缓存 7 → 7）；`bench_motion` 压力 max 22.58ms（>25ms 0 次）；详见 [验证记录](docs/validation.md)。
 
 ## 最近更新
 
 | 版本 | 主要变化 |
 | --- | --- |
-| **1.10.0** | 参考 `liquid-glass-react` 升级 Liquid Glass 光学材质（饱和度增强、弯边三通道色散、菲涅耳弯月面、多层玻璃卡片与晶透水滴控件）；重调黛青 / 藏青两套纯扁平配色；补齐 `QRadioButton` / `QGroupBox` / `QTextEdit` / `QStatusBar` / `StatusBadge` / `CompactItemDelegate`、演示画质控制与 CI 回归 |
+| **1.11.0** | 第一性原理重构 Liquid Glass 物理晶体光学：凸超椭圆斯涅尔折射（n=1.68）、中性黑曜石烟晶卡片、135°/315° 对角双菲涅耳锐利高光、1.5–3px 内全反射厚度边与刷新光学折射对照图 |
+| **1.10.0** | 重调黛青 / 藏青两套纯扁平配色；补齐 `QRadioButton` / `QGroupBox` / `QTextEdit` / `QStatusBar` / `StatusBadge` / `CompactItemDelegate`、演示画质控制与 CI 回归 |
 | **1.9.0** | 新增窗口级性能自适应降级（`zgy_ui.performance`，零空转定时器）；新增 Blender 独立伴生窗口适配示例与架构契约文档；统一 `zgy_ui` 惰性公开入口并清理无用旧代码；新增 20,000 行虚拟模型压测 |
 | **1.8.0** | 新增 `GlassMenu`、`GlassDialog`、`confirm_dialog` / `message_dialog`、`attach_tooltip`、`GlassSplitter`、`ElidedLabel`；补齐标签页 / 树 / 表格 / 菜单 / Tooltip 状态与文档；修复扁平主题开关与分段器轨道对比度；新增 5,000 行数据视图与弹窗销毁基准 |
 | **1.7.0** | 统一设计令牌；新增搜索框、可视化滑块、空状态、分割器；补全输入 / 列表 / 菜单状态样式；交互演示与三套主题真实截图更新 |

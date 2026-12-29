@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Opt-in animated components. Existing standard Qt controls remain compatible."""
 from .qt import QtCore as c, QtGui as g, QtWidgets as w
-from .theme import theme_for
+from .theme import theme_for, is_liquid
 from .motion import MotionValue,blend,motion_scale
 from .widgets import role, label, button, MotionButton
 from .material import GlassSurface
@@ -92,6 +92,19 @@ class AnimatedProgressBar(w.QProgressBar):
                 p.drawText(opt.rect,c.Qt.AlignCenter,text)
         else:
             self.style().drawControl(w.QStyle.CE_ProgressBar,opt,p,self)
+        if is_liquid(self) and self.orientation()==c.Qt.Horizontal and opt.maximum>opt.minimum:
+            fraction=max(0.,min(1.,(opt.progress-opt.minimum)/(opt.maximum-opt.minimum)))
+            if fraction>0.01:
+                inner=self.style().subElementRect(w.QStyle.SE_ProgressBarContents,opt,self)
+                filled=c.QRectF(inner)
+                filled.setWidth(filled.width()*fraction)
+                p.setRenderHint(g.QPainter.Antialiasing,True)
+                sheen=g.QLinearGradient(filled.topLeft(),filled.bottomLeft())
+                sheen.setColorAt(0,g.QColor(255,255,255,105))
+                sheen.setColorAt(.35,g.QColor(255,255,255,18))
+                sheen.setColorAt(1,g.QColor(255,255,255,0))
+                p.setPen(c.Qt.NoPen);p.setBrush(sheen)
+                p.drawRoundedRect(filled.adjusted(.5,.5,-.5,-.5),4.5,4.5)
         p.end()
 
 

@@ -1,3 +1,36 @@
+# 1.11.0 Liquid Glass 物理晶体光学重构验证
+
+环境：Windows（win32）· Python 3.13.15 · PySide6 6.8.3 · `QT_QPA_PLATFORM=offscreen`。真实 Maya / PySide2、真实 Blender 进程及物理多屏显示器本轮未执行。
+
+## 光学重构与目视验收
+
+- 彻底移除 v1.10.0 中的蓝色浑浊渐变底色与顶部模糊光斑；改用中性黑曜石烟晶底色（`#090C11`）、凸超椭圆斯涅尔定律弯边折射（`n=1.68`，中心位移严格为 `0.0`）、1.5–3px 内全反射（TIR）暗边厚度与 135°/315° 对角双菲涅耳锐利高光。
+- 同步生成并逐张目视检查：`docs/component-studio.png`、`docs/liquid-refraction.png`（有/无折射同图对照，弯边弯曲与色散清晰可见且中心零畸变）、`docs/liquid-dark.png`（显式背景图实景悬浮折射）、`docs/component-overlays-data.png`、`docs/component-flat.png`、`docs/component-heritage.png`、`docs/component-menu.png`、`docs/component-dialog.png`。
+
+## 自动化与性能基准
+
+- `python -m unittest discover -s tests -v`：106 项全部通过（44.717s），零警告。
+- `python smoke.py` 与 `examples/blender_companion.py --probe / --demo-pipe` 全部通过；`QApplication.styleSheet()` 为空。
+- `python -m tools.bench_motion`（压力）：136 ticks / 28 retarget，median 15.97ms，p95 20.17ms，max 22.58ms，>25ms 0 次，idle_running 0。
+- `python -m tools.bench_liquid`：148 ticks / 11 retarget，median 15.93ms，p95 16.81ms，首次软件渲染 758.7ms，各透镜缓存 `1/1/1/1/1/3`，idle_running 0。
+- `python -m tools.bench_navigation 330`：148 ticks / 15 次切换，p95 16.96ms，max 19.17ms，>25ms 0 次，idle 0，缓存 7 → 7。
+- `python -m tools.bench_scroll`：40 步滚动 median 18.07ms，p95 22.36ms，滚动构建 4 次，停稳后 21 次。
+- `python -m tools.bench_large_model 20000`（100% / 125% / 150% `QT_SCALE_FACTOR`）：
+
+| 缩放 | 加载耗时 | 默认滚动 med / p95 | 轻量委托 med / p95 | 筛选 max | 主题切换 max | 初始 → 加载 → 结束 RSS | 残留动画 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.00 | 85.9ms | 10.74 / 11.41ms | 14.67 / 15.69ms | 290.62ms | 39.28ms | 38.1 → 51.9 → 55.2 MiB | 0 |
+| 1.25 | 86.0ms | 10.09 / 10.96ms | 13.74 / 15.07ms | 278.35ms | 36.58ms | 37.9 → 53.0 → 56.3 MiB | 0 |
+| 1.50 | 87.5ms | 10.51 / 10.99ms | 14.36 / 16.13ms | 284.99ms | 42.38ms | 37.9 → 54.6 → 57.8 MiB | 0 |
+
+## 尚未实测的边界
+
+- 真实 Maya 2024（PySide2 / Qt5）与 Maya 2025（PySide6）宿主内的窗口嵌入、右键菜单定位与销毁。
+- 真实 Blender 安装环境内由 `bpy` Operator 启动/退出外部伴生进程的交互体验。
+- 真实物理 100 / 125 / 150% 显示器及 Linux X11 / Wayland 下的 GPU 帧率与原生圆角遮罩。
+
+---
+
 # 1.10.0 Liquid Glass 光学升级、现代扁平重调与零缺口组件验证
 
 环境：Windows（win32）· Python 3.13.15 · PySide6 6.8.3 · `QT_QPA_PLATFORM=offscreen`。真实 Maya / PySide2、真实 Blender 进程及物理多屏显示器本轮未执行。

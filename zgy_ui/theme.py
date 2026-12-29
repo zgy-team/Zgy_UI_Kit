@@ -49,27 +49,28 @@ THEMES = {
 }
 
 
-# Optical themes are opt-in; legacy material IDs and indices are preserved.
+# Optical theme: neutral obsidian-crystal ground with achromatic glass optics
+# and crisp luminous azure accent (no murky blue-tinted panels).
 THEMES["liquid-dark"] = dict(THEMES["daiqing-dark"], label="Liquid Glass",
-    canvas="#070E18", base="#040810", glow="#2C5E7E", surface="#15273B", panel="#1B324A",
-    input="#091320", border="#3F6684", highlight="#8AC5E8", text="#F4FAFF", muted="#A9C5D9",
-    subtle="#80AAC6", accent="#7DD8F6", accent_text="#061724", accent_hover="#A2E5FB",
-    selected="#264C6A", disabled="#5E7B90",
-    scroll_handle="rgba(148,196,226,95)", scroll_hover="rgba(176,220,245,148)",
-    scroll_pressed="rgba(206,236,252,195)")
+    canvas="#090C11", base="#05070A", glow="#3A6B8C", surface="#141922", panel="#181E29",
+    input="#0B0F16", border="#2D3646", highlight="#8ECAE6", text="#F5F8FC", muted="#B2BECE",
+    subtle="#94A3B8", accent="#5BC8F5", accent_text="#06131C", accent_hover="#80D8FA",
+    selected="#233244", disabled="#626D7E",
+    scroll_handle="rgba(255,255,255,48)", scroll_hover="rgba(255,255,255,86)",
+    scroll_pressed="rgba(255,255,255,126)")
 # Derived UI material colors. Primary / status colors retain accessible contrast.
 for _id, _tokens in THEMES.items():
     liquid = _id == "liquid-dark"
     _tokens.update(
-        field_bg="rgba(6,15,27,138)" if liquid else _tokens["input"],
-        control_bg="rgba(162,216,248,24)" if liquid else _tokens["panel"],
-        control_hover="rgba(176,226,252,46)" if liquid else _tokens["selected"],
-        soft_border="rgba(182,226,252,42)" if liquid else ("#223547" if _id == "daiqing-dark" else "#273242"),
+        field_bg="rgba(4,7,12,135)" if liquid else _tokens["input"],
+        control_bg="rgba(255,255,255,16)" if liquid else _tokens["panel"],
+        control_hover="rgba(255,255,255,30)" if liquid else _tokens["selected"],
+        soft_border="rgba(255,255,255,28)" if liquid else ("#223547" if _id == "daiqing-dark" else "#273242"),
         focus_halo=_tokens["accent"],
-        primary_start="#9CE4FB" if liquid else _tokens["accent"],
-        primary_end="#55C2E8" if liquid else _tokens["accent"],
-        progress_start="#5AC6EC" if liquid else _tokens["accent"],
-        progress_end="#A2E6FC" if liquid else _tokens["accent"],
+        primary_start="#7AD8FA" if liquid else _tokens["accent"],
+        primary_end="#42B5E8" if liquid else _tokens["accent"],
+        progress_start="#309FD9" if liquid else _tokens["accent"],
+        progress_end="#74D6FA" if liquid else _tokens["accent"],
     )
     if not liquid:
         _tokens.update(glass=_tokens["surface"], glass_top=_tokens["surface"],
