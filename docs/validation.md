@@ -1,3 +1,26 @@
+# 1.18.1 修复节点画布放大字体模糊与长类型标签挤压端口名验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chromium `161.0.8219.4` + Firefox `162.0.1` + WebKit `27.2`）。
+
+## 根因与修复
+
+- **根因（已在真实 Chromium 复现并截屏对比证实）**：`ZGraphCanvas`（`.zgy-gcanvas__stage`）、`ZGraphNode`（`.zgy-gnode`）与 `ZGraphGroup` 常驻 `will-change: transform` 与 3D `translate3d(...)`，导致 Chromium / Edge WebView2 合成器按 `1×` 固定位图纹理缓存节点层；动态放大（`scale(zoom > 1)`）时执行双线性拉伸而非矢量重光栅化，造成字体明显发虚。
+- **修复**：移除 `.zgy-gcanvas__stage` 与 `.zgy-gnode` 上常驻 `will-change: transform`，并将 `ZGraphCanvas`、`ZGraphNode`、`ZGraphGroup` 统一改为 2D `translate(...)`；保留 `backdrop-filter` 开启下实测 `249%` 放大文字仍保持锐利矢量边缘。
+- **端口标签防挤压**：`ZGraphPort` 为 `.zgy-gport__label` 与 `.zgy-gport__type` 补齐 `title` 悬停提示，限制 `.zgy-gport__type` `max-width: 96px` / `flex-shrink: 1` 并提升 `.zgy-gport__label` 保留优先级。
+
+## 自动化验证结果
+
+- `design-tokens/sync_tokens.py && --check`：**PASS**。
+- `pnpm --dir web build` & `check:budgets`：**3 / 3 PASS**（`index.js` `46.00 / 60.00 kB`、`zgy-ui.css` `26.69 / 35.00 kB`、`graph/index.js` `0.26 / 25.00 kB` gzip）。
+- `pnpm --dir web check:pack`：**5 / 5 PASS（0 `DEP0190` 告警）**。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**94 / 94 PASS**（10 个测试文件，6.90s，含 2D `translate` / 禁 `will-change: transform` 回归与 5 套主题 WCAG AA 门禁）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `279.68 ms` / 切主题 `85.18 ms`；20k `ZList` 滚动 p95 `0.98 ms`（`maxDomRows=22`）；100n/150e 拖拽 p95 `6.12 ms`；10k `ZTable` 滚动 p95 `0.08 ms`（`maxDomRows=20`）；20k `ZVirtualGrid` 挂载 `9.6 ms` / 滚动 p95 `0.11 ms`（`maxDomCards=21`）。
+- **Playwright 三引擎 E2E（`pnpm --dir web e2e`）**：**10 / 10 PASS（49.2s，0 错误）** — Chromium `161`（8/8，新增放大后 `willChange === "auto"` 与无 `matrix3d` 断言）、Firefox `162.0.1`（1/1）、WebKit `27.2`（1/1）。
+- Python 回归（顺序执行）：`unittest` **140 / 140 PASS**（57.665s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**，`tools/maya_gui_verify.py --standalone-check` **PASS**。
+- 真机视觉验收：Chromium 实测 live Demo `Node Graph` 放大至 `249%` 截图确认文字、端口名与玻璃边缘清晰无发虚。
+
+---
+
 # 1.18.0 `ZMultiSelect`、`ZRangeSlider`、主题持久化、零告警打包脚本与全站 ARIA 审计（M6）验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chromium `161.0.8219.4` + Firefox `162.0.1` + WebKit `27.2`）。

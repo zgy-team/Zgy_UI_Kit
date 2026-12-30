@@ -1,10 +1,12 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { h, nextTick } from "vue";
-import { ZBreadcrumb, ZCommandSearch, ZGraphEdge, ZGraphNode, ZGraphPort } from "../graph/index";
+import { ZBreadcrumb, ZCommandSearch, ZGraphCanvas, ZGraphEdge, ZGraphGroup, ZGraphNode, ZGraphPort } from "../graph/index";
 
 describe("Node editor visual primitives", () => {
-  it("ZGraphNode positions via translate3d, respects locked, and collapses", async () => {
+  it("ZGraphNode positions via 2D translate, respects locked, and collapses", async () => {
     const wrapper = mount(ZGraphNode, {
       props: {
         id: "n1",
@@ -22,7 +24,7 @@ describe("Node editor visual primitives", () => {
         outputs: () => h(ZGraphPort, { id: "out-0", direction: "output", label: "Out", tone: "object", connected: true }),
       },
     });
-    expect(wrapper.attributes("style")).toContain("translate3d(120px, 80px, 0)");
+    expect(wrapper.attributes("style")).toContain("translate(120px, 80px)");
     expect(wrapper.attributes("aria-selected")).toBe("true");
     expect(wrapper.find(".zgy-gnode__status--running").exists()).toBe(true);
     expect(wrapper.find(".zgy-gnode__subtitle").text()).toBe("SOP");
@@ -134,5 +136,24 @@ describe("Node editor visual primitives", () => {
     expect((input.element as HTMLInputElement).value).toBe("");
     await input.trigger("keydown", { key: "Escape" });
     expect(wrapper.emitted("escape")).toHaveLength(1);
+  });
+
+  it("keeps graph stage, nodes, and groups on 2D translate without will-change: transform for crisp zoomed text", () => {
+    const canvas = mount(ZGraphCanvas, { props: { x: 24, y: 12, zoom: 2.2 } });
+    expect(canvas.find(".zgy-gcanvas__stage").attributes("style")).toContain("translate(24px, 12px) scale(2.2)");
+    expect(canvas.find(".zgy-gcanvas__stage").attributes("style")).not.toContain("translate3d");
+
+    const node = mount(ZGraphNode, { props: { id: "sharp", title: "Sharp", x: 10, y: 20 } });
+    expect(node.attributes("style")).toContain("translate(10px, 20px)");
+    expect(node.attributes("style")).not.toContain("translate3d");
+
+    const group = mount(ZGraphGroup, { props: { id: "g1", title: "Group", x: 5, y: 15 } });
+    expect(group.attributes("style")).toContain("translate(5px, 15px)");
+    expect(group.attributes("style")).not.toContain("translate3d");
+
+    for (const file of ["ZGraphCanvas.vue", "ZGraphNode.vue", "ZGraphGroup.vue"]) {
+      const src = readFileSync(resolve(import.meta.dirname, `../graph/${file}`), "utf8");
+      expect(src, `${file} must not set will-change: transform`).not.toMatch(/will-change\s*:\s*transform/);
+    }
   });
 });

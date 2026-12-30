@@ -1,5 +1,10 @@
 # 更新记录
 
+## 1.18.1 · 修复节点画布放大字体模糊与长类型标签挤压端口名
+- **修复 `ZGraphCanvas` 放大后节点文字模糊（Chromium / Edge WebView2）**：移除 `.zgy-gcanvas__stage` 与 `.zgy-gnode` 上常驻的 `will-change: transform`，并将 `ZGraphCanvas`、`ZGraphNode`、`ZGraphGroup` 的 `translate3d(...)` 改为 2D `translate(...)`，避免合成器按 `1×` 位图缓存后双线性拉伸导致字体发虚；保持 `backdrop-filter` 开启下放大文字仍按矢量重新光栅化。
+- **优化 `ZGraphPort` 长类型标签挤压端口名的问题**：为 `.zgy-gport__label` 与 `.zgy-gport__type` 补齐 `title` 悬停提示；限制 `.zgy-gport__type` 最大宽度并允许优先省略（`max-width: 96px`、`flex-shrink: 1`），提升端口名保留比例。
+- **回归测试**：更新 `graph.spec.ts` 并新增 2D `translate` 与禁 `will-change: transform` 回归断言；在 `web/e2e/zgy-ui.spec.ts` 增加放大后无 `will-change` 与 `matrix3d` 的真实 Chromium 校验。
+
 ## 1.18.0 · `ZMultiSelect`、`ZRangeSlider`、主题持久化、零告警打包脚本与全站 ARIA 审计（M6）
 - **新增 2 个高频工作室控件（`@zgy-ui/vue`，共 55 个组件）**：
   - `ZMultiSelect`（搜索过滤、多选勾选、`+N` 溢出徽章、独立芯片移除、清空按钮及禁用项跳过）。

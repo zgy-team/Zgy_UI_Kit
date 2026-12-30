@@ -93,7 +93,7 @@ const onResizeUp = (e: PointerEvent) => {
 };
 
 const groupStyle = computed(() => ({
-  transform: `translate3d(${props.x}px, ${props.y}px, 0)`,
+  transform: `translate(${props.x}px, ${props.y}px)`,
   width: `${props.width}px`,
   height: `${props.height}px`,
 }));

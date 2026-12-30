@@ -214,7 +214,7 @@ const containerStyle = computed(() => {
 });
 
 const stageStyle = computed(() => ({
-  transform: `translate3d(${props.x}px, ${props.y}px, 0) scale(${props.zoom})`,
+  transform: `translate(${props.x}px, ${props.y}px) scale(${props.zoom})`,
 }));
 
 defineExpose({ zoomIn, zoomOut, resetView, fitToBounds, clientToCanvas });
@@ -303,7 +303,6 @@ defineExpose({ zoomIn, zoomOut, resetView, fitToBounds, clientToCanvas });
   position: absolute;
   inset: 0;
   transform-origin: 0 0;
-  will-change: transform;
 }
 
 .zgy-gcanvas__overlay {

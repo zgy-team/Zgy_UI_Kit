@@ -66,7 +66,7 @@ let suppressClickTimer = 0;
 
 const style = computed(() => ({
   width: `${props.width}px`,
-  transform: `translate3d(${props.x}px, ${props.y}px, 0)`,
+  transform: `translate(${props.x}px, ${props.y}px)`,
   ...(props.accent ? { "--zgy-node-accent": props.accent } : {}),
 }));
 
@@ -208,7 +208,7 @@ const onKeyDown = (e: KeyboardEvent) => {
 </template>
 
 <style scoped>
-/* Visual primitive only — zero workflow/execution logic. GPU translate3d positioning. */
+/* Visual primitive only — zero workflow/execution logic. 2D translate keeps vector text crisp at any canvas zoom. */
 .zgy-gnode {
   --zgy-node-accent: var(--zgy-accent);
   position: absolute;
@@ -224,7 +224,6 @@ const onKeyDown = (e: KeyboardEvent) => {
   outline: none;
   user-select: none;
   contain: layout style;
-  will-change: transform;
   transition:
     border-color var(--zgy-dur-hover) var(--zgy-ease-standard),
     opacity var(--zgy-dur-hover) var(--zgy-ease-standard);

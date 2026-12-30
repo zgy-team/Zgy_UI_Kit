@@ -198,10 +198,27 @@ test.describe("Zgy UI Kit real-browser regressions", () => {
     await expect(page.locator(".zgy-table__toolbar-meta")).toContainText("4 / 4 columns");
     await page.keyboard.press("Escape");
 
-    // Node Graph tab: Fit view HUD button adjusts viewport cleanly.
+    // Node Graph tab: Fit view HUD button adjusts viewport cleanly, and zooming in keeps crisp 2D transforms.
     await page.getByRole("tab", { name: /Node Graph/i }).click();
     await page.getByRole("button", { name: "Fit view" }).click();
     await expect(page.locator(".zgy-gcanvas__hud-readout")).toBeVisible();
+    for (let i = 0; i < 4; i += 1) {
+      await page.getByRole("button", { name: "Zoom in" }).click();
+    }
+    const zoomCrispness = await page.evaluate(() => {
+      const stage = getComputedStyle(document.querySelector(".zgy-gcanvas__stage")!);
+      const node = getComputedStyle(document.querySelector(".zgy-gnode")!);
+      return {
+        stageWillChange: stage.willChange,
+        stageTransform: stage.transform,
+        nodeWillChange: node.willChange,
+        nodeTransform: node.transform,
+      };
+    });
+    expect(zoomCrispness.stageWillChange).toBe("auto");
+    expect(zoomCrispness.nodeWillChange).toBe("auto");
+    expect(zoomCrispness.stageTransform).not.toContain("matrix3d");
+    expect(zoomCrispness.nodeTransform).not.toContain("matrix3d");
 
     expect(errors).toEqual([]);
   });

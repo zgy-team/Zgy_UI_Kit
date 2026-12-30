@@ -71,8 +71,8 @@ const socketStyle = computed(() => ({
       @pointerenter="!disabled && emit('hover-start', id)"
       @pointerleave="!disabled && emit('hover-end', id)"
     />
-    <span v-if="label" class="zgy-gport__label">{{ label }}</span>
-    <span v-if="typeLabel" class="zgy-gport__type">{{ typeLabel }}</span>
+    <span v-if="label" class="zgy-gport__label" :title="label">{{ label }}</span>
+    <span v-if="typeLabel" class="zgy-gport__type" :title="typeLabel">{{ typeLabel }}</span>
   </div>
 </template>
 
@@ -82,6 +82,8 @@ const socketStyle = computed(() => ({
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
   min-height: 20px;
   font-size: var(--zgy-fs-caption);
   color: var(--zgy-muted);
@@ -140,7 +142,13 @@ const socketStyle = computed(() => ({
 }
 
 .zgy-gport__type {
+  min-width: 0;
+  max-width: 96px;
   padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 1;
   border-radius: 3px;
   background: var(--zgy-control-bg);
   color: var(--zgy-subtle);
@@ -171,6 +179,8 @@ const socketStyle = computed(() => ({
 }
 
 .zgy-gport__label {
+  min-width: 24px;
+  flex-shrink: 0.4;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
