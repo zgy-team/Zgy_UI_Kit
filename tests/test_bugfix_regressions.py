@@ -252,6 +252,198 @@ class BugfixRegressionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate({"zgy_ui/py310.py": b"match 1:\n    case 1:\n        pass\n"})
 
+    def test_motion_value_noop_does_not_burn_minimal_recovery_cooldown(self):
+        from zgy_ui.performance import _guard_for
+        set_quality_tier(self.root, "auto")
+        for _ in range(4):
+            record_frame_time(self.root, 40.0)
+        for _ in range(4):
+            record_frame_time(self.root, 60.0)
+        self.assertEqual(quality_tier(self.root), "minimal")
+
+        _, guard = _guard_for(self.root, create=False)
+        guard._minimal_since = time.monotonic() - 10.0
+        noop = MotionValue(self.root, 0.0, lambda _: None)
+        noop.to(0.0, 120)
+        real = MotionValue(self.root, 0.0, lambda _: None)
+        real.to(1.0, 120)
+        self.assertTrue(real.running)
+        real.settle()
+
+    def test_liquid_segments_pill_aligns_with_unequal_width_buttons(self):
+        seg = LiquidSegments(["A", "Very Long Production Segment Label Here", "B"], self.root)
+        seg.setGeometry(10, 10, 320, 36)
+        seg.show()
+        APP.processEvents()
+        seg.setCurrentIndex(1)
+        seg._offset.settle()
+        expected = c.QRectF(seg._buttons[1].geometry()).adjusted(1, 1, -1, -1)
+        actual = seg._segment_rect(1.0)
+        self.assertAlmostEqual(actual.x(), expected.x(), delta=1.0)
+        self.assertAlmostEqual(actual.width(), expected.width(), delta=1.0)
+
+    def test_search_field_readonly_ignores_escape(self):
+        from zgy_ui.controls import SearchField
+        sf = SearchField(text="readonly-text", parent=self.root)
+        sf.setReadOnly(True)
+        sf.show()
+        APP.processEvents()
+        edited = []
+        sf.textEdited.connect(edited.append)
+        QTest.keyClick(sf, c.Qt.Key_Escape)
+        self.assertEqual(sf.text(), "readonly-text")
+        self.assertEqual(edited, [])
+
+    def test_glass_menu_survives_deleted_theme_source_and_preserves_explicit_sync(self):
+        holder = w.QWidget()
+        apply_theme(holder, "heritage")
+        child_src = w.QWidget(holder)
+        menu = GlassMenu(self.root)
+        menu.addAction("Item")
+        menu.sync_theme(child_src)
+        self.assertEqual(menu.property("dqTheme"), "heritage")
+        menu.show()
+        APP.processEvents()
+        try:
+            self.assertEqual(menu.property("dqTheme"), "heritage")
+        finally:
+            menu.close()
+
+        holder.deleteLater()
+        APP.processEvents()
+        try:
+            shiboken = __import__("shiboken6")
+            if shiboken.isValid(holder):
+                shiboken.delete(holder)
+        except Exception:
+            pass
+        menu.sync_theme()
+
+    def test_compact_item_delegate_handles_non_widget_qobject_parent(self):
+        parent_obj = c.QObject(self.root)
+        delegate = CompactItemDelegate(parent_obj)
+        model = g.QStandardItemModel(1, 1)
+        model.setItem(0, 0, g.QStandardItem("Row"))
+        img = g.QImage(120, 32, g.QImage.Format_ARGB32_Premultiplied)
+        img.fill(0)
+        painter = g.QPainter(img)
+        opt = w.QStyleOptionViewItem()
+        opt.rect = c.QRect(0, 0, 120, 28)
+        opt.widget = None
+        try:
+            delegate.paint(painter, opt, model.index(0, 0))
+        finally:
+            painter.end()
+
+    def test_frosted_bg_ensures_blur_and_minimal_disables_button_backdrop(self):
+        import zgy_ui.liquid as liquid_mod
+        from zgy_ui.liquid import LiquidComboBox, _draw_frosted_bg
+        from zgy_ui.widgets import MotionButton
+
+        red = g.QImage(200, 120, g.QImage.Format_ARGB32_Premultiplied)
+        red.fill(g.QColor(255, 0, 0))
+        backdrop = set_liquid_backdrop(self.root, red)
+        orig_np = liquid_mod.np
+        try:
+            liquid_mod.np = None
+            btn = LiquidButton("Go", self.root)
+            btn.setGeometry(10, 10, 100, 34)
+            btn.show()
+            APP.processEvents()
+            img = g.QImage(100, 34, g.QImage.Format_ARGB32_Premultiplied)
+            img.fill(0)
+            p = g.QPainter(img)
+            try:
+                ok = _draw_frosted_bg(p, btn, c.QRectF(0, 0, 100, 34), 8.0, backdrop)
+            finally:
+                p.end()
+            self.assertTrue(ok)
+            self.assertIsNotNone(backdrop.blurred)
+        finally:
+            liquid_mod.np = orig_np
+
+        set_quality_tier(self.root, "minimal")
+        for widget in (
+            LiquidButton("Go", self.root),
+            MotionButton("Go", self.root),
+            LiquidComboBox(self.root),
+        ):
+            widget.setGeometry(10, 10, 100, 34)
+            widget.show()
+            APP.processEvents()
+            px = widget.grab().toImage().pixelColor(12, 8)
+            self.assertLess(px.red() - px.blue(), 60, msg=f"{type(widget).__name__} leaked red backdrop in minimal tier")
+
+    def test_motion_slider_orientation_inverted_and_hide_clears_drag(self):
+        slider = MotionSlider(c.Qt.Horizontal, self.root)
+        slider.setRange(0, 100)
+        slider.setValue(10)
+        slider.setInvertedAppearance(True)
+        slider.resize(200, 30)
+        slider.show()
+        APP.processEvents()
+        img = slider.grab().toImage()
+        left_px = img.pixelColor(28, slider.height() // 2)
+        right_px = img.pixelColor(172, slider.height() // 2)
+        self.assertGreater(right_px.red(), left_px.red() + 40)
+
+        slider.setOrientation(c.Qt.Vertical)
+        self.assertFalse(slider._horizontal)
+        self.assertLess(slider.sizeHint().width(), slider.sizeHint().height())
+
+        slider.setOrientation(c.Qt.Horizontal)
+        slider.resize(200, 30)
+        APP.processEvents()
+        QTest.mousePress(slider, c.Qt.LeftButton, pos=c.QPoint(100, 15))
+        self.assertTrue(slider._dragging)
+        slider.hide()
+        slider.show()
+        self.assertFalse(slider._dragging)
+
+    def test_lens_cache_and_glass_checkbox_clear_on_flat_theme_switch(self):
+        from zgy_ui.widgets import GlassCheckBox
+        set_liquid_backdrop(self.root, ambient_backdrop())
+        btn = LiquidButton("Go", self.root)
+        btn.setGeometry(10, 10, 100, 34)
+        chk = GlassCheckBox("Task", self.root, variant="task")
+        chk.setGeometry(10, 56, 160, 34)
+        btn.show()
+        chk.show()
+        APP.processEvents()
+        self.root.grab()
+        self.assertIsNotNone(btn._lens.pixmap)
+        self.assertIsNotNone(chk._task_optics.pixmap)
+
+        apply_theme(self.root, "heritage")
+        APP.processEvents()
+        self.root.grab()
+        self.assertIsNone(btn._lens.pixmap)
+        self.assertIsNone(chk._task_optics.pixmap)
+
+    def test_sync_tokens_includes_liquid_light_in_reduced_quality_css(self):
+        css = (ROOT / "web" / "packages" / "tokens" / "styles" / "tokens.css").read_text(encoding="utf-8")
+        self.assertIn('[data-zgy-theme="liquid-light"][data-zgy-quality="reduced"]', css)
+
+    def test_build_release_validator_matches_updater_rules_and_refs_tags(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("build_release", ROOT / "tools" / "build_release.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        validate = mod.validate_archive_members
+        with self.assertRaises(ValueError):
+            validate({"zgy_ui/Resources/a.svg": b"<svg/>", "zgy_ui/resources/b.svg": b"<svg/>"})
+        with self.assertRaises(ValueError):
+            validate({"zgy_ui/dir./a.py": b"x = 1\n"})
+        with self.assertRaises(ValueError):
+            validate({"zgy_ui/has space.py": b"x = 1\n"})
+        with tempfile.TemporaryDirectory() as tmp:
+            proc = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "build_release.py"), "--ref", "refs/tags/v1.0.0", "--output", tmp],
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(proc.returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

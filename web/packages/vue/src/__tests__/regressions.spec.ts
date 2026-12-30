@@ -18,6 +18,7 @@ import {
   ZRadioGroup,
   ZSelect,
   ZSidebar,
+  ZSlider,
   ZSplitPane,
   ZTable,
   ZTabs,
@@ -25,6 +26,7 @@ import {
   ZToastContainer,
   ZTooltip,
   ZTree,
+  applyWebTheme,
   clearToasts,
   pushToast,
   useSpring,
@@ -627,5 +629,279 @@ describe("Audited bug regressions (Web)", () => {
     expect(tabsSrc).toContain(".zgy-tabs--line > .zgy-tabs__list > .zgy-tabs__thumb");
     expect(tabsSrc).toContain(".zgy-tabs--segment > .zgy-tabs__list > .zgy-tabs__thumb");
     expect(tabsSrc).not.toContain(".zgy-tabs--line .zgy-tabs__thumb");
+  });
+
+  it("W1: leaving ZSelect portal syncs data-zgy-refract='off', applyWebTheme stamps data-zgy-refract, and reduced-motion matches self-attributed portals", async () => {
+    const origUA = navigator.userAgent;
+    Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 Chrome/130.0.0.0", configurable: true });
+    try {
+      const el = document.createElement("div");
+      applyWebTheme(el, "daiqing-dark", "full");
+      expect(el.getAttribute("data-zgy-refract")).toBe("off");
+
+      const themeRef = ref<"liquid-dark" | "daiqing-dark">("liquid-dark");
+      const wrap = mount(
+        defineComponent({
+          setup() {
+            return () =>
+              h(ZThemeProvider, { theme: themeRef.value, quality: "full" }, () =>
+                h(ZSelect, {
+                  modelValue: "liquid-dark",
+                  options: [
+                    { value: "liquid-dark", label: "Liquid" },
+                    { value: "daiqing-dark", label: "Flat" },
+                  ],
+                  "onUpdate:modelValue": (v) => {
+                    if (v === "daiqing-dark" || v === "liquid-dark") themeRef.value = v;
+                  },
+                }),
+              );
+          },
+        }),
+        { attachTo: document.body },
+      );
+      await wrap.find(".zgy-select").trigger("click");
+      await nextTick();
+      const opts = Array.from(document.body.querySelectorAll(".zgy-select__option")) as HTMLElement[];
+      expect(opts.length).toBe(2);
+      opts[1].click();
+      await nextTick();
+      const leaving = document.body.querySelector(".zgy-select__popover") as HTMLElement | null;
+      if (leaving) {
+        expect(leaving.getAttribute("data-zgy-refract")).toBe("off");
+        expect(leaving.getAttribute("data-zgy-theme")).toBe("daiqing-dark");
+      }
+      wrap.unmount();
+
+      const materialsCss = readFileSync(resolve(__dirname, "../styles/materials.css"), "utf-8");
+      expect(materialsCss).toContain('[data-zgy-motion="reduced"].zgy-pop-leave-active');
+      expect(materialsCss).toContain('[data-zgy-quality="minimal"].zgy-pop-leave-active');
+    } finally {
+      Object.defineProperty(navigator, "userAgent", { value: origUA, configurable: true });
+    }
+  });
+
+  it("W2/W3/W4/W7: self-attributed overlays, minimal isolation, CSS import order, ZInput validation, ZGraphNode legacy rule, and specular guard", () => {
+    const materialsCss = readFileSync(resolve(__dirname, "../styles/materials.css"), "utf-8");
+    expect(materialsCss).toContain('[data-zgy-theme="liquid-dark"].zgy-overlay-surface');
+    expect(materialsCss).toContain('[data-zgy-theme="liquid-dark"].zgy-overlay-surface::before');
+    expect(materialsCss).toContain('[data-zgy-theme="liquid-dark"].zgy-overlay-surface::after');
+    expect(materialsCss).toContain('[data-zgy-theme="liquid-dark"][data-zgy-refract="on"].zgy-overlay-surface::before');
+    expect(materialsCss).not.toContain('[data-zgy-theme="liquid-dark"][data-zgy-quality] .zgy-card--stat');
+    expect(materialsCss).toContain(":not(.zgy-field--error)");
+    expect(materialsCss).toContain(":not(.zgy-field--readonly)");
+    expect(materialsCss).not.toMatch(/^\.zgy-specular:active:not\(:disabled\)::after/m);
+
+    const indexSrc = readFileSync(resolve(__dirname, "../index.ts"), "utf-8");
+    const matIdx = indexSrc.indexOf('import "./styles/materials.css"');
+    const graphIdx = indexSrc.indexOf('from "./graph/index"');
+    expect(matIdx).toBeGreaterThan(graphIdx);
+
+    const gnodeSrc = readFileSync(resolve(__dirname, "../graph/ZGraphNode.vue"), "utf-8");
+    expect(gnodeSrc).not.toContain('[data-zgy-theme="liquid-dark"] .zgy-gnode');
+  });
+
+  it("W5: Enter on sortable ZTable column header does not fire row activate or cancel native click", async () => {
+    const table = mount(ZTable, {
+      props: {
+        columns: [{ key: "name", label: "Name", sortable: true }],
+        rows: [{ id: 0, name: "Alpha" }, { id: 1, name: "Beta" }],
+        selectedKey: 0,
+      },
+    });
+    const thBtn = table.find(".zgy-table__th").element as HTMLButtonElement;
+    const ev = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    thBtn.dispatchEvent(ev);
+    await nextTick();
+    expect(ev.defaultPrevented).toBe(false);
+    expect(table.emitted("activate")).toBeUndefined();
+    table.unmount();
+  });
+
+  it("W6/W13a: ZGraphNode ignores child button/input keydowns and clears suppressNextClick on pointercancel", async () => {
+    const gnode = mount(ZGraphNode, {
+      props: { id: "n1", title: "Node", x: 0, y: 0, collapsible: true },
+      slots: { default: () => h("input", { class: "inner-in" }) },
+    });
+    const collapseBtn = gnode.find(".zgy-gnode__collapse").element;
+    const enterEv = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    collapseBtn.dispatchEvent(enterEv);
+    expect(enterEv.defaultPrevented).toBe(false);
+    expect(gnode.emitted("select")).toBeUndefined();
+
+    const innerIn = gnode.find(".inner-in").element;
+    const spaceEv = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+    innerIn.dispatchEvent(spaceEv);
+    expect(spaceEv.defaultPrevented).toBe(false);
+    expect(gnode.emitted("select")).toBeUndefined();
+
+    const header = gnode.find(".zgy-gnode__header");
+    await header.trigger("pointerdown", { button: 0, clientX: 10, clientY: 10, pointerId: 3 });
+    await header.trigger("pointermove", { clientX: 40, clientY: 20, pointerId: 3 });
+    await header.trigger("pointercancel", { pointerId: 3 });
+    await gnode.trigger("click");
+    expect(gnode.emitted("select")).toHaveLength(1);
+    gnode.unmount();
+  });
+
+  it("W8: stacked ZDialogs close in LIFO order on Escape and useFocusTrap skips focus if closed before microtask", async () => {
+    const aOpen = ref(true);
+    const bOpen = ref(true);
+    const wrap = mount(
+      defineComponent({
+        setup() {
+          return () => [
+            h(ZDialog, { open: aOpen.value, title: "A", "onUpdate:open": (v) => (aOpen.value = v) }, () => h("button", "BtnA")),
+            h(ZDialog, { open: bOpen.value, title: "B", "onUpdate:open": (v) => (bOpen.value = v) }, () => h("button", "BtnB")),
+          ];
+        },
+      }),
+      { attachTo: document.body },
+    );
+    await nextTick();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await nextTick();
+    expect(bOpen.value).toBe(false);
+    expect(aOpen.value).toBe(true);
+    wrap.unmount();
+
+    const focusBtn = document.createElement("button");
+    document.body.appendChild(focusBtn);
+    focusBtn.focus();
+    const dOpen = ref(false);
+    const dWrap = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(ZDialog, { open: dOpen.value, title: "Quick", "onUpdate:open": (v) => (dOpen.value = v) }, () =>
+              h("button", { class: "inside-btn" }, "Inside"),
+            );
+        },
+      }),
+      { attachTo: document.body },
+    );
+    dOpen.value = true;
+    await nextTick();
+    dOpen.value = false;
+    await nextTick();
+    await Promise.resolve();
+    expect(document.activeElement).toBe(focusBtn);
+    dWrap.unmount();
+  });
+
+  it("W9: ZSlider and ZNumberInput emit latest dragged/scrubbed value in @change and avoid duplicate Enter+blur", async () => {
+    const slider = mount(ZSlider, {
+      props: { modelValue: 20, min: 0, max: 100 },
+    });
+    const track = slider.find(".zgy-slider__hit");
+    (track.element as HTMLElement).getBoundingClientRect = () =>
+      ({ left: 0, right: 100, top: 0, bottom: 20, width: 100, height: 20, x: 0, y: 0, toJSON() {} }) as DOMRect;
+    await track.trigger("pointerdown", { button: 0, clientX: 20, pointerId: 1 });
+    await track.trigger("pointermove", { clientX: 80, pointerId: 1 });
+    await track.trigger("pointerup", { clientX: 80, pointerId: 1 });
+    const sChanges = slider.emitted("change");
+    expect(sChanges?.[sChanges.length - 1]).toEqual([80]);
+
+    await track.trigger("pointerdown", { button: 0, clientX: 30, pointerId: 2 });
+    await slider.setProps({ disabled: true });
+    const beforeDisabled = (slider.emitted("update:modelValue") || []).length;
+    await track.trigger("pointermove", { clientX: 90, pointerId: 2 });
+    expect((slider.emitted("update:modelValue") || []).length).toBe(beforeDisabled);
+    slider.unmount();
+
+    const num = mount(ZNumberInput, {
+      props: { modelValue: 10, step: 1, min: 0, max: 100, label: "X" },
+    });
+    const label = num.find(".zgy-num__label");
+    await label.trigger("pointerdown", { button: 0, clientX: 10, pointerId: 1 });
+    await label.trigger("pointermove", { clientX: 50, pointerId: 1 });
+    await label.trigger("pointerup", { clientX: 50, pointerId: 1 });
+    const nChanges = num.emitted("change");
+    expect(nChanges?.[nChanges.length - 1]?.[0]).not.toBe(10);
+
+    const input = num.find("input");
+    await input.setValue("25");
+    await input.trigger("keydown", { key: "Enter" });
+    await input.trigger("blur");
+    const afterBlur = (num.emitted("change") || []).filter((e) => e[0] === 25);
+    expect(afterBlur).toHaveLength(1);
+    num.unmount();
+  });
+
+  it("W10/W12: ZSidebar horizontal list prevents overflow clipping and ZTabs skips scrollIntoView on mount", () => {
+    const sidebarSrc = readFileSync(resolve(__dirname, "../components/ZSidebar.vue"), "utf-8");
+    expect(sidebarSrc).toMatch(/\.zgy-sidebar--horizontal\s+\.zgy-sidebar__list\s*\{[^}]*min-width:\s*0/s);
+    expect(sidebarSrc).toContain("props.items.map(");
+
+    const origScroll = HTMLElement.prototype.scrollIntoView;
+    const spy = vi.fn();
+    HTMLElement.prototype.scrollIntoView = spy;
+    try {
+      const tabs = mount(ZTabs, {
+        props: { modelValue: "a", items: [{ id: "a", label: "A" }, { id: "b", label: "B" }] },
+      });
+      expect(spy).not.toHaveBeenCalled();
+      tabs.unmount();
+    } finally {
+      HTMLElement.prototype.scrollIntoView = origScroll;
+    }
+  });
+
+  it("W11: ZLogView autoScroll scrolls to bottom on mount and ZList resets lastAnchorIndex on items change", async () => {
+    const entries = Array.from({ length: 100 }, (_, i) => ({
+      id: i,
+      level: "info" as const,
+      message: `Line ${i}`,
+    }));
+    const log = mount(ZLogView, { props: { entries, height: 120, autoScroll: true } });
+    await nextTick();
+    const vp = log.find(".zgy-log__viewport").element as HTMLElement;
+    expect(vp.scrollTop).toBeGreaterThan(0);
+    log.unmount();
+
+    const makeItems = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i, label: `Item ${i}` }));
+    const list = mount(ZList, { props: { items: makeItems(30), multiple: true, height: 200 } });
+    const rows = list.findAll('[role="option"]');
+    if (rows[5]) {
+      await rows[5].trigger("click");
+    }
+    await list.setProps({ items: makeItems(5) });
+    await nextTick();
+    const newRows = list.findAll('[role="option"]');
+    await newRows[1].trigger("click", { shiftKey: true });
+    const emitted = list.emitted("update:selectedKeys");
+    expect(emitted?.[emitted.length - 1]).toEqual([[1]]);
+    list.unmount();
+  });
+
+  it("W13b: ZCommandSearch handles Escape from inner controls, ZTree guards CSS.escape and disabled keys, and useId uses Vue useId", async () => {
+    const cmd = mount(ZCommandSearch, {
+      props: { items: [{ id: "a", label: "Alpha" }] },
+    });
+    const optBtn = cmd.find('[role="option"]');
+    await optBtn.trigger("keydown", { key: "Escape" });
+    expect(cmd.emitted("escape")).toHaveLength(1);
+    cmd.unmount();
+
+    const origCSS = (globalThis as Record<string, unknown>).CSS;
+    (globalThis as Record<string, unknown>).CSS = undefined;
+    try {
+      const tree = mount(ZTree, {
+        props: {
+          nodes: [{ id: "p", label: "Parent", disabled: true, children: [{ id: "c", label: "Child" }] }],
+          selectedKey: "p",
+        },
+      });
+      await tree.trigger("keydown", { key: "ArrowRight" });
+      expect(tree.emitted("update:expandedKeys")).toBeUndefined();
+      await tree.trigger("keydown", { key: "ArrowDown" });
+      tree.unmount();
+    } finally {
+      (globalThis as Record<string, unknown>).CSS = origCSS;
+    }
+
+    const useIdSrc = readFileSync(resolve(__dirname, "../composables/useId.ts"), "utf-8");
+    expect(useIdSrc).toContain("getCurrentInstance");
+    expect(useIdSrc).toContain("vueUseId");
   });
 });
