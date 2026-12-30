@@ -13,6 +13,7 @@ import {
   ZGraphMarquee,
   ZGraphMinimap,
   ZInspector,
+  ZLiquidGlass,
   ZPropertyRow,
   ZThemeProvider,
   ZTitleBar,
@@ -228,5 +229,84 @@ describe("Desktop/Tauri primitives, Graph canvas, and Daylight themes (v1.14.0)"
       expect(materialsCss).toContain(token);
     }
     expect(materialsCss).not.toMatch(/\.zgy-(?:list|table|tree|log)__row[^{]*\{[^}]*backdrop-filter/s);
+  });
+
+  it("v1.14.1 regressions: ZLiquidGlass active in liquid-light, ZGraphGroup scale math, ZGraphCanvas Space scoping, materials selectors", async () => {
+    const liquidWrap = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(ZThemeProvider, { theme: "liquid-light", quality: "full" }, () =>
+              h(ZLiquidGlass, null, () => h("span", "Lens")),
+            );
+        },
+      }),
+    );
+    expect(liquidWrap.find(".zgy-liquid").classes()).toContain("zgy-liquid--active");
+    expect(liquidWrap.find(".zgy-liquid").classes()).toContain("zgy-liquid--light");
+    expect(liquidWrap.find(".zgy-liquid").classes()).not.toContain("zgy-liquid--flat");
+
+    const minWrap = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(ZThemeProvider, { theme: "liquid-light", quality: "minimal" }, () =>
+              h(ZLiquidGlass, null, () => h("span", "Lens")),
+            );
+        },
+      }),
+    );
+    expect(minWrap.find(".zgy-liquid").classes()).toContain("zgy-liquid--flat");
+
+    const flatWrap = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(ZThemeProvider, { theme: "daiqing-light", quality: "full" }, () =>
+              h(ZLiquidGlass, null, () => h("span", "Lens")),
+            );
+        },
+      }),
+    );
+    expect(flatWrap.find(".zgy-liquid").classes()).toContain("zgy-liquid--flat");
+
+    const group = mount(ZGraphGroup, {
+      props: { id: "g1", title: "Scaled", x: 10, y: 20, width: 300, height: 180, scale: 0.5 },
+    });
+    const header = group.find(".zgy-ggroup__header");
+    await header.trigger("pointerdown", { button: 0, clientX: 0, clientY: 0, pointerId: 1 });
+    await header.trigger("pointermove", { clientX: 50, clientY: 25, pointerId: 1 });
+    await header.trigger("pointerup", { clientX: 50, clientY: 25, pointerId: 1 });
+    expect(group.emitted("move")?.at(-1)).toEqual(["g1", 110, 70]);
+
+    const resize = group.find(".zgy-ggroup__resize");
+    await resize.trigger("pointerdown", { button: 0, clientX: 0, clientY: 0, pointerId: 2 });
+    await resize.trigger("pointermove", { clientX: 50, clientY: 20, pointerId: 2 });
+    expect(group.emitted("resize")?.at(-1)).toEqual(["g1", 400, 220]);
+
+    const outside = document.createElement("button");
+    document.body.appendChild(outside);
+    const canvas = mount(ZGraphCanvas, { attachTo: document.body });
+    outside.focus();
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space", key: " ", bubbles: true }));
+    await nextTick();
+    expect(canvas.find(".zgy-gcanvas").classes()).not.toContain("zgy-gcanvas--space");
+
+    (canvas.find(".zgy-gcanvas").element as HTMLElement).focus();
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space", key: " ", bubbles: true }));
+    await nextTick();
+    expect(canvas.find(".zgy-gcanvas").classes()).toContain("zgy-gcanvas--space");
+    window.dispatchEvent(new Event("blur"));
+    await nextTick();
+    expect(canvas.find(".zgy-gcanvas").classes()).not.toContain("zgy-gcanvas--space");
+    canvas.unmount();
+
+    const materialsCss = readFileSync(resolve(__dirname, "../styles/materials.css"), "utf-8");
+    expect(materialsCss).toContain(".zgy-gcanvas");
+    expect(materialsCss).toContain(".zgy-ggroup");
+    expect(materialsCss).toContain(".zgy-gport__type");
+    expect(materialsCss).toContain(".zgy-gport__socket");
+    expect(materialsCss).not.toContain(".zgy-gport__dot");
+    expect(materialsCss).toContain('[data-zgy-theme="liquid-light"] .zgy-switch:not(.zgy-switch--on):not(.zgy-switch--disabled) .zgy-switch__track');
   });
 });

@@ -66,7 +66,7 @@ import {
 } from "@zgy-ui/vue";
 
 const theme = ref<ZgyThemeId>("liquid-dark");
-const perfGuard = usePerformanceGuard("auto");
+const perfGuard = usePerformanceGuard("full");
 const qualityMode = ref<ZgyQualityMode>("full");
 const quality = computed<ZgyQualityTier>(() =>
   qualityMode.value === "auto" ? perfGuard.tier.value : qualityMode.value,
@@ -150,7 +150,7 @@ const onDemoContextSelect = (item: ZMenuItem) => {
 const graphPanX = ref(0);
 const graphPanY = ref(0);
 const graphZoom = ref(1);
-const groupBox = ref({ x: 18, y: 18, width: 510, height: 268 });
+const groupBox = ref({ x: 14, y: 18, width: 544, height: 226 });
 const marquee = ref({ active: false, x1: 0, y1: 0, x2: 0, y2: 0 });
 let marqueePid: number | null = null;
 const minimapNodes = computed(() =>
@@ -412,9 +412,9 @@ interface DemoNode {
   collapsed: boolean;
 }
 const graphNodes = ref<DemoNode[]>([
-  { id: "src", title: "Asset Input", subtitle: "Geometry", x: 34, y: 68, accent: "#6D9BC9", status: "success", collapsed: false },
-  { id: "fx", title: "Surface Filter", subtitle: "Subgraph", x: 286, y: 68, accent: "#6FA88E", status: "running", collapsed: false },
-  { id: "out", title: "Viewport Out", subtitle: "Display", x: 548, y: 108, accent: "#C9A563", status: "idle", collapsed: false },
+  { id: "src", title: "Asset Input", subtitle: "Geometry", x: 28, y: 74, accent: "#6D9BC9", status: "success", collapsed: false },
+  { id: "fx", title: "Surface Filter", subtitle: "Subgraph", x: 320, y: 74, accent: "#6FA88E", status: "running", collapsed: false },
+  { id: "out", title: "Viewport Out", subtitle: "Display", x: 616, y: 112, accent: "#C9A563", status: "idle", collapsed: false },
 ]);
 const selectedNodeId = ref<string | null>("fx");
 const selectedEdgeId = ref<string | null>("e1");
@@ -529,7 +529,15 @@ const edgeCoords = computed(() => {
     const a = map.get(link.from);
     const b = map.get(link.to);
     if (!a || !b) continue;
-    list.push({ id: link.id, x1: a.x + 220, y1: a.y + 62, x2: b.x, y2: b.y + 62, active: link.active, label: link.label });
+    list.push({
+      id: link.id,
+      x1: a.x + 220,
+      y1: a.y + (a.collapsed ? 22 : 62),
+      x2: b.x,
+      y2: b.y + (b.collapsed ? 22 : 62),
+      active: link.active,
+      label: link.label,
+    });
   }
   return list;
 });
@@ -821,7 +829,7 @@ const swatches = computed(() => {
               <div class="demo-grid">
                 <ZSlider v-model="glassDisplacement" :min="0" :max="120" :default-value="54" show-value aria-label="Displacement scale" />
                 <ZSlider v-model="glassAberration" :min="0" :max="4" :step="0.1" :default-value="1.8" show-value aria-label="Chromatic aberration" />
-                <ZSlider v-model="glassBlur" :min="0" :max="24" :default-value="8" show-value aria-label="Blur amount" />
+                <ZSlider v-model="glassBlur" :min="0" :max="24" :default-value="12" show-value aria-label="Blur amount" />
                 <ZSlider v-model="glassElasticity" :min="0" :max="0.4" :step="0.02" :default-value="0.16" show-value aria-label="Elasticity" />
               </div>
               <div class="demo-glass-labels">
@@ -1143,6 +1151,7 @@ const swatches = computed(() => {
                     :y="groupBox.y"
                     :width="groupBox.width"
                     :height="groupBox.height"
+                    :scale="graphZoom"
                     @move="onGroupMove"
                     @resize="onGroupResize"
                   />

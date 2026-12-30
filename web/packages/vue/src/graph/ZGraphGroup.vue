@@ -10,6 +10,7 @@ export interface ZGraphGroupProps {
   y: number;
   width?: number;
   height?: number;
+  scale?: number;
   minWidth?: number;
   minHeight?: number;
   tone?: ZGraphGroupTone;
@@ -22,6 +23,7 @@ export interface ZGraphGroupProps {
 const props = withDefaults(defineProps<ZGraphGroupProps>(), {
   width: 320,
   height: 200,
+  scale: 1,
   minWidth: 160,
   minHeight: 100,
   tone: "neutral",
@@ -51,9 +53,10 @@ const onHeaderDown = (e: PointerEvent) => {
 
 const onHeaderMove = (e: PointerEvent) => {
   if (!dragState || dragState.pid !== e.pointerId) return;
-  const dx = e.clientX - dragState.cx;
-  const dy = e.clientY - dragState.cy;
-  if (!dragState.started && (Math.abs(dx) >= 2 || Math.abs(dy) >= 2)) {
+  const safeScale = props.scale > 0 ? props.scale : 1;
+  const dx = (e.clientX - dragState.cx) / safeScale;
+  const dy = (e.clientY - dragState.cy) / safeScale;
+  if (!dragState.started && (Math.abs(e.clientX - dragState.cx) >= 2 || Math.abs(e.clientY - dragState.cy) >= 2)) {
     dragState.started = true;
     emit("drag-start", props.id);
   }
@@ -78,8 +81,9 @@ const onResizeDown = (e: PointerEvent) => {
 
 const onResizeMove = (e: PointerEvent) => {
   if (!resizeState || resizeState.pid !== e.pointerId) return;
-  const nw = Math.max(props.minWidth, Math.round(resizeState.ow + (e.clientX - resizeState.cx)));
-  const nh = Math.max(props.minHeight, Math.round(resizeState.oh + (e.clientY - resizeState.cy)));
+  const safeScale = props.scale > 0 ? props.scale : 1;
+  const nw = Math.max(props.minWidth, Math.round(resizeState.ow + (e.clientX - resizeState.cx) / safeScale));
+  const nh = Math.max(props.minHeight, Math.round(resizeState.oh + (e.clientY - resizeState.cy) / safeScale));
   emit("resize", props.id, nw, nh);
 };
 

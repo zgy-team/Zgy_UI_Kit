@@ -1,3 +1,32 @@
+# 1.14.1 `Liquid Light` 透镜与控件修复 & Node Graph 玻璃质感统一验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。
+
+## 问题根因与修复
+
+- **`ZLiquidGlass` 在 `liquid-light` 下失效变扁平**：`isLiquidActive` 原仅判断 `liquid-dark`；改用 `isLiquidTheme()` 并补齐亮色阴影、内厚度与透光层；同时在 Chromium 实机复核中发现 SVG `feDisplacementMap` 在 `liquid-light` 透镜下同样被合成为灰底，仅对 `liquid-light` 关闭 SVG 位移滤镜（保留原生 `backdrop-filter`、弹性弹簧与高光斜边）。
+- **Node Graph 视觉割裂与功能缺陷**：
+  - `ZGraphGroup` 新增 `scale` 属性，修复缩放画布下拖移/调整大小偏移。
+  - `ZGraphCanvas` 将 `Space` 平移键限定在画布聚焦范围内，并在 `window.blur` 时清理 `spaceHeld`。
+  - `ZGraphNode` 将顶部色带内收为圆角胶囊线，避免直角裁切。
+  - `materials.css` 修复失效选择器 `.zgy-gport__dot -> .zgy-gport:not(.zgy-gport--connected) .zgy-gport__socket`，并在 `liquid-dark` 与 `liquid-light` 下统一 `ZGraphCanvas`、`ZGraphGroup`、`ZGraphNode`、`ZGraphPort` 类型标签、HUD 与小地图的通透玻璃材质。
+- **`Liquid Light` 控件与 Demo 状态一致性**：补齐 `liquid-light` 开关轨道/滑块与 `reduced` 画质降级规则，增强滑块轨槽对比度；修正 Demo `perfGuard` 初始模式为 `"full"`、`glassBlur` 默认值 `12`、折叠节点连线高度与节点间距，为 `.demo-canvas__svg` 增加 `overflow: visible`。
+
+## 自动化验证、体积预算与 Chromium 实机巡检
+
+- `design-tokens/sync_tokens.py && --check`：**PASS**。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `152.64 kB` / `dist/zgy-ui.css` `168.55 kB` / `ZCommandSearch` chunk `55.63 kB`；`@zgy-ui/demo` `index-Denu4UTy.js` `269.01 kB` / `index-DWBquK6u.css` `177.07 kB`）。
+- `node web/scripts/check-budgets.mjs`：**3 / 3 PASS**（`index.js` `33.58 / 60.00 kB` gzip、`zgy-ui.css` `23.41 / 35.00 kB` gzip、`graph/index.js` `0.20 / 25.00 kB` gzip）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**68 / 68 PASS**（6 个测试文件，4.56s；含新增 `v1.14.1` 回归测试）。
+- Web DOM 基准（`happy-dom`，首轮 `v1.14.1` 构建）：500 `ZButton` 挂载 `147.13 ms` / 切主题 `33.01 ms`；20k `ZList` 挂载 `24.52 ms` / 滚动 p95 `0.08 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `51.48 ms` / 过滤 p95 `15.57 ms`（`domRows=21`）；`ZSlider` + `ZSplitPane` p95 `0.63 ms`；100n/150e 挂载 `137.79 ms` / 拖拽 p95 `2.36 ms`；10k `ZTable` 挂载 `10.09 ms` / 排序 `8.1 ms` / 滚动 p95 `0.03 ms`（`maxDomRows=20`）。
+- 真实 Chromium 实机（`1200×860`，**0 控制台错误与警告**）：
+  - `Liquid Glass`（暗色，`index-CwlpUxAC.css`）：`Overview`（`mode: full` 与 `Full` 一致）与 `Node Graph`（透底烟熏玻璃画布、分组、节点圆角内收色带、磨砂 `any` 标签、HUD、小地图与宽松连线）。
+  - `Liquid Light`（`index-DWBquK6u.css` / `index-Denu4UTy.js`）：`Refractive Lens`、`Elastic Pill`、`Center Lens` 均呈通透奶白折光玻璃且 `LIVE` 徽标清晰；`Reduce Motion` 与 `Live rAF Monitor` 开关轨道及 4 条滑块轨槽清晰；`Node Graph` 呈通透亮色玻璃。
+- Python 回归（顺序执行）：`unittest` **137 / 137 PASS**（54.265s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**（`PySide6`, `Python 3.13`, `rendering_supported: true`）。
+- 未实测边界：真实 Tauri 原生 Rust 编译/打包窗口（含 `examples/tauri-starter/`）、长时间 GPU 帧率采样、Firefox / Safari 实际渲染回退、交互式 `maya.exe` GUI 停靠窗口、`mayapy`（Maya 2024–2027）复跑及物理多屏高 DPI。
+
+---
+
 # 1.14.0 日光浅色主题、桌面/Tauri 与节点画布原语、Liquid Glass 全面收口验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。

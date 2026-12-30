@@ -139,19 +139,36 @@ const onClick = (e: MouseEvent) => {
 };
 
 const onKeyDown = (e: KeyboardEvent) => {
-  if (e.code === "Space" && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
-    spaceHeld.value = true;
+  if (e.code !== "Space") return;
+  const root = rootRef.value;
+  if (!root) return;
+  const active = document.activeElement;
+  if (active !== root && !root.contains(active)) return;
+  if (
+    e.target instanceof HTMLInputElement ||
+    e.target instanceof HTMLTextAreaElement ||
+    e.target instanceof HTMLButtonElement ||
+    e.target instanceof HTMLSelectElement
+  ) {
+    return;
   }
+  e.preventDefault();
+  spaceHeld.value = true;
 };
 
 const onKeyUp = (e: KeyboardEvent) => {
   if (e.code === "Space") spaceHeld.value = false;
 };
 
+const onWindowBlur = () => {
+  spaceHeld.value = false;
+};
+
 onMounted(() => {
   if (typeof window !== "undefined") {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onWindowBlur);
   }
 });
 
@@ -159,6 +176,7 @@ onBeforeUnmount(() => {
   if (typeof window !== "undefined") {
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
+    window.removeEventListener("blur", onWindowBlur);
   }
 });
 

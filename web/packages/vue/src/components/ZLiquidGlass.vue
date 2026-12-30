@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
 import { useSpring } from "../composables/useSpring";
-import { useZgyTheme } from "../composables/useZgyTheme";
+import { isLiquidTheme, useZgyTheme } from "../composables/useZgyTheme";
 import {
   generateLiquidDisplacementMap,
   supportsSvgBackdropRefraction,
@@ -48,10 +48,13 @@ const isPressed = ref(false);
 const canRefract = supportsSvgBackdropRefraction();
 
 const isLiquidActive = computed(
-  () => ctx.theme.value === "liquid-dark" && ctx.quality.value !== "minimal",
+  () => isLiquidTheme(ctx.theme.value) && ctx.quality.value !== "minimal",
 );
+const isLight = computed(() => ctx.theme.value === "liquid-light");
+// Daylight liquid-light uses native CSS backdrop-filter without SVG feDisplacementMap
+// because Chromium composites displaced backdrop layers against the dark fallback canvas into grey.
 const isRefractionActive = computed(
-  () => isLiquidActive.value && ctx.quality.value === "full" && canRefract,
+  () => isLiquidActive.value && !isLight.value && ctx.quality.value === "full" && canRefract,
 );
 const isElasticActive = computed(
   () => isLiquidActive.value && props.elasticity > 0 && !ctx.effectiveMotionReduced.value,
@@ -235,6 +238,7 @@ const warpStyle = computed(() => {
     class="zgy-liquid"
     :class="{
       'zgy-liquid--active': isLiquidActive,
+      'zgy-liquid--light': isLight,
       'zgy-liquid--refracting': isRefractionActive,
       'zgy-liquid--flat': !isLiquidActive,
       'zgy-liquid--interactive': interactive,
@@ -380,6 +384,12 @@ const warpStyle = computed(() => {
     0 4px 14px rgba(0, 0, 0, 0.14);
 }
 
+.zgy-liquid--light.zgy-liquid--active {
+  box-shadow:
+    0 14px 36px rgba(18, 38, 62, 0.16),
+    0 3px 10px rgba(18, 38, 62, 0.08);
+}
+
 .zgy-liquid--flat {
   background: var(--zgy-surface);
   border: 1px solid var(--zgy-soft-border);
@@ -411,6 +421,13 @@ const warpStyle = computed(() => {
     inset 0 -1.5px 3px rgba(255, 255, 255, 0.22);
 }
 
+.zgy-liquid--light.zgy-liquid--active .zgy-liquid__shell {
+  box-shadow:
+    inset 0 0 14px rgba(255, 255, 255, 0.56),
+    inset 0 1.5px 3px rgba(255, 255, 255, 0.90),
+    inset 0 -1.5px 3px rgba(255, 255, 255, 0.42);
+}
+
 .zgy-liquid__warp {
   position: absolute;
   inset: 0;
@@ -423,6 +440,15 @@ const warpStyle = computed(() => {
     rgba(255, 255, 255, 0.12) 100%
   );
   z-index: 0;
+}
+
+.zgy-liquid--light .zgy-liquid__warp {
+  background: linear-gradient(
+    148deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.18) 50%,
+    rgba(255, 255, 255, 0.28) 100%
+  );
 }
 
 .zgy-liquid__veil {

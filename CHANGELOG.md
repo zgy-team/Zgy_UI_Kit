@@ -1,5 +1,14 @@
 # 更新记录
 
+## 1.14.1 · `Liquid Light` 透镜与控件修复 & Node Graph 玻璃质感统一
+- **修复 `ZLiquidGlass` 在 `liquid-light` 下失效变扁平的问题**：改用 `isLiquidTheme()` 判断，补齐亮色阴影、内厚度与透光玻璃层（`ZLiquidGlass.vue`）。
+- **修复 Node Graph 功能缺陷与视觉割裂**：
+  - `ZGraphGroup.vue` 支持 `scale` 缩放坐标换算，避免缩放画布下拖移/调整大小偏移；`ZGraphCanvas.vue` 将 `Space` 平移监听限制在画布聚焦范围内并在 `window.blur` 清理状态。
+  - `ZGraphNode.vue` 将顶部色带内收为圆角胶囊线，避免裁切直角。
+  - `materials.css` 修复失效选择器 `.zgy-gport__dot -> .zgy-gport:not(.zgy-gport--connected) .zgy-gport__socket`，并在 `liquid-dark` / `liquid-light` 下统一 `ZGraphCanvas`、`ZGraphGroup`、`ZGraphNode`、`ZGraphPort` 类型标签、HUD 与小地图的通透玻璃材质。
+- **修复 `Liquid Light` 控件细节与演示站默认状态不一致**：补齐 `liquid-light` 开关轨道/滑块与 `reduced` 画质降级规则，增强滑块轨槽对比度；修正 Demo `perfGuard` 初始模式为 `"full"`、`glassBlur` 默认值 `12`、折叠节点连线高度与节点间距，并为 `.demo-canvas__svg` 开启 `overflow: visible`。
+- **回归测试**：新增 `ZLiquidGlass` 亮色激活、`ZGraphGroup` 缩放、`ZGraphCanvas` `Space` 作用域与样式选择器回归断言。
+
 ## 1.14.0 · 日光浅色主题、桌面/Tauri 与节点画布原语、Liquid Glass 全面收口
 - **真正浅色主题（Web，`liquid-light` + `daiqing-light`）**（`design-tokens/tokens.json`、`design-tokens/sync_tokens.py`、`materials.css`）：
   - 在 `tokens.json` 新增 `web_theme_ids` 与 `web_themes`，为 Web 端提供完整的日光磨砂白玻璃（`liquid-light`）与宣纸浅青扁平（`daiqing-light`）两套独立设计令牌与 `color-scheme: light`，同时保留 Python 端 `THEME_IDS = ("daiqing-dark", "heritage", "liquid-dark")` 与 API 1 完全不变。

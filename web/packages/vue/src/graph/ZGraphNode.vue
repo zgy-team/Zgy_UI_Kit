@@ -262,10 +262,11 @@ const onKeyDown = (e: KeyboardEvent) => {
 }
 
 .zgy-gnode__accent {
-  height: 3px;
-  border-radius: var(--zgy-r-panel) var(--zgy-r-panel) 0 0;
+  height: 2.5px;
+  margin: 0 14px;
+  border-radius: 0 0 999px 999px;
   background: var(--zgy-node-accent);
-  opacity: 0.88;
+  opacity: 0.90;
 }
 
 .zgy-gnode__header {
