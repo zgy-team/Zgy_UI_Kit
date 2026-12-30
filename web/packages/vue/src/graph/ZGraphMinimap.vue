@@ -1,0 +1,186 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+
+export interface ZGraphMinimapNode {
+  id: string;
+  x: number;
+  y: number;
+  width?: number;
+  height?: number;
+  selected?: boolean;
+  color?: string;
+}
+
+export interface ZGraphMinimapViewport {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  zoom: number;
+}
+
+export interface ZGraphMinimapProps {
+  nodes: ZGraphMinimapNode[];
+  viewport: ZGraphMinimapViewport;
+  width?: number;
+  height?: number;
+}
+
+const props = withDefaults(defineProps<ZGraphMinimapProps>(), {
+  width: 168,
+  height: 108,
+});
+
+const emit = defineEmits<{
+  navigate: [canvasX: number, canvasY: number];
+}>();
+
+const svgRef = ref<SVGSVGElement | null>(null);
+const dragging = ref(false);
+
+const vpWorld = computed(() => {
+  const z = Math.max(0.05, props.viewport.zoom || 1);
+  return {
+    x: -props.viewport.x / z,
+    y: -props.viewport.y / z,
+    w: props.viewport.width / z,
+    h: props.viewport.height / z,
+  };
+});
+
+const bounds = computed(() => {
+  let minX = vpWorld.value.x;
+  let minY = vpWorld.value.y;
+  let maxX = vpWorld.value.x + vpWorld.value.w;
+  let maxY = vpWorld.value.y + vpWorld.value.h;
+
+  for (const n of props.nodes) {
+    const nw = n.width ?? 180;
+    const nh = n.height ?? 90;
+    if (n.x < minX) minX = n.x;
+    if (n.y < minY) minY = n.y;
+    if (n.x + nw > maxX) maxX = n.x + nw;
+    if (n.y + nh > maxY) maxY = n.y + nh;
+  }
+
+  const pad = 48;
+  const w = Math.max(100, maxX - minX + pad * 2);
+  const h = Math.max(60, maxY - minY + pad * 2);
+  return { minX: minX - pad, minY: minY - pad, w, h };
+});
+
+const emitAtClient = (clientX: number, clientY: number) => {
+  const el = svgRef.value;
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  const rx = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+  const ry = Math.max(0, Math.min(1, (clientY - r.top) / r.height));
+  emit(
+    "navigate",
+    Math.round(bounds.value.minX + rx * bounds.value.w),
+    Math.round(bounds.value.minY + ry * bounds.value.h),
+  );
+};
+
+const onDown = (e: PointerEvent) => {
+  e.stopPropagation();
+  dragging.value = true;
+  (e.currentTarget as Element)?.setPointerCapture?.(e.pointerId);
+  emitAtClient(e.clientX, e.clientY);
+};
+
+const onMove = (e: PointerEvent) => {
+  if (!dragging.value) return;
+  emitAtClient(e.clientX, e.clientY);
+};
+
+const onUp = () => {
+  dragging.value = false;
+};
+</script>
+
+<template>
+  <div
+    class="zgy-gminimap"
+    :style="{ width: `${width}px`, height: `${height}px` }"
+    @pointerdown.stop
+    @click.stop
+  >
+    <svg
+      ref="svgRef"
+      class="zgy-gminimap__svg"
+      :viewBox="`${bounds.minX} ${bounds.minY} ${bounds.w} ${bounds.h}`"
+      preserveAspectRatio="xMidYMid meet"
+      role="img"
+      aria-label="Graph minimap"
+      @pointerdown="onDown"
+      @pointermove="onMove"
+      @pointerup="onUp"
+      @pointercancel="onUp"
+    >
+      <rect
+        v-for="node in nodes"
+        :key="node.id"
+        class="zgy-gminimap__node"
+        :class="{ 'zgy-gminimap__node--selected': node.selected }"
+        :x="node.x"
+        :y="node.y"
+        :width="node.width ?? 180"
+        :height="node.height ?? 90"
+        rx="10"
+        :fill="node.color || undefined"
+      />
+      <rect
+        class="zgy-gminimap__vp"
+        :x="vpWorld.x"
+        :y="vpWorld.y"
+        :width="vpWorld.w"
+        :height="vpWorld.h"
+        rx="8"
+      />
+    </svg>
+  </div>
+</template>
+
+<style scoped>
+.zgy-gminimap {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 6;
+  pointer-events: auto;
+  overflow: hidden;
+  border-radius: var(--zgy-r-panel);
+  border: 1px solid var(--zgy-soft-border);
+  background: var(--zgy-overlay-bg);
+  box-shadow: var(--zgy-shadow-surface);
+  backdrop-filter: blur(12px) saturate(170%);
+  -webkit-backdrop-filter: blur(12px) saturate(170%);
+}
+
+.zgy-gminimap__svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+
+.zgy-gminimap__node {
+  fill: var(--zgy-muted);
+  fill-opacity: 0.48;
+  stroke: var(--zgy-soft-border);
+  stroke-width: 2;
+}
+
+.zgy-gminimap__node--selected {
+  fill: var(--zgy-accent);
+  fill-opacity: 0.82;
+}
+
+.zgy-gminimap__vp {
+  fill: var(--zgy-focus-ring);
+  stroke: var(--zgy-accent);
+  stroke-width: 3;
+}
+</style>

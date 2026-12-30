@@ -35,7 +35,7 @@ export function useFocusTrap(containerRef: Ref<HTMLElement | null>, active: Ref<
     if (e.key !== "Tab" || !containerRef.value) return;
     const current = document.activeElement as HTMLElement | null;
     // Allow Tab inside teleported child popups (ZSelect/ZMenu/ZPopover) opened from inside the dialog.
-    if (current && current.closest("[data-zgy-portal]") && !current.closest(".zgy-dialog-backdrop")) {
+    if (current && current.closest("[data-zgy-portal]") && !current.closest(".zgy-dialog-backdrop, .zgy-drawer-backdrop")) {
       return;
     }
     const focusables = getFocusable(containerRef.value);

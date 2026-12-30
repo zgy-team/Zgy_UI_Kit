@@ -140,6 +140,21 @@ const toggle = () => {
   transform: translateX(13px);
 }
 
+[data-zgy-motion="reduced"] .zgy-switch:active:not(:disabled) .zgy-switch__thumb,
+[data-zgy-quality="minimal"] .zgy-switch:active:not(:disabled) .zgy-switch__thumb {
+  width: 16px;
+}
+
+[data-zgy-motion="reduced"] .zgy-switch--sm:active:not(:disabled) .zgy-switch__thumb,
+[data-zgy-quality="minimal"] .zgy-switch--sm:active:not(:disabled) .zgy-switch__thumb {
+  width: 12px;
+}
+
+[data-zgy-motion="reduced"] .zgy-switch--on:active:not(:disabled) .zgy-switch__thumb,
+[data-zgy-quality="minimal"] .zgy-switch--on:active:not(:disabled) .zgy-switch__thumb {
+  transform: translateX(16px);
+}
+
 .zgy-switch--sm.zgy-switch--on .zgy-switch__thumb {
   transform: translateX(14px);
 }

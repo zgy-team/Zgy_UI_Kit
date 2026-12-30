@@ -136,14 +136,23 @@ def build_web_css(data: dict) -> str:
     lines.append("}")
     lines.append("")
 
-    for tid in data["theme_ids"]:
-        spec = data["themes"][tid]
+    web_theme_ids = data.get("web_theme_ids", data["theme_ids"])
+    all_web_themes = {**data["themes"], **data.get("web_themes", {})}
+    web_aliases = {
+        alias: target
+        for alias, target in data["theme_aliases"].items()
+        if alias not in web_theme_ids
+    }
+
+    for tid in web_theme_ids:
+        spec = all_web_themes[tid]
         selectors = [f'[data-zgy-theme="{tid}"]']
-        for alias, target in data["theme_aliases"].items():
+        for alias, target in web_aliases.items():
             if target == tid:
                 selectors.append(f'[data-zgy-theme="{alias}"]')
+        scheme = spec.get("color_scheme", "dark")
         lines.append(",\n".join(selectors) + " {")
-        lines.append(f"  color-scheme: dark;")
+        lines.append(f"  color-scheme: {scheme};")
         lines.append(f"  --zgy-material: {spec['material']};")
         for k, v in spec["colors"].items():
             lines.append(f"  --zgy-{_css_var_name(k)}: {v};")
@@ -153,10 +162,10 @@ def build_web_css(data: dict) -> str:
         lines.append("")
 
     liquid_selectors = []
-    for tid in data["theme_ids"]:
-        if data["themes"][tid]["material"] == "liquid":
+    for tid in web_theme_ids:
+        if all_web_themes[tid]["material"] == "liquid":
             liquid_selectors.append(f'[data-zgy-theme="{tid}"][data-zgy-quality="reduced"]')
-            for alias, target in data["theme_aliases"].items():
+            for alias, target in web_aliases.items():
                 if target == tid:
                     liquid_selectors.append(f'[data-zgy-theme="{alias}"][data-zgy-quality="reduced"]')
 
@@ -215,9 +224,18 @@ def build_web_css(data: dict) -> str:
 
 
 def build_web_tokens_ts(data: dict) -> str:
-    theme_ids = json.dumps(data["theme_ids"])
-    aliases = json.dumps(data["theme_aliases"], ensure_ascii=False, indent=2)
-    themes = json.dumps(data["themes"], ensure_ascii=False, indent=2)
+    web_theme_ids = data.get("web_theme_ids", data["theme_ids"])
+    all_web_themes = {**data["themes"], **data.get("web_themes", {})}
+    web_aliases = {
+        alias: target
+        for alias, target in data["theme_aliases"].items()
+        if alias not in web_theme_ids
+    }
+    theme_ids = json.dumps(web_theme_ids)
+    aliases = json.dumps(web_aliases, ensure_ascii=False, indent=2)
+    themes = json.dumps(all_web_themes, ensure_ascii=False, indent=2)
+    alias_union = " | ".join(json.dumps(k) for k in web_aliases.keys())
+    input_type = f"ZgyThemeId | {alias_union}" if alias_union else "ZgyThemeId"
     tokens_obj = {
         "schema": data["schema"],
         "version": data["version"],
@@ -240,7 +258,7 @@ export const TOKENS_VERSION = {json.dumps(data["version"])} as const;
 
 export const THEME_IDS = {theme_ids} as const;
 export type ZgyThemeId = (typeof THEME_IDS)[number];
-export type ZgyThemeInput = ZgyThemeId | "daiqing-light" | "liquid-light" | "frosted-dark";
+export type ZgyThemeInput = {input_type};
 
 export const QUALITY_TIERS = ["full", "reduced", "minimal"] as const;
 export type ZgyQualityTier = (typeof QUALITY_TIERS)[number];

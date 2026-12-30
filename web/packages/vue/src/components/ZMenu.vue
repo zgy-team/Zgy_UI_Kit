@@ -30,6 +30,8 @@ const props = withDefaults(defineProps<ZMenuProps>(), {
 
 const emit = defineEmits<{
   select: [item: ZMenuItem];
+  open: [];
+  close: [];
 }>();
 
 const portalAttrs = usePortalAttrs();
@@ -58,10 +60,12 @@ const placeAt = (x: number, y: number, width = 204) => {
 };
 
 const close = () => {
+  if (!open.value) return;
   open.value = false;
   activeIdx.value = -1;
   openSubmenuIdx.value = -1;
   submenuActiveIdx.value = -1;
+  emit("close");
 };
 
 const positionSubmenu = (item: ZMenuItem, base: HTMLElement | null) => {
@@ -108,6 +112,7 @@ const openFromTrigger = () => {
   placeAt(x, r.bottom + 4, 204);
   open.value = true;
   openSubmenuIdx.value = -1;
+  emit("open");
   nextTick(() => {
     placeAt(x, r.bottom + 4, 204);
     activeIdx.value = props.items.findIndex((i) => !i.separator && !i.disabled);
@@ -119,6 +124,7 @@ const openAt = (x: number, y: number) => {
   placeAt(x, y, 204);
   open.value = true;
   openSubmenuIdx.value = -1;
+  emit("open");
   nextTick(() => {
     placeAt(x, y, 204);
     activeIdx.value = props.items.findIndex((i) => !i.separator && !i.disabled);

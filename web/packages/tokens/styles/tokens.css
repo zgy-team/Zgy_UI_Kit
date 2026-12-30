@@ -89,8 +89,7 @@
   --zgy-motion-scale: 1;
 }
 
-[data-zgy-theme="daiqing-dark"],
-[data-zgy-theme="daiqing-light"] {
+[data-zgy-theme="daiqing-dark"] {
   color-scheme: dark;
   --zgy-material: flat;
   --zgy-canvas: #0A0F14;
@@ -247,7 +246,6 @@
 }
 
 [data-zgy-theme="liquid-dark"],
-[data-zgy-theme="liquid-light"],
 [data-zgy-theme="frosted-dark"] {
   color-scheme: dark;
   --zgy-material: liquid;
@@ -326,10 +324,166 @@
   --zgy-edge-default: rgba(216, 224, 236, 0.28);
 }
 
+[data-zgy-theme="liquid-light"] {
+  color-scheme: light;
+  --zgy-material: liquid;
+  --zgy-canvas: #E6EEF6;
+  --zgy-base: #DCE6F0;
+  --zgy-glow: #9CC4E8;
+  --zgy-surface: #F3F7FB;
+  --zgy-panel: #FFFFFF;
+  --zgy-input: #EBF1F7;
+  --zgy-border: #C3D1DF;
+  --zgy-highlight: #8AA8C6;
+  --zgy-text: #122030;
+  --zgy-muted: #42566B;
+  --zgy-subtle: #60748A;
+  --zgy-accent: #2A6DB0;
+  --zgy-accent-text: #FFFFFF;
+  --zgy-accent-hover: #1E5D9E;
+  --zgy-selected: #D8E7F6;
+  --zgy-disabled: #8A9BAE;
+  --zgy-good: #1F7A54;
+  --zgy-good-bg: #E3F5EC;
+  --zgy-good-border: #A8DEC3;
+  --zgy-warn: #9B6A12;
+  --zgy-warn-bg: #FDF3DE;
+  --zgy-warn-border: #E6C98B;
+  --zgy-danger: #B83546;
+  --zgy-danger-bg: #FCE8EB;
+  --zgy-danger-border: #EAB4BC;
+  --zgy-glass: rgba(255, 255, 255, 0.72);
+  --zgy-glass-edge: rgba(255, 255, 255, 0.90);
+  --zgy-glass-top: #F8FBFE;
+  --zgy-glass-bottom: #EBF2F8;
+  --zgy-scroll-handle: rgba(18, 32, 48, 0.22);
+  --zgy-scroll-hover: rgba(18, 32, 48, 0.36);
+  --zgy-scroll-pressed: rgba(18, 32, 48, 0.50);
+  --zgy-field-bg: rgba(255, 255, 255, 0.68);
+  --zgy-control-bg: #E8EFF6;
+  --zgy-control-hover: #DCE6F0;
+  --zgy-soft-border: rgba(18, 32, 48, 0.12);
+  --zgy-hairline: rgba(18, 32, 48, 0.07);
+  --zgy-focus-halo: #2A6DB0;
+  --zgy-btn-top: #FFFFFF;
+  --zgy-btn-bottom: #ECF2F8;
+  --zgy-btn-hover-top: #FFFFFF;
+  --zgy-btn-hover-bottom: #E2EBF4;
+  --zgy-btn-border: #C5D3E1;
+  --zgy-btn-hover-border: #9BB3C9;
+  --zgy-primary-start: #3B82CE;
+  --zgy-primary-end: #2362A6;
+  --zgy-primary-border: #1F5793;
+  --zgy-progress-start: #3B82CE;
+  --zgy-progress-end: #5FA2E6;
+  --zgy-glass-blur: 18px;
+  --zgy-glass-saturate: 185%;
+  --zgy-glass-brightness: 1.06;
+  --zgy-glass-surface: rgba(255, 255, 255, 0.46);
+  --zgy-glass-surface-strong: rgba(255, 255, 255, 0.66);
+  --zgy-glass-border-top: rgba(255, 255, 255, 0.92);
+  --zgy-glass-border-bottom: rgba(255, 255, 255, 0.56);
+  --zgy-glass-specular: rgba(255, 255, 255, 0.64);
+  --zgy-glass-caustic: rgba(116, 178, 240, 0.24);
+  --zgy-glass-grain-opacity: 0.012;
+  --zgy-shadow-surface: 0 16px 42px rgba(18, 38, 62, 0.12), 0 3px 10px rgba(18, 38, 62, 0.07);
+  --zgy-shadow-overlay: 0 22px 54px rgba(18, 38, 62, 0.18), 0 5px 14px rgba(18, 38, 62, 0.10);
+  --zgy-scrim: rgba(15, 28, 44, 0.32);
+  --zgy-overlay-bg: rgba(246, 250, 255, 0.84);
+  --zgy-table-stripe: rgba(18, 32, 48, 0.025);
+  --zgy-tree-guide: rgba(18, 32, 48, 0.10);
+  --zgy-status-bar-bg: rgba(255, 255, 255, 0.48);
+  --zgy-focus-ring: rgba(42, 109, 176, 0.26);
+  --zgy-port-data: #2E73B5;
+  --zgy-port-exec: #18283B;
+  --zgy-port-num: #1F7A54;
+  --zgy-port-text: #9B6A12;
+  --zgy-port-object: #6E56A8;
+  --zgy-edge-default: rgba(24, 44, 68, 0.28);
+}
+
+[data-zgy-theme="daiqing-light"] {
+  color-scheme: light;
+  --zgy-material: flat;
+  --zgy-canvas: #EEF2F6;
+  --zgy-base: #E4EAF0;
+  --zgy-glow: #B8D6DE;
+  --zgy-surface: #FFFFFF;
+  --zgy-panel: #F4F7FA;
+  --zgy-input: #F7F9FC;
+  --zgy-border: #CBD6E2;
+  --zgy-highlight: #8DA8BD;
+  --zgy-text: #162330;
+  --zgy-muted: #4E6375;
+  --zgy-subtle: #6C8094;
+  --zgy-accent: #2A6B78;
+  --zgy-accent-text: #FFFFFF;
+  --zgy-accent-hover: #205964;
+  --zgy-selected: #DCEBF0;
+  --zgy-disabled: #95A4B3;
+  --zgy-good: #227355;
+  --zgy-good-bg: #E4F3EC;
+  --zgy-good-border: #ACD8C3;
+  --zgy-warn: #946514;
+  --zgy-warn-bg: #FBF1DC;
+  --zgy-warn-border: #E3C78C;
+  --zgy-danger: #AE3948;
+  --zgy-danger-bg: #FAEAEC;
+  --zgy-danger-border: #E5B4BB;
+  --zgy-glass: #FFFFFF;
+  --zgy-glass-edge: #CBD6E2;
+  --zgy-glass-top: #FFFFFF;
+  --zgy-glass-bottom: #FFFFFF;
+  --zgy-scroll-handle: #B8C6D4;
+  --zgy-scroll-hover: #95A9BC;
+  --zgy-scroll-pressed: #758CA3;
+  --zgy-field-bg: #F7F9FC;
+  --zgy-control-bg: #EDF2F7;
+  --zgy-control-hover: #E2EAF2;
+  --zgy-soft-border: rgba(22, 35, 48, 0.12);
+  --zgy-hairline: rgba(22, 35, 48, 0.08);
+  --zgy-focus-halo: #2A6B78;
+  --zgy-btn-top: #FFFFFF;
+  --zgy-btn-bottom: #F1F5F9;
+  --zgy-btn-hover-top: #FFFFFF;
+  --zgy-btn-hover-bottom: #E6EEF5;
+  --zgy-btn-border: #C5D2DF;
+  --zgy-btn-hover-border: #8DA8BD;
+  --zgy-primary-start: #2E7584;
+  --zgy-primary-end: #235E6A;
+  --zgy-primary-border: #1F535E;
+  --zgy-progress-start: #2A6B78;
+  --zgy-progress-end: #418A98;
+  --zgy-glass-blur: 0px;
+  --zgy-glass-saturate: 100%;
+  --zgy-glass-brightness: 1.0;
+  --zgy-glass-surface: #FFFFFF;
+  --zgy-glass-surface-strong: #F4F7FA;
+  --zgy-glass-border-top: #CBD6E2;
+  --zgy-glass-border-bottom: #CBD6E2;
+  --zgy-glass-specular: transparent;
+  --zgy-glass-caustic: transparent;
+  --zgy-glass-grain-opacity: 0;
+  --zgy-shadow-surface: 0 1px 3px rgba(18, 35, 52, 0.06), 0 1px 2px rgba(18, 35, 52, 0.04);
+  --zgy-shadow-overlay: 0 12px 32px rgba(18, 35, 52, 0.14), 0 2px 6px rgba(18, 35, 52, 0.06);
+  --zgy-scrim: rgba(18, 32, 48, 0.28);
+  --zgy-overlay-bg: #FFFFFF;
+  --zgy-table-stripe: rgba(22, 35, 48, 0.025);
+  --zgy-tree-guide: rgba(22, 35, 48, 0.10);
+  --zgy-status-bar-bg: #F4F7FA;
+  --zgy-focus-ring: rgba(42, 107, 120, 0.24);
+  --zgy-port-data: #2A6B78;
+  --zgy-port-exec: #162330;
+  --zgy-port-num: #227355;
+  --zgy-port-text: #946514;
+  --zgy-port-object: #6E56A8;
+  --zgy-edge-default: rgba(22, 35, 48, 0.26);
+}
+
 /* Quality tiers: graceful degradation without touching layout metrics or flat themes. */
 [data-zgy-theme="liquid-dark"][data-zgy-quality="reduced"],
-[data-zgy-theme="liquid-light"][data-zgy-quality="reduced"],
-[data-zgy-theme="frosted-dark"][data-zgy-quality="reduced"] {
+[data-zgy-theme="frosted-dark"][data-zgy-quality="reduced"],
+[data-zgy-theme="liquid-light"][data-zgy-quality="reduced"] {
   --zgy-glass-blur: 10px;
   --zgy-glass-saturate: 112%;
   --zgy-glass-grain-opacity: 0;

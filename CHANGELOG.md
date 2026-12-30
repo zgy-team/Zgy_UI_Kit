@@ -1,5 +1,21 @@
 # 更新记录
 
+## 1.14.0 · 日光浅色主题、桌面/Tauri 与节点画布原语、Liquid Glass 全面收口
+- **真正浅色主题（Web，`liquid-light` + `daiqing-light`）**（`design-tokens/tokens.json`、`design-tokens/sync_tokens.py`、`materials.css`）：
+  - 在 `tokens.json` 新增 `web_theme_ids` 与 `web_themes`，为 Web 端提供完整的日光磨砂白玻璃（`liquid-light`）与宣纸浅青扁平（`daiqing-light`）两套独立设计令牌与 `color-scheme: light`，同时保留 Python 端 `THEME_IDS = ("daiqing-dark", "heritage", "liquid-dark")` 与 API 1 完全不变。
+  - `ZThemeProvider` 新增 `followSystem` 跟随系统明暗偏好及 `180ms` 短时主题切换柔过渡（`data-zgy-switching`，在 `reduced` / `minimal` 下为 `0ms`）。
+- **Liquid Glass 最后 10% 视觉死角收口**（`materials.css`）：
+  - 统一 `liquid-dark` 下 `ZSearchField`/`ZMenu`/`ZCommandSearch` 快捷键键帽、`ZSkeleton` 加载条、禁用/只读输入与开关槽位、`ZSelect` 搜索与高亮选项、`ZToastContainer` 动作按钮、`ZSlider` 数值气泡、端口/连线标签背景、圆角玻璃滚动条及柔和双层 `:focus-visible` 光环。
+- **桌面 / Tauri 纯 UI 原语（4 类 5 组件）**：
+  - 新增 `ZContextMenu`（复用 `ZMenu` 键盘与关闭栈，支持右键与 `Shift+F10`）、`ZTitleBar`（无边框窗口壳层，`data-tauri-drag-region`，Windows/macOS 布局）、`ZDrawer`（右/左/底滑出抽屉，通过共享 `useModalStack` 与 `ZDialog` 保持严格 LIFO `Escape`）、`ZInspector` 与 `ZPropertyRow`（可折叠检查器分组、修改圆点与重置按钮）。
+- **节点画布纯视觉原语第二阶段（`@zgy-ui/vue/graph`）**：
+  - 新增 `ZGraphCanvas`（平移/光标缩放、`translate3d+scale`、HUD 倍率条）、`ZGraphMarquee`（框选矩形）、`ZGraphGroup`（可拖移/缩放玻璃注释分组）、`ZGraphMinimap`（俯视小地图点击导航），并为 `ZGraphEdge` 增加 `animated` 流动动画属性。
+- **工程化与演示升级**：
+  - `@zgy-ui/tokens` 与 `@zgy-ui/vue` 声明 `"sideEffects": ["**/*.css"]`，新增 `web/scripts/check-budgets.mjs` 产物体积预算校验。
+  - 新增独立参考模板 `examples/tauri-starter/`（原生 Rust/Tauri 打包未在本环境实测）。
+  - Demo 新增 5 主题切换、`Auto (Guard)` 自适应性能监测面板（默认关闭 rAF 保持零闲置开销，提供模拟慢/快帧按钮）、桌面壳层预览及交互式节点画布。
+  - Python `zgy_ui/liquid.py` 微调无图深色晶面内厚度 `veil`（API 1 零变动）。
+
 ## 1.13.13 · Liquid Glass 子栏、表头、徽章与输入槽位去黑化
 - **消除深色不透明横条与高对比割裂**（`materials.css`）：
   - 在 `liquid-dark` / `frosted-dark`（排除 `minimal` 画质）下，将 `ZLogView` 工具栏 / 底栏 / 筛选标签 / 跳底悬浮胶囊、`ZTable` 吸顶表头与条纹/悬停/选中行、`ZList` / `ZTree` 悬停与选中行、`ZSidebar` / `ZTree` / `ZBadge` 各语义色徽章、`ZNumberInput` 前缀标签、`ZCheckbox` 已选任务行与未选框、`ZRadioGroup` 单选环、`ZProgress` 轨道及 `ZSlider` 轨槽由实心扁平深灰令牌（`#1E2024` / `#26282E` / `#2E323A` / `#15171A`）替换为通透磨砂乳白/烟熏玻璃表面。

@@ -7,9 +7,9 @@ const activeDefProviders = ref<number[]>([]);
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, watch } from "vue";
 import type { ZgyQualityTier, ZgyThemeInput } from "@zgy-ui/tokens";
-import { createZgyThemeContext } from "../composables/useZgyTheme";
+import { createZgyThemeContext, isLiquidTheme } from "../composables/useZgyTheme";
 import { useReducedMotion } from "../composables/useReducedMotion";
 import {
   SHARED_PILL_FILTER_ID,
@@ -21,6 +21,7 @@ export interface ZThemeProviderProps {
   theme?: ZgyThemeInput;
   quality?: ZgyQualityTier;
   reducedMotion?: boolean;
+  followSystem?: boolean;
   ambient?: boolean;
   tag?: string;
 }
@@ -29,6 +30,7 @@ const props = withDefaults(defineProps<ZThemeProviderProps>(), {
   theme: "liquid-dark",
   quality: "full",
   reducedMotion: false,
+  followSystem: false,
   ambient: false,
   tag: "div",
 });
@@ -68,6 +70,51 @@ const ctx = createZgyThemeContext(
   systemReduced,
 );
 
+// Opt-in system light/dark tracking (preserves liquid vs flat family).
+let colorSchemeMql: MediaQueryList | null = null;
+const applySystemScheme = (isLight: boolean) => {
+  if (!props.followSystem) return;
+  const current = ctx.theme.value;
+  if (isLiquidTheme(current)) {
+    localTheme.value = isLight ? "liquid-light" : "liquid-dark";
+  } else {
+    localTheme.value = isLight ? "daiqing-light" : "daiqing-dark";
+  }
+};
+const onColorSchemeChange = (e: MediaQueryListEvent) => applySystemScheme(e.matches);
+
+watch(
+  () => props.followSystem,
+  (enabled) => {
+    if (enabled && colorSchemeMql) {
+      applySystemScheme(colorSchemeMql.matches);
+    }
+  },
+);
+
+onMounted(() => {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+  colorSchemeMql = window.matchMedia("(prefers-color-scheme: light)");
+  if (props.followSystem) applySystemScheme(colorSchemeMql.matches);
+  colorSchemeMql.addEventListener?.("change", onColorSchemeChange);
+});
+
+// Short-lived transition flag avoids permanent repaint cost while smoothing theme swaps.
+const switching = ref(false);
+let switchTimer: ReturnType<typeof setTimeout> | null = null;
+watch(
+  () => ctx.theme.value,
+  (next, prev) => {
+    if (!prev || next === prev || ctx.effectiveMotionReduced.value) return;
+    switching.value = true;
+    if (switchTimer) clearTimeout(switchTimer);
+    switchTimer = setTimeout(() => {
+      switching.value = false;
+      switchTimer = null;
+    }, 180);
+  },
+);
+
 const shouldOwnDefs = computed(() => ctx.refractActive.value);
 
 const addOwner = () => {
@@ -91,7 +138,15 @@ watch(
   { immediate: true },
 );
 
-onBeforeUnmount(removeOwner);
+onBeforeUnmount(() => {
+  removeOwner();
+  colorSchemeMql?.removeEventListener?.("change", onColorSchemeChange);
+  colorSchemeMql = null;
+  if (switchTimer) {
+    clearTimeout(switchTimer);
+    switchTimer = null;
+  }
+});
 
 const ownsSharedDefs = computed(
   () => ctx.refractActive.value && activeDefProviders.value[0] === instanceId,
@@ -119,6 +174,7 @@ const rootClasses = computed(() => [
     :data-zgy-quality="ctx.quality.value"
     :data-zgy-motion="ctx.effectiveMotionReduced.value ? 'reduced' : 'full'"
     :data-zgy-refract="ctx.refractActive.value ? 'on' : 'off'"
+    :data-zgy-switching="switching ? 'true' : undefined"
   >
     <svg
       v-if="ownsSharedDefs && surfaceMapUrl && pillMapUrl"

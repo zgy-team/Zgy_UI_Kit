@@ -1,3 +1,38 @@
+# 1.14.0 日光浅色主题、桌面/Tauri 与节点画布原语、Liquid Glass 全面收口验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。
+
+## 交付范围（方向 A–F）
+
+- **A｜Liquid Glass 最后 10% 收口**：`materials.css` 统一 `ZSearchField`/`ZMenu`/`ZCommandSearch` 键帽、`ZSkeleton`、禁用/只读输入与开关槽位、`ZSelect` 搜索与高亮选项、`ZToastContainer` 动作按钮、`ZSlider` 数值气泡、端口/连线标签背景、圆角玻璃滚动条与双层 `:focus-visible` 光环。
+- **B｜桌面 / Tauri 纯 UI 原语**：新增 `useModalStack.ts`、`ZContextMenu`、`ZTitleBar`、`ZDrawer`、`ZInspector`、`ZPropertyRow`（并更新 `ZMenu` / `ZDialog` / `useFocusTrap`）。
+- **C｜节点画布视觉原语第二阶段**：`@zgy-ui/vue/graph` 新增 `ZGraphCanvas`、`ZGraphMarquee`、`ZGraphGroup`、`ZGraphMinimap`，并为 `ZGraphEdge` 增加 `animated` 属性。
+- **D｜真正浅色主题（Web）**：`design-tokens/tokens.json` 新增 `web_theme_ids` 与 `web_themes`（`liquid-light` 日光磨砂白玻璃、`daiqing-light` 宣纸浅青扁平），保留 Python `THEME_IDS = ("daiqing-dark", "heritage", "liquid-dark")` 与 API 1 不变；`ZThemeProvider` 新增 `followSystem`。
+- **E｜动效与性能守护**：`ZThemeProvider` `180ms` 短时 `data-zgy-switching` 过渡、`ZDrawer` 滑入/滑出过渡、`ZSwitch` 缩减动效拉伸保护；Demo 集成默认关闭 rAF 的 `Adaptive Performance Guard` 面板。
+- **F｜工程化与两端同步**：`zgy_ui/liquid.py` 微调无图深色晶面 `veil`；`@zgy-ui/tokens` 与 `@zgy-ui/vue` 增加 `"sideEffects": ["**/*.css"]`；新增 `web/scripts/check-budgets.mjs` 与独立参考模板 `examples/tauri-starter/`。
+
+## 自动化验证、体积预算与基准
+
+- `design-tokens/sync_tokens.py --check`：**PASS**。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `152.53 kB` / `dist/zgy-ui.css` `163.83 kB` / `ZCommandSearch` chunk `55.14 kB`；`@zgy-ui/demo` `268.51 kB` / `index-C1FBfGqB.css` `172.33 kB`）。
+- `node web/scripts/check-budgets.mjs`：**3 / 3 PASS**（`index.js` `33.54 / 60.00 kB` gzip、`zgy-ui.css` `22.83 / 35.00 kB` gzip、`graph/index.js` `0.20 / 25.00 kB` gzip）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**67 / 67 PASS**（6 个测试文件，2.58s；含新增 `desktop-and-canvas.spec.ts` 7 项测试）。
+- Web DOM 基准（`happy-dom`，首轮全量构建后实测）：500 `ZButton` 挂载 `130.39 ms` / 切主题 `29.83 ms`；20k `ZList` 挂载 `19.85 ms` / 滚动 p95 `0.07 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `43.87 ms` / 过滤 p95 `12.4 ms`（`domRows=21`）；`ZSlider` + `ZSplitPane` p95 `0.6 ms`；100n/150e 挂载 `141.2 ms` / 拖拽 p95 `1.95 ms`；10k `ZTable` 挂载 `7.75 ms` / 排序 `7.4 ms` / 滚动 p95 `0.03 ms`（`maxDomRows=20`）。
+- Python 回归（顺序执行）：`unittest` **137 / 137 PASS**（47.746s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**（`PySide6`, `Python 3.13`, `rendering_supported: true`）。
+
+## 真实 Chromium 实机巡检与修复
+
+- 首轮（`1200×860`，`index-CyqOjyRz.css`，**0 控制台错误与警告**）：
+  - `Liquid Glass`（暗色）：`Overview` / `Adaptive Performance Guard`、`Controls`（`⌘K` 键帽与禁用态）、`Layout & Overlays`（`ZTitleBar`、`ZInspector`、`ZPropertyRow`、`ZDrawer` 滑出与 `Escape` 关闭）、`Node Graph`（`ZGraphCanvas`、`ZGraphGroup`、`ZGraphMinimap`）均正常。
+  - `Adaptive Performance Guard` 状态机实测：`full -> reduced -> minimal -> reduced -> full`。
+  - `Daiqing Light`：`Overview` 干净通透、零玻璃泄漏。
+  - **发现并修复 `Liquid Light` 缺陷**：大面积 `.zgy-surface::before` 叠加 SVG `feDisplacementMap` 时，Chromium 将其合成到深色兜底画布上导致卡片呈中灰色；移除 `liquid-light` 的大面积 `.zgy-surface::before` SVG 滤镜（保留原生 `backdrop-filter` 与 `ZLiquidGlass` 透镜折射），同时调亮白玻璃透明度、强化 `LIVE` 徽标与禁用标签对比度。
+- 复核（`1200×860`，`./assets/index-C1FBfGqB.css`，**0 控制台错误与警告**）：
+  - `Liquid Light` 的 `Overview`、`Controls`、`Data & Console`、`Node Graph` 全部卡片、侧栏与工具栏恢复通透奶白玻璃，`LIVE` 徽标与禁用标签清晰可读。
+- 未实测边界：真实 Tauri 原生 Rust 编译/打包窗口（含 `examples/tauri-starter/`）、长时间 GPU 帧率采样、Firefox / Safari 实际渲染回退、交互式 `maya.exe` GUI 停靠窗口、`mayapy`（Maya 2024–2027）复跑及物理多屏高 DPI。
+
+---
+
 # 1.13.13 Liquid Glass 子栏、表头、徽章与输入槽位去黑化验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。

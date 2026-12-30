@@ -174,7 +174,7 @@ def render_lens(backdrop,rect,radius=21.,readable=False,strength=21.,quality="fu
             color=np.clip(color*gain,0.,255.)
             veil=np.float32(.012 if readable else .008)
         else:
-            veil=np.float32(.018 if readable else .014)
+            veil=np.float32(.024 if readable else .020)
     else:
         veil=np.float32(.16 if readable else .08)
     color=color*(1.-veil)+crystal*veil

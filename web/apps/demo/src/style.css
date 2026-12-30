@@ -136,6 +136,17 @@ body {
     inset 0 1px 2px rgba(255, 255, 255, 0.34);
 }
 
+[data-zgy-theme="liquid-light"] .demo-swatch {
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(18, 38, 62, 0.12);
+}
+
+[data-zgy-theme="liquid-light"] .demo-swatch__chip,
+[data-zgy-theme="daiqing-light"] .demo-swatch__chip {
+  border-color: rgba(18, 38, 62, 0.14);
+}
+
 .demo-swatch__chip {
   height: 26px;
   border-radius: 5px;
@@ -206,6 +217,41 @@ body {
   background-size: auto, auto, auto, 28px 28px, 28px 28px;
   user-select: none;
   touch-action: none;
+}
+
+[data-zgy-theme="liquid-light"] .demo-glass-stage {
+  border-color: rgba(255, 255, 255, 0.72);
+  background-color: #dcebf7;
+  background-image:
+    linear-gradient(163deg, transparent 54%, rgba(76, 128, 162, 0.36) 54.4%, rgba(56, 102, 134, 0.46) 100%),
+    radial-gradient(ellipse 56% 52% at 68% 18%, rgba(255, 224, 168, 0.90), rgba(255, 210, 148, 0.42) 48%, transparent 74%),
+    radial-gradient(ellipse 54% 48% at 14% 20%, rgba(128, 192, 244, 0.72), transparent 72%),
+    linear-gradient(180deg, #b8daf5 0%, #f4ead8 48%, #9cc4df 100%);
+  background-size: auto;
+}
+
+[data-zgy-theme="liquid-light"] .demo-glass-stage__kicker,
+[data-zgy-theme="liquid-light"] .demo-glass-stage__headline,
+[data-zgy-theme="liquid-light"] .demo-glass-stage__sub {
+  color: #122030;
+  text-shadow: 0 1px 6px rgba(255, 255, 255, 0.65);
+}
+
+[data-zgy-theme="daiqing-light"] .demo-glass-stage {
+  background-color: #e6edf3;
+  background-image:
+    radial-gradient(ellipse 46% 62% at 18% 24%, rgba(42, 107, 120, 0.16), transparent 64%),
+    radial-gradient(ellipse 40% 54% at 84% 76%, rgba(148, 101, 20, 0.12), transparent 64%),
+    linear-gradient(rgba(22, 35, 48, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(22, 35, 48, 0.06) 1px, transparent 1px);
+  background-size: auto, auto, 28px 28px, 28px 28px;
+}
+
+[data-zgy-theme="daiqing-light"] .demo-glass-stage__kicker,
+[data-zgy-theme="daiqing-light"] .demo-glass-stage__headline,
+[data-zgy-theme="daiqing-light"] .demo-glass-stage__sub {
+  color: #162330;
+  text-shadow: none;
 }
 
 /* Painterly golden-sky + alpine-teal silhouette backdrop for Liquid Glass stage. */
@@ -342,6 +388,18 @@ body {
   background: rgba(108, 174, 248, 0.24);
   color: #eaf3ff;
   border: 1px solid rgba(196, 224, 255, 0.36);
+}
+
+[data-zgy-theme="liquid-light"] .demo-glass-lens__badge,
+[data-zgy-theme="daiqing-light"] .demo-glass-lens__badge {
+  background: rgba(42, 109, 176, 0.14);
+  color: #164878;
+  border-color: rgba(42, 109, 176, 0.32);
+}
+
+[data-zgy-theme="liquid-light"] .demo-glass-lens__inner,
+[data-zgy-theme="daiqing-light"] .demo-glass-lens__inner {
+  text-shadow: none;
 }
 
 .demo-glass-lens__title {

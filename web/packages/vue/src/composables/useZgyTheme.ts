@@ -16,6 +16,11 @@ export interface ZgyThemeContext {
 export const ZGY_THEME_KEY: InjectionKey<ZgyThemeContext> = Symbol("zgy-theme");
 export const ZGY_OVERLAY_Z_KEY: InjectionKey<ComputedRef<number>> = Symbol("zgy-overlay-z");
 
+/** Reports whether a theme ID uses optical Liquid Glass rendering. */
+export function isLiquidTheme(id: ZgyThemeId): boolean {
+  return id === "liquid-dark" || id === "liquid-light";
+}
+
 /** Resolves the stacking z-index for teleported dropdowns, menus, and popovers. */
 export function useOverlayZIndex(): ComputedRef<number> {
   return inject(
@@ -42,7 +47,7 @@ export function applyWebTheme(
   el.setAttribute("data-zgy-quality", quality);
   el.setAttribute(
     "data-zgy-refract",
-    normalized === "liquid-dark" && quality === "full" && supportsSvgBackdropRefraction() ? "on" : "off",
+    isLiquidTheme(normalized) && quality === "full" && supportsSvgBackdropRefraction() ? "on" : "off",
   );
   if (reducedMotion === true) {
     el.setAttribute("data-zgy-motion", "reduced");
@@ -67,7 +72,7 @@ export function createZgyThemeContext(
     () => reducedMotionRef.value || systemReduced.value || qualityRef.value === "minimal",
   );
   const refractActive = computed(
-    () => theme.value === "liquid-dark" && quality.value === "full" && supportsSvgBackdropRefraction(),
+    () => isLiquidTheme(theme.value) && quality.value === "full" && supportsSvgBackdropRefraction(),
   );
 
   const ctx: ZgyThemeContext = {
@@ -99,7 +104,7 @@ export function useZgyTheme(): ZgyThemeContext {
   const fallbackQuality = ref<ZgyQualityTier>("full");
   const fallbackReduced = ref(false);
   const refractActive = computed(
-    () => fallbackTheme.value === "liquid-dark" && fallbackQuality.value === "full" && supportsSvgBackdropRefraction(),
+    () => isLiquidTheme(fallbackTheme.value) && fallbackQuality.value === "full" && supportsSvgBackdropRefraction(),
   );
   return {
     theme: computed(() => fallbackTheme.value),

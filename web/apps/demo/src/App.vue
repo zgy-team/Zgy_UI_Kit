@@ -10,13 +10,20 @@ import {
   ZCard,
   ZCheckbox,
   ZCommandSearch,
+  ZContextMenu,
   ZDialog,
   ZDivider,
+  ZDrawer,
   ZEmptyState,
+  ZGraphCanvas,
   ZGraphEdge,
+  ZGraphGroup,
+  ZGraphMarquee,
+  ZGraphMinimap,
   ZGraphNode,
   ZGraphPort,
   ZInput,
+  ZInspector,
   ZLiquidGlass,
   ZList,
   ZLogView,
@@ -24,6 +31,7 @@ import {
   ZNumberInput,
   ZPopover,
   ZProgress,
+  ZPropertyRow,
   ZRadioGroup,
   ZSearchField,
   ZSelect,
@@ -37,11 +45,13 @@ import {
   ZTabs,
   ZTextarea,
   ZThemeProvider,
+  ZTitleBar,
   ZToastContainer,
   ZToolbar,
   ZTooltip,
   ZTree,
   pushToast,
+  usePerformanceGuard,
   type ZBreadcrumbItem,
   type ZCommandSearchItem,
   type ZLogEntry,
@@ -49,13 +59,136 @@ import {
   type ZSidebarItem,
   type ZTableColumn,
   type ZTreeNode,
+  type ZgyQualityMode,
   type ZgyQualityTier,
   type ZgyThemeId,
   type ZLiquidGlassMode,
 } from "@zgy-ui/vue";
 
 const theme = ref<ZgyThemeId>("liquid-dark");
-const quality = ref<ZgyQualityTier>("full");
+const perfGuard = usePerformanceGuard("auto");
+const qualityMode = ref<ZgyQualityMode>("full");
+const quality = computed<ZgyQualityTier>(() =>
+  qualityMode.value === "auto" ? perfGuard.tier.value : qualityMode.value,
+);
+const perfTick = ref(0);
+const perfSnap = computed(() => {
+  void perfTick.value;
+  return perfGuard.snapshot();
+});
+const liveRafOn = ref(false);
+let liveRafId = 0;
+let liveLastTs = 0;
+const stepLiveRaf = (ts: number) => {
+  if (!liveRafOn.value) return;
+  if (liveLastTs > 0) {
+    perfGuard.recordFrameTime(ts - liveLastTs);
+    perfTick.value += 1;
+  }
+  liveLastTs = ts;
+  liveRafId = requestAnimationFrame(stepLiveRaf);
+};
+const toggleLiveRaf = (on: boolean) => {
+  liveRafOn.value = on;
+  if (on) {
+    qualityMode.value = "auto";
+    perfGuard.setMode("auto");
+    liveLastTs = 0;
+    liveRafId = requestAnimationFrame(stepLiveRaf);
+  } else if (liveRafId) {
+    cancelAnimationFrame(liveRafId);
+    liveRafId = 0;
+  }
+};
+const simulateSlowFrames = () => {
+  qualityMode.value = "auto";
+  if (perfGuard.mode.value !== "auto") perfGuard.setMode("auto");
+  for (let i = 0; i < 5; i += 1) perfGuard.recordFrameTime(48);
+  perfTick.value += 1;
+};
+const simulateFastFrames = () => {
+  qualityMode.value = "auto";
+  if (perfGuard.mode.value !== "auto") perfGuard.setMode("auto");
+  for (let i = 0; i < 8; i += 1) perfGuard.recordFrameTime(8);
+  perfTick.value += 1;
+};
+const resetPerfGuard = () => {
+  perfGuard.reset();
+  perfTick.value += 1;
+};
+const onQualityModeChange = (val: string | number | null) => {
+  if (!val) return;
+  const next = val as ZgyQualityMode;
+  qualityMode.value = next;
+  perfGuard.setMode(next);
+  perfTick.value += 1;
+};
+
+// Desktop / Tauri primitives demo state
+const drawerOpen = ref(false);
+const titleMaximized = ref(false);
+const inspectorExposure = ref(0.5);
+const inspectorGamma = ref(2.2);
+const inspectorDenoise = ref(true);
+const contextItems: ZMenuItem[] = [
+  { id: "inspect", label: "Open Inspector Drawer", icon: "sliders", shortcut: "I" },
+  { id: "add", label: "Add Node", icon: "plus", shortcut: "⌘K" },
+  { id: "sep", separator: true },
+  { id: "reset-view", label: "Reset Canvas View", icon: "refresh" },
+];
+const onDemoContextSelect = (item: ZMenuItem) => {
+  if (item.id === "inspect") drawerOpen.value = true;
+  else if (item.id === "add") pickerOpen.value = true;
+  else if (item.id === "reset-view") {
+    graphPanX.value = 0;
+    graphPanY.value = 0;
+    graphZoom.value = 1;
+  }
+};
+
+// Graph Canvas, Group, Marquee & Minimap state
+const graphPanX = ref(0);
+const graphPanY = ref(0);
+const graphZoom = ref(1);
+const groupBox = ref({ x: 18, y: 18, width: 510, height: 268 });
+const marquee = ref({ active: false, x1: 0, y1: 0, x2: 0, y2: 0 });
+let marqueePid: number | null = null;
+const minimapNodes = computed(() =>
+  graphNodes.value.map((n) => ({
+    id: n.id,
+    x: n.x,
+    y: n.y,
+    width: 220,
+    height: n.collapsed ? 42 : 112,
+    selected: selectedNodeId.value === n.id,
+    color: n.accent,
+  })),
+);
+const minimapViewport = computed(() => ({
+  x: graphPanX.value,
+  y: graphPanY.value,
+  width: 760,
+  height: 430,
+  zoom: graphZoom.value,
+}));
+const onMinimapNavigate = (cx: number, cy: number) => {
+  graphPanX.value = Math.round(380 - cx * graphZoom.value);
+  graphPanY.value = Math.round(215 - cy * graphZoom.value);
+};
+const onGraphStageDown = (e: PointerEvent) => {
+  if (!e.shiftKey || e.button !== 0) return;
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  marqueePid = e.pointerId;
+  marquee.value = { active: true, x1: e.clientX - r.left, y1: e.clientY - r.top, x2: e.clientX - r.left, y2: e.clientY - r.top };
+};
+const onGroupMove = (_id: string, x: number, y: number) => {
+  groupBox.value.x = x;
+  groupBox.value.y = y;
+};
+const onGroupResize = (_id: string, w: number, h: number) => {
+  groupBox.value.width = w;
+  groupBox.value.height = h;
+};
 const reducedMotion = ref(false);
 const viewportMode = ref<"full" | "tablet" | "narrow">("full");
 const page = ref("overview");
@@ -116,11 +249,14 @@ const frameStyle = computed(() => {
 
 const themeOptions = [
   { value: "liquid-dark", label: "Liquid Glass" },
-  { value: "daiqing-dark", label: "Daiqing Flat" },
+  { value: "liquid-light", label: "Liquid Light" },
+  { value: "daiqing-dark", label: "Daiqing Dark" },
+  { value: "daiqing-light", label: "Daiqing Light" },
   { value: "heritage", label: "Heritage Flat" },
 ];
 
 const qualityOptions = [
+  { value: "auto", label: "Auto (Guard)" },
   { value: "full", label: "Full" },
   { value: "reduced", label: "Reduced" },
   { value: "minimal", label: "Minimal" },
@@ -276,14 +412,13 @@ interface DemoNode {
   collapsed: boolean;
 }
 const graphNodes = ref<DemoNode[]>([
-  { id: "src", title: "Asset Input", subtitle: "Geometry", x: 18, y: 64, accent: "#6D9BC9", status: "success", collapsed: false },
-  { id: "fx", title: "Surface Filter", subtitle: "Subgraph", x: 266, y: 24, accent: "#6FA88E", status: "running", collapsed: false },
-  { id: "out", title: "Viewport Out", subtitle: "Display", x: 514, y: 92, accent: "#C9A563", status: "idle", collapsed: false },
+  { id: "src", title: "Asset Input", subtitle: "Geometry", x: 34, y: 68, accent: "#6D9BC9", status: "success", collapsed: false },
+  { id: "fx", title: "Surface Filter", subtitle: "Subgraph", x: 286, y: 68, accent: "#6FA88E", status: "running", collapsed: false },
+  { id: "out", title: "Viewport Out", subtitle: "Display", x: 548, y: 108, accent: "#C9A563", status: "idle", collapsed: false },
 ]);
 const selectedNodeId = ref<string | null>("fx");
 const selectedEdgeId = ref<string | null>("e1");
 const pickerOpen = ref(false);
-const graphZoom = ref(1);
 const deletedEdges = ref<Set<string>>(new Set());
 const draftWire = ref<{ fromId: string; x1: number; y1: number; x2: number; y2: number } | null>(null);
 
@@ -308,6 +443,10 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onGlobalKeyDown);
+  if (liveRafId) {
+    cancelAnimationFrame(liveRafId);
+    liveRafId = 0;
+  }
 });
 
 const pickerItems: ZCommandSearchItem[] = [
@@ -450,18 +589,27 @@ const onWireEnd = (targetNodeId: string) => {
 };
 
 const onCanvasMove = (e: PointerEvent) => {
+  if (marquee.value.active && marqueePid === e.pointerId) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    marquee.value = { ...marquee.value, x2: e.clientX - r.left, y2: e.clientY - r.top };
+    return;
+  }
   if (!draftWire.value) return;
   const stage = e.currentTarget as HTMLElement;
   const r = stage.getBoundingClientRect();
   draftWire.value = {
     ...draftWire.value,
-    x2: (e.clientX - r.left) / graphZoom.value,
-    y2: (e.clientY - r.top) / graphZoom.value,
+    x2: (e.clientX - r.left - graphPanX.value) / graphZoom.value,
+    y2: (e.clientY - r.top - graphPanY.value) / graphZoom.value,
   };
 };
 
 const onCanvasUp = () => {
   draftWire.value = null;
+  if (marquee.value.active) {
+    marquee.value = { ...marquee.value, active: false };
+    marqueePid = null;
+  }
 };
 
 const swatches = computed(() => {
@@ -507,12 +655,12 @@ const swatches = computed(() => {
               @update:model-value="(v) => v && (theme = v as ZgyThemeId)"
             />
           </div>
-          <div style="width: 112px">
+          <div style="width: 128px">
             <ZSelect
-              :model-value="quality"
+              :model-value="qualityMode"
               :options="qualityOptions"
               aria-label="Quality tier"
-              @update:model-value="(v) => v && (quality = v as ZgyQualityTier)"
+              @update:model-value="onQualityModeChange"
             />
           </div>
           <ZSwitch v-model="reducedMotion" size="sm" label="Reduce Motion" />
@@ -561,8 +709,8 @@ const swatches = computed(() => {
                 <div class="demo-label">Zero PySide / DCC runtime dependency</div>
               </ZCard>
               <ZCard variant="stat" title="Material Mode">
-                <div class="demo-stat">{{ theme === "liquid-dark" ? "Liquid Glass" : "Flat" }}</div>
-                <div class="demo-label">Quality tier: {{ quality }}</div>
+                <div class="demo-stat">{{ theme === "liquid-dark" ? "Liquid Dark" : theme === "liquid-light" ? "Liquid Light" : "Flat" }}</div>
+                <div class="demo-label">Quality tier: {{ quality }} ({{ qualityMode }})</div>
               </ZCard>
               <ZCard variant="stat" title="Virtual List">
                 <div class="demo-stat">20,000 rows</div>
@@ -681,6 +829,31 @@ const swatches = computed(() => {
                 <span>Aberration: <strong>{{ glassAberration.toFixed(1) }}</strong></span>
                 <span>Blur: <strong>{{ glassBlur }}px</strong></span>
                 <span>Elasticity: <strong>{{ glassElasticity.toFixed(2) }}</strong></span>
+              </div>
+            </ZCard>
+
+            <ZCard
+              title="Adaptive Performance Guard"
+              subtitle="Zero-idle-timer hysteresis guard mirroring Python PerformanceGuard (live rAF is opt-in)"
+            >
+              <template #actions>
+                <ZBadge :tone="perfSnap.tier === 'full' ? 'success' : perfSnap.tier === 'reduced' ? 'warning' : 'danger'" dot>
+                  tier: {{ perfSnap.tier }}
+                </ZBadge>
+              </template>
+              <div class="demo-glass-labels">
+                <span>mode: <strong>{{ perfSnap.mode }}</strong></span>
+                <span>samples: <strong>{{ perfSnap.sampleCount }}</strong></span>
+                <span>median: <strong>{{ perfSnap.medianMs }} ms</strong></span>
+                <span>p95: <strong>{{ perfSnap.p95Ms }} ms</strong></span>
+                <span>downgrades: <strong>{{ perfSnap.downgrades }}</strong></span>
+                <span>recoveries: <strong>{{ perfSnap.recoveries }}</strong></span>
+              </div>
+              <div class="demo-row">
+                <ZSwitch :model-value="liveRafOn" size="sm" label="Live rAF Monitor" @update:model-value="toggleLiveRaf" />
+                <ZButton size="sm" variant="secondary" @click="simulateSlowFrames">Simulate 5× Slow (48ms)</ZButton>
+                <ZButton size="sm" variant="secondary" @click="simulateFastFrames">Simulate 8× Fast (8ms)</ZButton>
+                <ZButton size="sm" variant="ghost" @click="resetPerfGuard">Reset Guard</ZButton>
               </div>
             </ZCard>
 
@@ -848,6 +1021,38 @@ const swatches = computed(() => {
                 </ZSplitPane>
               </div>
             </ZCard>
+
+            <ZCard title="Desktop & Tauri Primitives" subtitle="ZTitleBar, ZDrawer, ZContextMenu, ZInspector & ZPropertyRow">
+              <ZTitleBar
+                title="Zgy Studio"
+                subtitle="Frameless Window Shell"
+                :maximized="titleMaximized"
+                @minimize="pushToast({ title: 'Minimize requested', tone: 'info' })"
+                @maximize="titleMaximized = !titleMaximized"
+                @close="pushToast({ title: 'Close requested', tone: 'warning' })"
+              />
+              <div class="demo-grid">
+                <ZInspector title="Render Properties" badge="3" subtitle="Modified dots & reset">
+                  <ZPropertyRow label="Exposure" :modified="inspectorExposure !== 0" resettable @reset="inspectorExposure = 0">
+                    <ZNumberInput v-model="inspectorExposure" :step="0.1" label="EV" />
+                  </ZPropertyRow>
+                  <ZPropertyRow label="Gamma" :modified="inspectorGamma !== 2.2" resettable @reset="inspectorGamma = 2.2">
+                    <ZNumberInput v-model="inspectorGamma" :step="0.1" :min="0.5" :max="4" label="γ" />
+                  </ZPropertyRow>
+                  <ZPropertyRow label="Denoise" :modified="!inspectorDenoise" resettable @reset="inspectorDenoise = true">
+                    <ZSwitch v-model="inspectorDenoise" size="sm" :label="inspectorDenoise ? 'On' : 'Off'" />
+                  </ZPropertyRow>
+                </ZInspector>
+                <ZContextMenu :items="contextItems" @select="onDemoContextSelect">
+                  <ZCard variant="inset" title="Context Menu Zone" subtitle="Right-click or press Shift+F10">
+                    <div class="demo-row">
+                      <ZButton variant="primary" @click="drawerOpen = true">Open Drawer</ZButton>
+                      <ZButton variant="secondary" @click="pickerOpen = true">Command Palette</ZButton>
+                    </div>
+                  </ZCard>
+                </ZContextMenu>
+              </div>
+            </ZCard>
           </div>
 
           <!-- DATA & CONSOLE -->
@@ -919,17 +1124,29 @@ const swatches = computed(() => {
                 <ZButton size="sm" variant="ghost" @click="drillIntoSubgraph">Drill Down</ZButton>
               </template>
               <ZBreadcrumb :items="graphPath" :max-items="3" @select="onBreadcrumbSelect" />
-              <div
-                class="demo-canvas"
-                @pointermove="onCanvasMove"
-                @pointerup="onCanvasUp"
-                @click="selectedNodeId = null; selectedEdgeId = null"
-              >
-                <div
-                  class="demo-canvas__stage"
-                  :style="{ transform: `scale(${graphZoom})`, transformOrigin: 'top left' }"
+              <ZContextMenu :items="contextItems" @select="onDemoContextSelect">
+                <ZGraphCanvas
+                  v-model:x="graphPanX"
+                  v-model:y="graphPanY"
+                  v-model:zoom="graphZoom"
+                  :height="430"
+                  @pointerdown="onGraphStageDown"
+                  @pointermove="onCanvasMove"
+                  @pointerup="onCanvasUp"
+                  @canvas-click="selectedNodeId = null; selectedEdgeId = null"
                 >
-                  <svg class="demo-canvas__svg">
+                  <ZGraphGroup
+                    id="g-pre"
+                    title="Pre-Process Stage"
+                    tone="info"
+                    :x="groupBox.x"
+                    :y="groupBox.y"
+                    :width="groupBox.width"
+                    :height="groupBox.height"
+                    @move="onGroupMove"
+                    @resize="onGroupResize"
+                  />
+                  <svg class="demo-canvas__svg zgy-gcanvas__svg">
                     <ZGraphEdge
                       v-for="edge in edgeCoords"
                       :key="edge.id"
@@ -939,6 +1156,7 @@ const swatches = computed(() => {
                       :x2="edge.x2"
                       :y2="edge.y2"
                       :active="edge.active"
+                      :animated="edge.active"
                       :label="edge.label"
                       arrow
                       deletable
@@ -990,8 +1208,23 @@ const swatches = computed(() => {
                       <ZGraphPort id="out" direction="output" label="Out" tone="num" :connected="node.id !== 'out'" @connect-start="onWireStart(node.id, $event)" />
                     </template>
                   </ZGraphNode>
-                </div>
-              </div>
+
+                  <template #overlay>
+                    <ZGraphMarquee
+                      :active="marquee.active"
+                      :x1="marquee.x1"
+                      :y1="marquee.y1"
+                      :x2="marquee.x2"
+                      :y2="marquee.y2"
+                    />
+                    <ZGraphMinimap
+                      :nodes="minimapNodes"
+                      :viewport="minimapViewport"
+                      @navigate="onMinimapNavigate"
+                    />
+                  </template>
+                </ZGraphCanvas>
+              </ZContextMenu>
             </ZCard>
           </div>
           </Transition>
@@ -1030,6 +1263,30 @@ const swatches = computed(() => {
     >
       <ZCommandSearch :items="pickerItems" @select="addPickerNode" @escape="pickerOpen = false" />
     </ZDialog>
+
+    <ZDrawer
+      v-model:open="drawerOpen"
+      title="Node & Window Details"
+      description="Glass slide-over drawer sharing focus trap and LIFO Escape stack with ZDialog."
+      placement="right"
+      size="md"
+      show-footer
+    >
+      <div class="demo-stack">
+        <ZInspector title="Render Properties" badge="3">
+          <ZPropertyRow label="Exposure" :modified="inspectorExposure !== 0" resettable @reset="inspectorExposure = 0">
+            <ZNumberInput v-model="inspectorExposure" :step="0.1" label="EV" />
+          </ZPropertyRow>
+          <ZPropertyRow label="Gamma" :modified="inspectorGamma !== 2.2" resettable @reset="inspectorGamma = 2.2">
+            <ZNumberInput v-model="inspectorGamma" :step="0.1" :min="0.5" :max="4" label="γ" />
+          </ZPropertyRow>
+        </ZInspector>
+      </div>
+      <template #footer>
+        <ZButton variant="ghost" @click="drawerOpen = false">Close</ZButton>
+        <ZButton variant="primary" @click="drawerOpen = false; pushToast({ title: 'Drawer saved', tone: 'success' })">Apply</ZButton>
+      </template>
+    </ZDrawer>
 
     <ZToastContainer />
   </ZThemeProvider>

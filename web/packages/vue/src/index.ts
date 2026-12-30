@@ -26,6 +26,7 @@ export type {
 export {
   ZGY_THEME_KEY,
   applyWebTheme,
+  isLiquidTheme,
   useZgyTheme,
   usePortalAttrs,
 } from "./composables/useZgyTheme";
@@ -75,8 +76,13 @@ export { default as ZSplitPane } from "./components/ZSplitPane.vue";
 // Overlays & feedback components.
 export { default as ZSelect } from "./components/ZSelect.vue";
 export { default as ZMenu } from "./components/ZMenu.vue";
+export { default as ZContextMenu } from "./components/ZContextMenu.vue";
 export { default as ZPopover } from "./components/ZPopover.vue";
 export { default as ZDialog } from "./components/ZDialog.vue";
+export { default as ZDrawer } from "./components/ZDrawer.vue";
+export { default as ZTitleBar } from "./components/ZTitleBar.vue";
+export { default as ZInspector } from "./components/ZInspector.vue";
+export { default as ZPropertyRow } from "./components/ZPropertyRow.vue";
 export { default as ZTooltip } from "./components/ZTooltip.vue";
 export { default as ZToastContainer } from "./components/ZToastContainer.vue";
 
@@ -88,6 +94,10 @@ export { default as ZLogView } from "./components/ZLogView.vue";
 
 // Purely visual node-editor primitives (also exported from @zgy-ui/vue/graph).
 export {
+  ZGraphCanvas,
+  ZGraphGroup,
+  ZGraphMarquee,
+  ZGraphMinimap,
   ZGraphNode,
   ZGraphPort,
   ZGraphEdge,
@@ -98,6 +108,14 @@ export {
 // Import materials after component exports so Vite emits Liquid Glass overrides after scoped CSS.
 import "./styles/materials.css";
 export type {
+  ZGraphCanvasProps,
+  ZGraphViewport,
+  ZGraphGroupProps,
+  ZGraphGroupTone,
+  ZGraphMarqueeProps,
+  ZGraphMinimapNode,
+  ZGraphMinimapProps,
+  ZGraphMinimapViewport,
   ZGraphNodeProps,
   ZGraphNodeStatus,
   ZGraphPortProps,
@@ -137,8 +155,13 @@ export type { ZTabItem, ZTabsProps } from "./components/ZTabs.vue";
 export type { ZSplitPaneProps } from "./components/ZSplitPane.vue";
 export type { ZSelectOption, ZSelectProps } from "./components/ZSelect.vue";
 export type { ZMenuItem, ZMenuProps } from "./components/ZMenu.vue";
+export type { ZContextMenuProps } from "./components/ZContextMenu.vue";
 export type { ZPopoverProps } from "./components/ZPopover.vue";
 export type { ZDialogProps } from "./components/ZDialog.vue";
+export type { ZDrawerProps } from "./components/ZDrawer.vue";
+export type { ZTitleBarProps } from "./components/ZTitleBar.vue";
+export type { ZInspectorProps } from "./components/ZInspector.vue";
+export type { ZPropertyRowProps } from "./components/ZPropertyRow.vue";
 export type { ZTooltipProps } from "./components/ZTooltip.vue";
 export type { ZListProps } from "./components/ZList.vue";
 export type { ZTableColumn, ZTableProps } from "./components/ZTable.vue";

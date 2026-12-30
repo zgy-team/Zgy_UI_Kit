@@ -1,11 +1,8 @@
-<script lang="ts">
-const openDialogStack: symbol[] = [];
-</script>
-
 <script setup lang="ts">
 import { computed, onBeforeUnmount, provide, ref, toRef, watch } from "vue";
 import { hasActiveOverlay } from "../composables/useDismiss";
 import { useFocusTrap } from "../composables/useFocusTrap";
+import { isTopModal, popModal, pushModal } from "../composables/useModalStack";
 import { ZGY_OVERLAY_Z_KEY, syncPortalElementAttrs, usePortalAttrs } from "../composables/useZgyTheme";
 import { useZgyId } from "../composables/useId";
 import ZButton from "./ZButton.vue";
@@ -81,18 +78,13 @@ const onBackdrop = () => {
   if (props.closeOnBackdrop) onCancel();
 };
 
-const pushDialog = () => {
-  if (!openDialogStack.includes(dialogId)) openDialogStack.push(dialogId);
-};
+const pushDialog = () => pushModal(dialogId);
 
-const popDialog = () => {
-  const idx = openDialogStack.indexOf(dialogId);
-  if (idx >= 0) openDialogStack.splice(idx, 1);
-};
+const popDialog = () => popModal(dialogId);
 
 const onGlobalKeyDown = (e: KeyboardEvent) => {
   if (!props.open || !props.closeOnEscape || e.key !== "Escape") return;
-  if (openDialogStack[openDialogStack.length - 1] !== dialogId) return;
+  if (!isTopModal(dialogId)) return;
   if (e.defaultPrevented || hasActiveOverlay()) return;
   e.preventDefault();
   onCancel();

@@ -25,7 +25,8 @@ import {
 describe("Theme & tokens foundation", () => {
   it("normalizes aliases and stamps scoped data attributes", () => {
     expect(normalizeThemeId("frosted-dark")).toBe("liquid-dark");
-    expect(normalizeThemeId("daiqing-light")).toBe("daiqing-dark");
+    expect(normalizeThemeId("daiqing-light")).toBe("daiqing-light");
+    expect(normalizeThemeId("liquid-light")).toBe("liquid-light");
     expect(normalizeThemeId("unknown")).toBe("liquid-dark");
 
     const wrapper = mount(ZThemeProvider, {

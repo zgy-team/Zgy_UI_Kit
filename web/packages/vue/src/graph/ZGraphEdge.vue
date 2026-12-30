@@ -11,6 +11,7 @@ export interface ZGraphEdgeProps {
   color?: string;
   selected?: boolean;
   active?: boolean;
+  animated?: boolean;
   draft?: boolean;
   invalid?: boolean;
   arrow?: boolean;
@@ -23,6 +24,7 @@ const props = withDefaults(defineProps<ZGraphEdgeProps>(), {
   color: undefined,
   selected: false,
   active: false,
+  animated: false,
   draft: false,
   invalid: false,
   arrow: false,
@@ -82,7 +84,7 @@ const showDelete = computed(() => props.deletable && !props.draft && (props.sele
     :class="{
       'zgy-gedge--selected': selected,
       'zgy-gedge--hovered': hovered,
-      'zgy-gedge--active': active,
+      'zgy-gedge--active': active || animated,
       'zgy-gedge--draft': draft,
       'zgy-gedge--invalid': invalid,
     }"
