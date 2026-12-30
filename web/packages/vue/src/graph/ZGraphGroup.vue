@@ -149,8 +149,6 @@ const groupStyle = computed(() => ({
   border-radius: var(--zgy-r-surface);
   border: 1px solid var(--zgy-soft-border);
   background: var(--zgy-glass-surface);
-  backdrop-filter: blur(8px) saturate(140%);
-  -webkit-backdrop-filter: blur(8px) saturate(140%);
   --zgy-ggroup-accent: var(--zgy-muted);
 }
 

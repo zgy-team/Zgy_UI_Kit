@@ -921,11 +921,20 @@ describe("Audited bug regressions (Web)", () => {
     expect(materialsCss).toContain('[data-zgy-theme][data-zgy-quality="minimal"] .zgy-log__jump');
     expect(materialsCss).not.toMatch(/\.zgy-(?:list|table|tree|log)__row[^{]*\{[^}]*backdrop-filter/s);
 
-    // Unified reduced-quality 8px override must appear AFTER all 12px/18px theme rules.
-    const reducedTableIdx = materialsCss.indexOf('[data-zgy-theme][data-zgy-quality="reduced"] .zgy-table__header');
-    const reducedJumpIdx = materialsCss.indexOf('[data-zgy-theme][data-zgy-quality="reduced"] .zgy-log__jump');
-    const last12pxTable = materialsCss.lastIndexOf('blur(12px) saturate(170%)');
+    // Unified reduced-quality 8px override must be scoped strictly to liquid themes and appear AFTER all 12px theme rules.
+    const liquidReducedPrefix =
+      ':is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"]';
+    expect(materialsCss).not.toContain('[data-zgy-theme][data-zgy-quality="reduced"]');
+    const reducedTableIdx = materialsCss.indexOf(`${liquidReducedPrefix} .zgy-table__header`);
+    const reducedJumpIdx = materialsCss.indexOf(`${liquidReducedPrefix} .zgy-log__jump`);
+    const last12pxTable = materialsCss.lastIndexOf("blur(12px) saturate(170%)");
     expect(reducedTableIdx).toBeGreaterThan(last12pxTable);
     expect(reducedJumpIdx).toBeGreaterThan(last12pxTable);
+
+    // Graph components must NOT declare unconditional backdrop-filter in scoped styles (flat themes stay blur-free).
+    for (const file of ["ZGraphCanvas.vue", "ZGraphGroup.vue", "ZGraphMinimap.vue"]) {
+      const src = readFileSync(resolve(__dirname, `../graph/${file}`), "utf-8");
+      expect(src, `${file} must not declare unconditional backdrop-filter`).not.toMatch(/backdrop-filter\s*:/);
+    }
   });
 });

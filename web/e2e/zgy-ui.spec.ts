@@ -380,4 +380,98 @@ test.describe("Zgy UI Kit real-browser regressions", () => {
     expect(violations).toEqual([]);
     expect(errors).toEqual([]);
   });
+
+  test("Issue #1 matrix: flat themes stay backdrop-filter none across full/reduced/minimal while liquid themes degrade cleanly", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.goto("/");
+    const themes = [
+      { label: "Liquid Glass", id: "liquid-dark", liquid: true },
+      { label: "Liquid Light", id: "liquid-light", liquid: true },
+      { label: "Daiqing Dark", id: "daiqing-dark", liquid: false },
+      { label: "Daiqing Light", id: "daiqing-light", liquid: false },
+      { label: "Heritage Flat", id: "heritage", liquid: false },
+    ] as const;
+    const qualities = [
+      { label: "Full", id: "full" },
+      { label: "Reduced", id: "reduced" },
+      { label: "Minimal", id: "minimal" },
+    ] as const;
+
+    for (const theme of themes) {
+      await selectHeaderOption(page, "Theme", theme.label);
+      for (const quality of qualities) {
+        await selectHeaderOption(page, "Quality tier", quality.label);
+
+        // Node Graph tab checks.
+        await page.getByRole("tab", { name: /Node Graph/i }).click();
+        await expect(page.locator(".zgy-gnode").first()).toBeVisible();
+        const graphStyles = await page.evaluate(() => {
+          const read = (sel: string, pseudo?: string) => {
+            const el = document.querySelector(sel);
+            return el ? getComputedStyle(el, pseudo).backdropFilter : "missing";
+          };
+          return {
+            node: read(".zgy-gnode"),
+            group: read(".zgy-ggroup"),
+            hud: read(".zgy-gcanvas__hud"),
+            minimap: read(".zgy-gminimap"),
+            statusBar: read(".zgy-statusbar"),
+            btn: read(".zgy-btn:not(.zgy-btn--ghost):not(:disabled)"),
+          };
+        });
+
+        // Data & Console tab check for table header.
+        await page.getByRole("tab", { name: /Data & Console/i }).click();
+        await expect(page.locator(".zgy-table__header")).toBeVisible();
+        const tableHeader = await page.evaluate(
+          () => getComputedStyle(document.querySelector(".zgy-table__header")!).backdropFilter,
+        );
+
+        // Open Theme combobox briefly to measure overlay ::before backdrop-filter.
+        await page.locator('[role="combobox"][aria-label="Theme"]').click();
+        const pop = page.locator(".zgy-select__popover:not(.zgy-pop-leave-active)");
+        await expect(pop).toBeVisible();
+        const overlayBefore = await page.evaluate(() => {
+          const el = document.querySelector(".zgy-select__popover:not(.zgy-pop-leave-active)");
+          return el ? getComputedStyle(el, "::before").backdropFilter : "missing";
+        });
+        await page.keyboard.press("Escape");
+        await expect(pop).toBeHidden();
+
+        const tag = `${theme.id}/${quality.id}`;
+        if (!theme.liquid || quality.id === "minimal") {
+          expect(graphStyles.node, `${tag} node`).toBe("none");
+          expect(graphStyles.group, `${tag} group`).toBe("none");
+          expect(graphStyles.hud, `${tag} hud`).toBe("none");
+          expect(graphStyles.minimap, `${tag} minimap`).toBe("none");
+          expect(graphStyles.statusBar, `${tag} statusBar`).toBe("none");
+          expect(graphStyles.btn, `${tag} btn`).toBe("none");
+          expect(tableHeader, `${tag} tableHeader`).toBe("none");
+          expect(overlayBefore, `${tag} overlay::before`).toBe("none");
+        } else if (quality.id === "full") {
+          expect(graphStyles.node, `${tag} node`).toContain("blur(14px)");
+          expect(graphStyles.group, `${tag} group`).toContain("blur(8px)");
+          expect(graphStyles.hud, `${tag} hud`).toContain("blur(12px)");
+          expect(graphStyles.minimap, `${tag} minimap`).toContain("blur(12px)");
+          expect(tableHeader, `${tag} tableHeader`).toContain("blur(12px)");
+          expect(overlayBefore, `${tag} overlay::before`).toContain("blur(26px)");
+        } else {
+          expect(graphStyles.node, `${tag} node`).toContain("blur(8px)");
+          expect(graphStyles.group, `${tag} group`).toContain("blur(8px)");
+          expect(graphStyles.hud, `${tag} hud`).toContain("blur(8px)");
+          expect(graphStyles.minimap, `${tag} minimap`).toContain("blur(8px)");
+          expect(tableHeader, `${tag} tableHeader`).toContain("blur(8px)");
+          expect(overlayBefore, `${tag} overlay::before`).toContain("blur(12px)");
+        }
+      }
+    }
+    expect(errors).toEqual([]);
+  });
 });

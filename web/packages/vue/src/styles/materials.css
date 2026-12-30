@@ -702,6 +702,8 @@
   background: linear-gradient(150deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
   border-color: rgba(255, 255, 255, 0.24);
   box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.26);
+  backdrop-filter: blur(8px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
 }
 
 [data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"]) .zgy-gnode,
@@ -745,6 +747,8 @@
   box-shadow:
     inset 0 1px 2px rgba(255, 255, 255, 0.38),
     0 8px 22px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(12px) saturate(170%);
+  -webkit-backdrop-filter: blur(12px) saturate(170%);
 }
 
 [data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"]) .zgy-gminimap__node,
@@ -1868,6 +1872,8 @@
   border-radius: 18px;
   background: linear-gradient(150deg, rgba(255, 255, 255, 0.54), rgba(240, 247, 255, 0.34));
   border-color: rgba(18, 38, 62, 0.14);
+  backdrop-filter: blur(8px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
 }
 
 [data-zgy-theme="liquid-light"]:not([data-zgy-quality="minimal"]) .zgy-gport__type {
@@ -1884,6 +1890,8 @@
   box-shadow:
     inset 0 1px 2px rgba(255, 255, 255, 0.92),
     0 6px 18px rgba(18, 38, 62, 0.10);
+  backdrop-filter: blur(12px) saturate(170%);
+  -webkit-backdrop-filter: blur(12px) saturate(170%);
 }
 
 [data-zgy-theme="liquid-light"]:not([data-zgy-quality="minimal"]) .zgy-gnode {
@@ -2024,30 +2032,32 @@
 }
 
 /* --- Unified cascade-proof quality overrides (MUST remain after all liquid-dark & liquid-light rules) --- */
-[data-zgy-theme][data-zgy-quality="reduced"] .zgy-overlay-surface::before,
-[data-zgy-theme][data-zgy-quality="reduced"].zgy-overlay-surface::before {
+:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"] .zgy-overlay-surface::before,
+:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"].zgy-overlay-surface::before {
   backdrop-filter: blur(12px) saturate(140%);
   -webkit-backdrop-filter: blur(12px) saturate(140%);
 }
 
-[data-zgy-theme][data-zgy-quality="reduced"] .zgy-card--stat,
-[data-zgy-theme][data-zgy-quality="reduced"] .zgy-card--inset,
-[data-zgy-theme][data-zgy-quality="reduced"] .zgy-empty,
-[data-zgy-theme][data-zgy-quality="reduced"] .zgy-statusbar,
-[data-zgy-theme][data-zgy-quality="reduced"] .zgy-table__header,
-[data-zgy-theme][data-zgy-quality="reduced"] .zgy-log__jump,
-[data-zgy-theme][data-zgy-quality="reduced"] .zgy-slider__bubble,
-[data-zgy-theme][data-zgy-quality="reduced"] .zgy-gnode,
-[data-zgy-theme][data-zgy-quality="reduced"] .zgy-gcanvas__hud,
-[data-zgy-theme][data-zgy-quality="reduced"] .zgy-gminimap,
-[data-zgy-theme][data-zgy-quality="reduced"] .zgy-ggroup,
-[data-zgy-theme][data-zgy-quality="reduced"] .zgy-btn:not(.zgy-btn--ghost):not(:disabled),
-[data-zgy-theme][data-zgy-quality="reduced"] .zgy-btn--active:not(:disabled),
-[data-zgy-theme][data-zgy-quality="reduced"] .zgy-btn:disabled {
+:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"] .zgy-card--stat,
+:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"] .zgy-card--inset,
+:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"] .zgy-empty,
+:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"] .zgy-statusbar,
+:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"] .zgy-table__header,
+:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"] .zgy-log__jump,
+:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"] .zgy-slider__bubble,
+:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"] .zgy-gnode,
+:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"] .zgy-gcanvas__hud,
+:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"] .zgy-gminimap,
+:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"] .zgy-ggroup,
+:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"] .zgy-btn:not(.zgy-btn--ghost):not(:disabled),
+:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"] .zgy-btn--active:not(:disabled),
+:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"] .zgy-btn:disabled {
   backdrop-filter: blur(8px) saturate(125%) brightness(1.04);
   -webkit-backdrop-filter: blur(8px) saturate(125%) brightness(1.04);
 }
 
+[data-zgy-theme][data-zgy-quality="minimal"] .zgy-overlay-surface::before,
+[data-zgy-theme][data-zgy-quality="minimal"].zgy-overlay-surface::before,
 [data-zgy-theme][data-zgy-quality="minimal"] .zgy-card--stat,
 [data-zgy-theme][data-zgy-quality="minimal"] .zgy-card--inset,
 [data-zgy-theme][data-zgy-quality="minimal"] .zgy-empty,

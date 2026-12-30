@@ -1,7 +1,7 @@
 {
   "name": "zgy-ui-tauri-starter",
   "private": true,
-  "version": "1.18.1",
+  "version": "1.18.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,8 +9,8 @@
   },
   "dependencies": {
     "@tauri-apps/api": "^2.2.0",
-    "@zgy-ui/tokens": "1.18.1",
-    "@zgy-ui/vue": "1.18.1",
+    "@zgy-ui/tokens": "1.18.2",
+    "@zgy-ui/vue": "1.18.2",
     "vue": "^3.5.13"
   },
   "devDependencies": {

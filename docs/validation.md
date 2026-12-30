@@ -1,3 +1,25 @@
+# 1.18.2 修复扁平主题在 `reduced` 与画布组件中意外开启实时 `backdrop-filter`（Fixes #1）验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chromium `161.0.8219.4` + Firefox `162.0.1` + WebKit `27.2`）。
+
+## 根因与修复
+
+- **Issue #1（`materials.css` 全主题 `reduced` 覆写泄漏）**：将末尾统一 `reduced` 覆写严格限定到 `:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"]`，并在 `minimal` 禁用块补齐 `.zgy-overlay-surface::before`。
+- **额外发现并修复的画布组件 `<style scoped>` 泄漏**：移除 `ZGraphCanvas.vue`（`.zgy-gcanvas__hud`）、`ZGraphGroup.vue`（`.zgy-ggroup`）与 `ZGraphMinimap.vue`（`.zgy-gminimap`）中的无条件 `backdrop-filter`，移入 `materials.css` 液态主题作用域下，确保扁平主题在 `full` / `reduced` / `minimal` 全部为 `none`。
+- **CI 稳定性**：`playwright.config.ts` 将 `timeout` 提升至 `60_000` 并限制 `workers: process.env.CI ? 2 : undefined`。
+
+## 自动化验证结果
+
+- `design-tokens/sync_tokens.py && --check`：**PASS**。
+- `pnpm --dir web build` & `check:budgets`：**3 / 3 PASS**（`index.js` `46.00/60.00 kB`、`zgy-ui.css` `26.71/35.00 kB`、`graph/index.js` `0.26/25.00 kB` gzip）。
+- `pnpm --dir web check:pack`：**5 / 5 PASS（0 `DEP0190` 告警）**。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**94 / 94 PASS**（10 个测试文件，4.43s）。
+- Web DOM 基准（`happy-dom`）：20k `ZList` 滚动 p95 `0.12 ms`（`maxDomRows=22`）；100n/150e 拖拽 p95 `2.44 ms`；10k `ZTable` 滚动 p95 `0.05 ms`（`maxDomRows=20`）；20k `ZVirtualGrid` 挂载 `5.08 ms` / 滚动 p95 `0.05 ms`（`maxDomCards=21`）。
+- **Playwright 三引擎 E2E（`pnpm --dir web e2e`）**：**11 / 11 PASS（57.3s，0 错误）** — 新增 Issue #1 `5 主题 × 3 画质档 × 8 元素`（`.zgy-gnode`、`.zgy-ggroup`、`.zgy-gcanvas__hud`、`.zgy-gminimap`、`.zgy-statusbar`、`.zgy-btn`、`.zgy-table__header`、`.zgy-select__popover::before`）共 120 项 `getComputedStyle` 真浏览器校验全部通过：扁平主题（`daiqing-dark`、`daiqing-light`、`heritage`）三档全为 `none`，液态主题（`liquid-dark`、`liquid-light`）按档正确降级。
+- Python 回归（顺序执行）：`unittest` **140 / 140 PASS**（52.467s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**，`tools/maya_gui_verify.py --standalone-check` **PASS**。
+
+---
+
 # 1.18.1 修复节点画布放大字体模糊与长类型标签挤压端口名验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chromium `161.0.8219.4` + Firefox `162.0.1` + WebKit `27.2`）。

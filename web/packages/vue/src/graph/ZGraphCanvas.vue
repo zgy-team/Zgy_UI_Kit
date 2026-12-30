@@ -324,8 +324,6 @@ defineExpose({ zoomIn, zoomOut, resetView, fitToBounds, clientToCanvas });
   border: 1px solid var(--zgy-soft-border);
   background: var(--zgy-overlay-bg);
   box-shadow: var(--zgy-shadow-surface);
-  backdrop-filter: blur(12px) saturate(170%);
-  -webkit-backdrop-filter: blur(12px) saturate(170%);
 }
 
 .zgy-gcanvas__hud-btn,

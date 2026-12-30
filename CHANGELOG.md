@@ -1,5 +1,10 @@
 # 更新记录
 
+## 1.18.2 · 修复扁平主题在 `reduced` 与画布组件中意外开启实时 `backdrop-filter`（Fixes #1）
+- **修复 `materials.css` 全主题 `reduced` 覆写泄漏（Issue #1）**：将末尾统一 `reduced` 档模糊覆写（`.zgy-overlay-surface::before` `blur(12px)` 与 `.zgy-gnode`/`.zgy-ggroup`/`.zgy-gcanvas__hud`/`.zgy-gminimap`/`.zgy-statusbar`/`.zgy-table__header`/`.zgy-log__jump`/`.zgy-slider__bubble`/`.zgy-card--*`/`.zgy-empty`/`.zgy-btn` `blur(8px)`）严格限定到液态主题 `:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"]`，确保扁平主题（`daiqing-dark`、`daiqing-light`、`heritage`）在全部画质档位下均为 `none`；同时在 `minimal` 禁用块补齐 `.zgy-overlay-surface::before`。
+- **修复画布组件 `<style scoped>` 无条件模糊泄漏**：从 `ZGraphCanvas.vue`（`.zgy-gcanvas__hud`）、`ZGraphGroup.vue`（`.zgy-ggroup`）与 `ZGraphMinimap.vue`（`.zgy-gminimap`）移除 scoped `backdrop-filter`，移入 `materials.css` 液态主题作用域下。
+- **回归测试与 CI 稳定性**：`regressions.spec.ts` 增加禁无限定 `reduced` 规则与图组件无 scoped `backdrop-filter` 断言；`web/e2e/zgy-ui.spec.ts` 新增 **5 主题 × 3 画质档 `getComputedStyle` 全矩阵验证**；`playwright.config.ts` 将 `timeout` 提升至 `60_000` 并限制 CI `workers: 2` 以消除 Ubuntu runner WebKit 瞬时超时。
+
 ## 1.18.1 · 修复节点画布放大字体模糊与长类型标签挤压端口名
 - **修复 `ZGraphCanvas` 放大后节点文字模糊（Chromium / Edge WebView2）**：移除 `.zgy-gcanvas__stage` 与 `.zgy-gnode` 上常驻的 `will-change: transform`，并将 `ZGraphCanvas`、`ZGraphNode`、`ZGraphGroup` 的 `translate3d(...)` 改为 2D `translate(...)`，避免合成器按 `1×` 位图缓存后双线性拉伸导致字体发虚；保持 `backdrop-filter` 开启下放大文字仍按矢量重新光栅化。
 - **优化 `ZGraphPort` 长类型标签挤压端口名的问题**：为 `.zgy-gport__label` 与 `.zgy-gport__type` 补齐 `title` 悬停提示；限制 `.zgy-gport__type` 最大宽度并允许优先省略（`max-width: 96px`、`flex-shrink: 1`），提升端口名保留比例。
