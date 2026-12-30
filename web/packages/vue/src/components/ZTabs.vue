@@ -172,13 +172,13 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
   overflow-x: auto;
 }
 
-.zgy-tabs--line .zgy-tabs__list {
+.zgy-tabs--line > .zgy-tabs__list {
   width: 100%;
   border-bottom: 1px solid var(--zgy-soft-border);
   gap: var(--zgy-sp-xxs);
 }
 
-.zgy-tabs--segment .zgy-tabs__list {
+.zgy-tabs--segment > .zgy-tabs__list {
   padding: 3px;
   gap: 2px;
   border-radius: var(--zgy-r-control);
@@ -195,16 +195,17 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
   transition: opacity 150ms var(--zgy-ease-smooth);
 }
 
-.zgy-tabs--line .zgy-tabs__thumb {
+.zgy-tabs--line > .zgy-tabs__list > .zgy-tabs__thumb {
   bottom: 0;
   height: 2px;
   background: var(--zgy-accent);
   border-radius: 1px;
 }
 
-.zgy-tabs--segment .zgy-tabs__thumb {
+.zgy-tabs--segment > .zgy-tabs__list > .zgy-tabs__thumb {
   top: 3px;
   bottom: 3px;
+  height: auto;
   border-radius: var(--zgy-r-sm);
   background: var(--zgy-panel);
   border: 1px solid var(--zgy-border);
@@ -231,7 +232,7 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
   transition: color var(--zgy-dur-hover) var(--zgy-ease-standard);
 }
 
-.zgy-tabs--segment .zgy-tabs__tab {
+.zgy-tabs--segment > .zgy-tabs__list > .zgy-tabs__tab {
   min-height: 26px;
   padding: 2px 12px;
   font-size: var(--zgy-fs-small);

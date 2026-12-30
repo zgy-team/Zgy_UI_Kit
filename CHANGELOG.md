@@ -1,5 +1,13 @@
 # 更新记录
 
+## 1.13.10 · Liquid Glass 按钮与胶囊方向性菲涅耳斜边精修 & 嵌套 `ZTabs` 滑块修复
+- **消除廉价白边与平直白顶线**（`materials.css`、`ZLiquidGlass.vue`）：
+  - `.zgy-btn`（`secondary` / `primary` / `accent-outline` / `ghost:hover` / `danger` / `active`）、`.zgy-sidebar__indicator`、`.zgy-tabs--segment .zgy-tabs__thumb` 与 `.zgy-radio--card.zgy-radio--checked` 移除均匀白色描边与 `inset 0 1px 0` 硬白线，改为暗色物理接触外框 + `::before` `mask-composite: exclude` 方向性 1px 菲涅耳渐变斜边 + 柔和内体积阴影（`daiqing-dark`、`heritage` 与 `quality="minimal"` 零泄漏）。
+  - `.zgy-surface`、`.zgy-overlay-surface`、`.zgy-card--stat` / `--inset` 与 `.zgy-statusbar` 柔化边框与内光。
+  - `ZLiquidGlass.vue` `.zgy-liquid__rim` 移除双层叠加的 `inset 0 0 0 0.5px rgba(255,255,255,0.42)` 均匀白环，补充暗色外接触阴影。
+- **修复嵌套 `ZTabs` 滑块被压扁的 CSS 泄漏**（`ZTabs.vue`、`materials.css`）：
+  - 将 `.zgy-tabs--line` / `.zgy-tabs--segment` 变体规则由后代选择器改为直接子元素 `>` 选择器，并为分段滑块补充 `height: auto`，修复 `Layout & Overlays` 中 `Day | Week | Month` 嵌套在 `line` 变体 `ZTabs` 内时被 `height: 2px` 压成顶部亮条的问题。
+
 ## 1.13.9 · 剩余缺口收口（材质令牌、Tooltip/Toast、树与节点、ResizeObserver、Maya/Qt 兼容）
 - **材质与主题一致性**：`ZButton` 在 `disabled`/`loading` 切换时清理悬停高光状态（防 `data-zgy-hover` 卡死）；`ZTabs` 增加 rAF 合并 `ResizeObserver` 与标签文本变动监听，避免滑块失步；`ZSlider` 与 `ZCommandSearch` 移除硬编码 `rgba(77,120,168,...)`，改用 `--zgy-focus-ring` / `--zgy-accent`。
 - **弹层可读性与定位**：`ZTooltip` 接入 `useOverlayZIndex()`（弹窗内抬升至 `420+`），改为无 `translate(-50%)` 的精确左上角视口钳位、首帧定位、`scroll`/`resize` 及 `disabled`/空文案自动隐藏；`ZToastContainer` 保持 `aria-live="polite"` 容器常驻（修复最后一条通知退场动画），并精确记录暂停剩余毫秒数。

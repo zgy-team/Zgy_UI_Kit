@@ -1,3 +1,28 @@
+# 1.13.10 Liquid Glass 按钮与胶囊方向性菲涅耳斜边精修及嵌套 `ZTabs` 修复验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。
+
+## 根因定位与修复
+
+- `materials.css`：将 Liquid Glass 按钮、侧边栏指示块、分段滑块、单选卡片、日志激活标签与玻璃表面的均匀白色描边（`rgba(255,255,255,0.24–0.56)`）和硬 `inset 0 1px 0` 亮线替换为暗色物理接触外框、`mask-composite: exclude` 方向性 1px 菲涅耳渐变斜边及柔和内体积阴影；`daiqing-dark`、`heritage` 与 `quality="minimal"` 保持零泄漏。
+- `ZLiquidGlass.vue`：移除 `.zgy-liquid__rim` 上双层叠加的 `inset 0 0 0 0.5px rgba(255, 255, 255, 0.42)` 均匀白环，补充暗色外接触阴影。
+- `ZTabs.vue` & `materials.css`：Chromium 实机排查发现 `Layout & Overlays` 嵌套在 `line` 变体 `ZTabs` 内的 `Day | Week | Month` 分段滑块因后代选择器 `.zgy-tabs--line .zgy-tabs__thumb` 泄漏 `height: 2px` 被压扁成顶部 `47 × 2 px` 亮条；改为直接子元素 `>` 选择器并补充 `height: auto`。
+
+## 自动化验证、基准与 Chromium 实机巡检
+
+- `design-tokens/sync_tokens.py && --check`：**PASS**。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `134.99 kB` / `dist/zgy-ui.css` `107.35 kB` / graph chunk `41.35 kB`；`@zgy-ui/demo` `235.32 kB` / CSS `112.73 kB`）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**50 / 50 PASS**（5 个测试文件，1.97s，新增方向性菲涅耳斜边、移除均匀白环与 `ZTabs` 直接子选择器回归断言）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `169.12 ms` / 切主题 `48.1 ms`；20k `ZList` 挂载 `31.01 ms` / 滚动 p95 `0.11 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `73.48 ms` / 过滤 p95 `29.46 ms`；`ZSlider` + `ZSplitPane` p95 `1.09 ms`；100n/150e 挂载 `221.05 ms` / 拖拽 p95 `3.99 ms`；10k `ZTable` 挂载 `19.69 ms` / 排序 `18.6 ms` / 滚动 p95 `0.22 ms`（`maxDomRows=20`）。
+- 真实 Chromium 实机截图巡检（`1200×860`，强刷 `index-q_zC_GlN.css`，**0 控制台错误与警告**）：
+  - `Overview`：`Full`、`Overview` 侧边栏胶囊、`Shader`、`Refractive Lens`、`Elastic Pill`、`Center Lens` 均为平滑角落渐隐斜边，无均匀硬白边或平直白顶线。
+  - `Controls`：`Primary`、`Secondary`、`Outline`、`Danger`、`Disabled`、`Loading` 与选中单选卡片 `Liquid Glass` 质感层次自然；切换 `Daiqing Flat` 与 `Heritage Flat` 确认零液态玻璃伪元素泄漏（`[data-zgy-refract="on"]` 为 `0`）。
+  - `Layout & Overlays`：`Day` 与 `Week` 分段滑块恢复完整 `26px` 高度（`Day` `47×26`、`Week` `58×26`），点击切换滑动平滑且无平直亮白顶线。
+- Python 回归（顺序执行）：`unittest` **127 / 127 PASS**（54.802s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**（`PySide6`, `Python 3.13`, `rendering_supported: true`）。
+- 未实测边界：真实 Tauri 原生桌面打包窗口、长时间 GPU 帧率采样、Firefox / Safari 实际渲染回退、交互式 `maya.exe` GUI 停靠窗口、`mayapy`（Maya 2024–2027）复跑及物理多屏高 DPI。
+
+---
+
 # 1.13.9 剩余缺口收口验证（材质令牌、Tooltip/Toast、树与节点、ResizeObserver、Maya/Qt 兼容）
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。

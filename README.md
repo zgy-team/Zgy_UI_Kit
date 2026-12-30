@@ -9,7 +9,7 @@
 为独立桌面软件（优先 **Vue 3 + TypeScript / Tauri**）与传统 Python/DCC 工具（**PySide2 / PySide6**）提供统一设计令牌、克制磨砂玻璃与精致扁平主题。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.13.9-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.13.10-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Web](https://img.shields.io/badge/Web-Vue%203%20%7C%20TypeScript-4D78A8)](docs/web-guide.md)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#python--pyside-快速开始)
 
@@ -68,7 +68,7 @@ import { ZThemeProvider, ZCard, ZButton } from "@zgy-ui/vue";
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本（无 Node / Web 依赖）：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.13.9"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.13.10"
 ```
 
 ```python
@@ -89,6 +89,7 @@ window.show()
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **1.13.10** | 消除 Liquid Glass 按钮与胶囊的廉价均匀白边/顶白线：用暗色物理接触外框 + `mask-composite: exclude` 方向性菲涅耳斜边 + 柔和内体积光替代均匀白描边；移除 `ZLiquidGlass` 双层均匀白环；修复嵌套 `ZTabs` 时外层 `line` 变体 `height: 2px` 压扁内层 `segment` 滑块的 Bug |
 | **1.13.9** | 收口剩余审计缺口：`ZButton` 禁用/加载态复位高光、`ZTabs` rAF `ResizeObserver` 滑块同步、`ZSlider`/`ZCommandSearch` 去硬编码色、`ZTooltip` 精确视口钳位/模态层级/滚动隐藏、`ZToastContainer` 常驻 live 区域与精确暂停续计、`ZSplitPane`/`ZSidebar` 防 `ResizeObserver` 抖动、`ZTree` 过滤折展与键盘滚入、`ZGraphNode` 拖曳事件配对、Python `auto/minimal` 冷却探测恢复、`FlowLayout.__del__` 防护及 `build_release.py` Py3.8/保留名校验 |
 | **1.13.8** | 全量 `poteto-mode` 缺陷审计与根因修复：弹窗内嵌套弹层层级、全局 `useDismiss` 栈、虚拟化缩数据钳位、`ZThemeProvider` 可写 setter 与滤镜交接、`ZCommandSearch`/`ZGraphNode`/`ZGraphEdge`/`ZSelect`/`ZDialog`/`ZCard`/`ZToast`/`ZNumberInput`/`ZSlider`/`useSpring` 缺陷、扁平主题 `reduced` 模糊隔离、Python `MotionValue` 重入、`MotionSlider` 信号、`parse_color` 浮点透明、`LiquidSegments` 隔离、`GlassMenu` 主题保持、`AnimatedProgressBar`/`CollapsiblePanel`/`FlowLayout`/`CompactItemDelegate` 与 `build_release.py` 校验 |
 | **1.13.7** | 将整套 **`liquid-dark`** 主题统一升级为真正的液态玻璃：`ZThemeProvider` 共享缓存 SVG `feDisplacementMap` 折射滤镜 + 清透低模糊晶面层级（工具栏/侧栏/卡片/统计卡/状态栏/弹窗/菜单/按钮/节点全统一）+ 可折射建筑光场网格（扁平主题与长列表行零影响） |

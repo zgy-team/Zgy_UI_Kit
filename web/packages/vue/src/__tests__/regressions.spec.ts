@@ -608,4 +608,21 @@ describe("Audited bug regressions (Web)", () => {
     expect(gnode.emitted("drag-start")).toHaveLength(1);
     expect(gnode.emitted("drag-end")).toHaveLength(1);
   });
+
+  it("Liquid Glass buttons and ZLiquidGlass rims use directional Fresnel bevels without uniform chalky white rings", () => {
+    const materialsCss = readFileSync(resolve(__dirname, "../styles/materials.css"), "utf-8");
+    expect(materialsCss).toContain(".zgy-btn:not(:disabled)::before");
+    expect(materialsCss).toContain("mask-composite: exclude");
+    expect(materialsCss).not.toContain("border-color: rgba(255, 255, 255, 0.28)");
+    expect(materialsCss).not.toContain("inset 0 1.5px 0 rgba(255, 255, 255, 0.42)");
+    expect(materialsCss).not.toContain("inset 0 0 0 0.5px rgba(255, 255, 255, 0.34)");
+
+    const liquidSrc = readFileSync(resolve(__dirname, "../components/ZLiquidGlass.vue"), "utf-8");
+    expect(liquidSrc).not.toContain("inset 0 0 0 0.5px rgba(255, 255, 255, 0.42)");
+
+    const tabsSrc = readFileSync(resolve(__dirname, "../components/ZTabs.vue"), "utf-8");
+    expect(tabsSrc).toContain(".zgy-tabs--line > .zgy-tabs__list > .zgy-tabs__thumb");
+    expect(tabsSrc).toContain(".zgy-tabs--segment > .zgy-tabs__list > .zgy-tabs__thumb");
+    expect(tabsSrc).not.toContain(".zgy-tabs--line .zgy-tabs__thumb");
+  });
 });

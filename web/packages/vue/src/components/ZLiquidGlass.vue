@@ -376,6 +376,7 @@ const warpStyle = computed(() => {
 
 .zgy-liquid--active {
   box-shadow:
+    0 0 0 1px rgba(4, 8, 16, 0.42),
     0 18px 46px rgba(0, 0, 0, 0.42),
     0 4px 14px rgba(0, 0, 0, 0.28);
 }
@@ -472,32 +473,29 @@ const warpStyle = computed(() => {
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   mask-composite: exclude;
-  box-shadow:
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.42),
-    inset 0 1px 2px rgba(255, 255, 255, 0.22);
 }
 
 .zgy-liquid__rim--screen {
   mix-blend-mode: screen;
-  opacity: 0.28;
+  opacity: 0.20;
   background: linear-gradient(
     var(--zgy-lg-rim-angle),
     rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.20) var(--zgy-lg-rim-s1),
+    rgba(255, 255, 255, 0.14) var(--zgy-lg-rim-s1),
     rgba(255, 255, 255, var(--zgy-lg-rim-alpha)) var(--zgy-lg-rim-s2),
-    rgba(182, 218, 255, 0.08) 100%
+    rgba(182, 218, 255, 0.06) 100%
   );
 }
 
 .zgy-liquid__rim--overlay {
   mix-blend-mode: overlay;
-  opacity: 0.92;
+  opacity: 0.86;
   background: linear-gradient(
     var(--zgy-lg-rim-angle),
-    rgba(255, 255, 255, 0.04) 0%,
-    rgba(255, 255, 255, 0.36) var(--zgy-lg-rim-s1),
-    rgba(255, 255, 255, 0.68) var(--zgy-lg-rim-s2),
-    rgba(182, 218, 255, 0.14) 100%
+    rgba(255, 255, 255, 0.02) 0%,
+    rgba(255, 255, 255, 0.28) var(--zgy-lg-rim-s1),
+    rgba(255, 255, 255, 0.56) var(--zgy-lg-rim-s2),
+    rgba(182, 218, 255, 0.12) 100%
   );
 }
 
