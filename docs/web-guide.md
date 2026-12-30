@@ -8,7 +8,7 @@
 web/
   packages/
     tokens/   # @zgy-ui/tokens — 共享令牌 TS 常量、作用域 CSS 变量与 27 个 SVG 图标
-    vue/      # @zgy-ui/vue    — 55 个 Vue 3 + TS 组件与 9 个节点视觉原语（./graph）
+    vue/      # @zgy-ui/vue    — 57 个 Vue 3 + TS 组件与 9 个节点视觉原语（./graph）
   apps/
     demo/     # @zgy-ui/demo   — 独立交互式组件演示站（可直接接入 Tauri WebView）
   scripts/
@@ -16,7 +16,7 @@ web/
     check-pack.mjs         # pnpm pack 外部消费端安装/类型/导入冒烟校验
     build-web-release.mjs  # 生成 Web 发布包 (.tgz) 与 zgy-ui-web-manifest.json
 examples/
-  tauri-starter/       # 独立 Tauri + Vue 3 参考模板（原生 Rust 打包未在 CI 中实测）
+  tauri-starter/       # 独立 Tauri + Vue 3 参考模板（CI 已覆盖 Ubuntu/Windows 前端构建与 cargo check，物理窗口与安装包未实测）
 ```
 
 ## 开发与本地构建
@@ -92,23 +92,23 @@ const quality = ref<ZgyQualityTier>("full");
 外部 Vue 3 / Tauri 工程可直接从 GitHub Release 下载已构建好的 Web `.tgz` 包与清单，无需克隆本仓库：
 
 ```bash
-gh release download v1.18.2 -D ./zgy-release
+gh release download v1.19.0 -D ./zgy-release
 python tools/verify_release_assets.py --dir ./zgy-release
-npm install ./zgy-release/zgy-ui-tokens-1.18.2.tgz ./zgy-release/zgy-ui-vue-1.18.2.tgz
+npm install ./zgy-release/zgy-ui-tokens-1.19.0.tgz ./zgy-release/zgy-ui-vue-1.19.0.tgz
 ```
 
-## 组件清单（共 55 个组件）
+## 组件清单（共 57 个组件）
 
 | 分类 | 组件 / Composable |
 | --- | --- |
 | 基础与主题（12） | `ZThemeProvider`（`followSystem`、`storageKey`）, `ZIcon`, `ZKbd`（键帽）, `ZButton`, `ZDivider`, `ZBadge`, `ZAlert`, `ZSkeleton`, `ZProgress`, `ZCard`, `ZLiquidGlass`（SDF SVG `feDisplacementMap` 折射 + 三通道色散 + 弹簧弹性；亮色模式使用原生 `backdrop-filter`）, `ZEmptyState` |
 | 表单与工具控件（12） | `ZInput`, `ZTextarea`, `ZNumberInput`, `ZSlider`, `ZRangeSlider`（双滑块区间）, `ZCheckbox`, `ZRadioGroup`, `ZSwitch`, `ZSearchField`, `ZColorPicker`（HSV/RGB/HEX 与色板）, `ZTagInput`（多标签输入）, `ZDropZone`（纯视觉拖放目标） |
-| 导航与布局（8） | `ZSidebar`（响应式自动切横向条）, `ZToolbar`, `ZStatusBar`, `ZTabs`（`line` / `segment`）, `ZStepper`（步骤条）, `ZPagination`（分页器）, `ZSplitPane`（窄屏自动垂直堆叠）, `ZTitleBar`（Tauri 无边框标题栏壳层、`data-tauri-drag-region`、Windows/macOS 布局） |
+| 导航与布局（10） | `ZSidebar`（响应式自动切横向条）, `ZToolbar`, `ZStatusBar`, `ZTabs`（`line` / `segment`）, `ZSegmentedControl`（独立分段切换、`role="radiogroup"`）, `ZAccordion`（受控/非受控手风琴）, `ZStepper`（步骤条）, `ZPagination`（分页器）, `ZSplitPane`（窄屏自动垂直堆叠）, `ZTitleBar`（Tauri 无边框标题栏壳层、`data-tauri-drag-region`、Windows/macOS 布局） |
 | 桌面检查器与弹层反馈（13） | `ZSplitButton`（分离按钮）, `ZSelect`（可搜索/分组下拉）, `ZMultiSelect`（搜索多选下拉）, `ZMenu`（嵌套子菜单）, `ZContextMenu`（右键 / `Shift+F10`）, `ZPopover`（自动避让浮层）, `ZConfirmPopover`（轻量行内确认）, `ZDialog`（焦点陷阱 + LIFO `Esc`）, `ZDrawer`（右/左/底滑出，与 `ZDialog` 共享 `useModalStack`）, `ZInspector`, `ZPropertyRow`（修改圆点与一键重置）, `ZTooltip`, `ZToastContainer` + `useToast()` |
 | 高密度数据与代码（6） | `ZList`（虚拟滚动 20k 行）, `ZVirtualGrid`（二维虚拟网格 20k 项，零逐卡模糊）, `ZTable`（虚拟排序表 10k 行，支持列宽拖拽与列显隐）, `ZTree`（场景层级树）, `ZLogView`（虚拟化日志台、级别过滤、安全高亮、回到最新）, `ZCodeBlock`（行号与复制、零 `v-html`） |
-| 节点画布视觉原语（`@zgy-ui/vue/graph`，9 + 几何辅助） | `ZGraphCanvas`（平移/光标缩放、`fitToBounds`、`F`/`Ctrl+0` 与 `Fit` 按钮）, `ZGraphGroup`（可拖移/缩放分组框，支持 `scale` 换算）, `ZGraphMarquee`（框选矩形）, `ZGraphMinimap`（俯视小地图导航）, `ZGraphNode`, `ZGraphPort`（悬停事件）, `ZGraphEdge`（`highlighted` / `animated` / `draft`）, `ZBreadcrumb`, `ZCommandSearch`, `normalizeRect` / `rectsIntersect` / `selectIdsInRect` / `computeItemsBounds` |
+| 节点画布视觉原语（`@zgy-ui/vue/graph`，9 + 几何辅助） | `ZGraphCanvas`（平移/光标缩放、`fitToBounds`、`centerOn`、`F`/`Ctrl+0`/`+`/`-` 与 `Fit` 按钮）, `ZGraphGroup`（可拖移/缩放分组框，支持 `scale` 换算）, `ZGraphMarquee`（框选矩形）, `ZGraphMinimap`（俯视小地图导航，已修正 letterbox 坐标偏移）, `ZGraphNode`, `ZGraphPort`（悬停事件）, `ZGraphEdge`（`highlighted` / `animated` / `draft`）, `ZBreadcrumb`, `ZCommandSearch`, `normalizeRect` / `rectsIntersect` / `selectIdsInRect` / `computeItemsBounds` / `snapToGrid` / `snapPointToGrid` / `computeViewportRect` |
 
-> 注：表格按功能归类列出（总计 55 个导出组件 + `useZgyTheme`、`isLiquidTheme`、`useSpring`、`useToast`、`useShortcuts`、`matchesShortcut`、`usePerformanceGuard` 等组合式 API）。
+> 注：表格按功能归类列出（总计 57 个导出组件 + `useZgyTheme`、`isLiquidTheme`、`useSpring`、`useToast`、`useShortcuts`、`matchesShortcut`、`usePerformanceGuard` 等组合式 API）。
 
 ## 节点编辑器边界说明
 

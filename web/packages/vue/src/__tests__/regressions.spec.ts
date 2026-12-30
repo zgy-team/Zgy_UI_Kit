@@ -931,9 +931,13 @@ describe("Audited bug regressions (Web)", () => {
     expect(reducedTableIdx).toBeGreaterThan(last12pxTable);
     expect(reducedJumpIdx).toBeGreaterThan(last12pxTable);
 
-    // Graph components must NOT declare unconditional backdrop-filter in scoped styles (flat themes stay blur-free).
+    // Graph and new M7 components must NOT declare unconditional backdrop-filter in scoped styles (flat themes stay blur-free).
     for (const file of ["ZGraphCanvas.vue", "ZGraphGroup.vue", "ZGraphMinimap.vue"]) {
       const src = readFileSync(resolve(__dirname, `../graph/${file}`), "utf-8");
+      expect(src, `${file} must not declare unconditional backdrop-filter`).not.toMatch(/backdrop-filter\s*:/);
+    }
+    for (const file of ["ZSegmentedControl.vue", "ZAccordion.vue"]) {
+      const src = readFileSync(resolve(__dirname, `../components/${file}`), "utf-8");
       expect(src, `${file} must not declare unconditional backdrop-filter`).not.toMatch(/backdrop-filter\s*:/);
     }
   });

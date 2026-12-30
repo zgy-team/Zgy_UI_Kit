@@ -105,7 +105,9 @@ jobs:
       - run: pnpm --dir web bench
       - run: pnpm --dir web exec playwright install --with-deps chromium firefox webkit
       - run: pnpm --dir web e2e
-      - run: pnpm --dir web pack:release -- --ref HEAD --output /tmp/zgy-web-rel
+      - run: python tools/build_release.py --ref HEAD --output /tmp/zgy-rel-verify
+      - run: pnpm --dir web pack:release -- --ref HEAD --output /tmp/zgy-rel-verify
+      - run: python tools/verify_release_assets.py --dir /tmp/zgy-rel-verify
 
   tauri-starter:
     name: Tauri v2 Starter (${{ matrix.os }})

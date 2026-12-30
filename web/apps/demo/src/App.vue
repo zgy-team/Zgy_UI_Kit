@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref } from "vue";
 import {
   THEMES,
   TOKENS_VERSION,
+  ZAccordion,
   ZAlert,
   ZBadge,
   ZBreadcrumb,
@@ -42,6 +43,7 @@ import {
   ZRadioGroup,
   ZRangeSlider,
   ZSearchField,
+  ZSegmentedControl,
   ZSelect,
   ZSkeleton,
   ZSlider,
@@ -66,6 +68,7 @@ import {
   normalizeRect,
   pushToast,
   selectIdsInRect,
+  snapPointToGrid,
   usePerformanceGuard,
   useShortcuts,
   type ZBreadcrumbItem,
@@ -191,8 +194,12 @@ const minimapViewport = computed(() => ({
   zoom: graphZoom.value,
 }));
 const onMinimapNavigate = (cx: number, cy: number) => {
-  graphPanX.value = Math.round(380 - cx * graphZoom.value);
-  graphPanY.value = Math.round(215 - cy * graphZoom.value);
+  if (graphCanvasRef.value?.centerOn) {
+    graphCanvasRef.value.centerOn(cx, cy);
+  } else {
+    graphPanX.value = Math.round(380 - cx * graphZoom.value);
+    graphPanY.value = Math.round(215 - cy * graphZoom.value);
+  }
 };
 const fitGraphView = () => {
   const bounds = computeItemsBounds(
@@ -323,6 +330,19 @@ const selectedGridKey = ref<string | number | null>(0);
 const selectedGridKeys = ref<Array<string | number>>([0]);
 const demoStep = ref(1);
 const demoPage = ref(1);
+const demoDensity = ref("standard");
+const demoDensityOptions = [
+  { value: "compact", label: "Compact" },
+  { value: "standard", label: "Standard" },
+  { value: "relaxed", label: "Relaxed" },
+];
+const demoAccordionOpen = ref<string[]>(["tokens"]);
+const demoAccordionMultiple = ref(false);
+const demoAccordionItems = [
+  { id: "tokens", title: "Design Tokens", subtitle: "Single source JSON", icon: "layers" as const, badge: "27" },
+  { id: "optics", title: "Optical Quality", subtitle: "Flat themes stay blur-free", icon: "sparkles" as const, badge: "3" },
+  { id: "graph", title: "Graph Primitives", subtitle: "Pure visual canvas helpers", icon: "node" as const, badge: "9" },
+];
 const demoSteps = [
   { id: "tokens", title: "Tokens", description: "Sync JSON" },
   { id: "build", title: "Build", description: "Vue + CSS" },
@@ -527,8 +547,9 @@ const pickerItems: ZCommandSearchItem[] = [
 const onNodeDrag = (id: string, delta: { dx: number; dy: number }) => {
   const target = graphNodes.value.find((n) => n.id === id);
   if (!target) return;
-  target.x = Math.max(0, Math.round(target.x + delta.dx));
-  target.y = Math.max(0, Math.round(target.y + delta.dy));
+  const next = snapPointToGrid(target.x + delta.dx, target.y + delta.dy, 1);
+  target.x = Math.max(0, next.x);
+  target.y = Math.max(0, next.y);
 };
 
 const addPickerNode = (item: ZCommandSearchItem) => {
@@ -1111,6 +1132,35 @@ const swatches = computed(() => {
                     Queued: {{ lastPickedFiles.join(", ") }}
                   </span>
                 </div>
+              </div>
+            </ZCard>
+
+            <ZCard title="Segmented Control & Accordion" subtitle="Spring-driven radiogroup and controlled/uncontrolled collapsible sections">
+              <div class="demo-stack">
+                <div class="demo-row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;">
+                  <ZSegmentedControl
+                    v-model="demoDensity"
+                    :options="demoDensityOptions"
+                    aria-label="Accordion density"
+                  />
+                  <ZSwitch v-model="demoAccordionMultiple" label="Allow multiple open" />
+                </div>
+                <ZAccordion
+                  v-model="demoAccordionOpen"
+                  :items="demoAccordionItems"
+                  :multiple="demoAccordionMultiple"
+                  :dense="demoDensity === 'compact'"
+                >
+                  <template #item-tokens>
+                    Shared tokens in <code>design-tokens/tokens.json</code> drive both Web CSS variables and Python QSS palettes.
+                  </template>
+                  <template #item-optics>
+                    Liquid themes degrade gracefully across <code>full</code>, <code>reduced</code>, and <code>minimal</code> while flat themes remain strictly blur-free.
+                  </template>
+                  <template #item-graph>
+                    Minimap navigation now respects SVG <code>xMidYMid meet</code> letterboxing and exposes <code>centerOn()</code> + grid snapping helpers.
+                  </template>
+                </ZAccordion>
               </div>
             </ZCard>
           </div>

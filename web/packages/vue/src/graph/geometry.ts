@@ -60,3 +60,35 @@ export function computeItemsBounds(items: readonly ZGraphRect[]): ZGraphBounds |
   }
   return { minX, minY, maxX, maxY };
 }
+
+export function snapToGrid(value: number, gridSize: number): number {
+  if (!Number.isFinite(gridSize) || gridSize <= 0) return value;
+  return Math.round(value / gridSize) * gridSize;
+}
+
+export function snapPointToGrid(
+  x: number,
+  y: number,
+  gridSize: number,
+): { x: number; y: number } {
+  return {
+    x: snapToGrid(x, gridSize),
+    y: snapToGrid(y, gridSize),
+  };
+}
+
+export function computeViewportRect(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  zoom: number,
+): ZGraphRect {
+  const safeZoom = zoom > 0 && Number.isFinite(zoom) ? zoom : 1;
+  return {
+    x: -x / safeZoom,
+    y: -y / safeZoom,
+    width: Math.max(0, width) / safeZoom,
+    height: Math.max(0, height) / safeZoom,
+  };
+}

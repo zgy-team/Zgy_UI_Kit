@@ -108,8 +108,17 @@ const fitToBounds = (bounds: ZGraphBounds, padding = 40) => {
   commitViewport(cw / 2 - cx * targetZoom, ch / 2 - cy * targetZoom, targetZoom);
 };
 
+const centerOn = (canvasX: number, canvasY: number, targetZoom?: number) => {
+  const el = rootRef.value;
+  const cw = el?.clientWidth || 760;
+  const ch = el?.clientHeight || 420;
+  const nextZoom = targetZoom !== undefined ? clampZoom(targetZoom) : props.zoom;
+  commitViewport(cw / 2 - canvasX * nextZoom, ch / 2 - canvasY * nextZoom, nextZoom);
+};
+
 const onWheel = (e: WheelEvent) => {
   if (props.disabled) return;
+  if (e.deltaY === 0) return;
   e.preventDefault();
   const r = rootRef.value?.getBoundingClientRect();
   const lx = r ? e.clientX - r.left : e.clientX;
@@ -163,7 +172,8 @@ const onKeyDown = (e: KeyboardEvent) => {
     e.target instanceof HTMLInputElement ||
     e.target instanceof HTMLTextAreaElement ||
     e.target instanceof HTMLButtonElement ||
-    e.target instanceof HTMLSelectElement
+    e.target instanceof HTMLSelectElement ||
+    (e.target as HTMLElement | null)?.isContentEditable
   ) {
     return;
   }
@@ -173,6 +183,12 @@ const onKeyDown = (e: KeyboardEvent) => {
   } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "f") {
     e.preventDefault();
     emit("fit-request");
+  } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "+" || e.key === "=")) {
+    e.preventDefault();
+    zoomIn();
+  } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === "-") {
+    e.preventDefault();
+    zoomOut();
   } else if ((e.ctrlKey || e.metaKey) && e.key === "0") {
     e.preventDefault();
     resetView();
@@ -217,7 +233,7 @@ const stageStyle = computed(() => ({
   transform: `translate(${props.x}px, ${props.y}px) scale(${props.zoom})`,
 }));
 
-defineExpose({ zoomIn, zoomOut, resetView, fitToBounds, clientToCanvas });
+defineExpose({ zoomIn, zoomOut, resetView, fitToBounds, centerOn, clientToCanvas });
 </script>
 
 <template>

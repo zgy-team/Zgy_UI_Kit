@@ -9,7 +9,7 @@
 为独立桌面软件（优先 **Vue 3 + TypeScript / Tauri**）与传统 Python/DCC 工具（**PySide2 / PySide6**）提供统一设计令牌、克制磨砂玻璃与精致扁平主题。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.18.2-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.19.0-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Web](https://img.shields.io/badge/Web-Vue%203%20%7C%20TypeScript-4D78A8)](docs/web-guide.md)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#python--pyside-快速开始)
 
@@ -37,8 +37,8 @@ Web 端交互式演示站位于 `web/apps/demo/`，运行 `pnpm --dir web dev` �
 
 - [x] 单一权威设计令牌源（`design-tokens/tokens.json` + 27 个 SVG 图标），通过 `sync_tokens.py` 同步驱动 Python 与 Web
 - [x] 共享主题规范：Web 端提供 2 套 **Liquid Glass**（`liquid-dark`、`liquid-light`）+ 3 套精致扁平主题（`daiqing-dark`、`daiqing-light`、`heritage`）；Python 端保持 `THEME_IDS = ("daiqing-dark", "heritage", "liquid-dark")` 兼容，零全局样式污染
-- [x] 完整 **Web 组件库（`@zgy-ui/tokens` + `@zgy-ui/vue`，共 55 个组件）**：按钮、**分离按钮 `ZSplitButton`**、**键帽 `ZKbd`**、**行内二次确认 `ZConfirmPopover`**、**代码预览块 `ZCodeBlock`**、**步骤条 `ZStepper`**、**分页器 `ZPagination`**、输入、文本域、数字步进、滑块、**双滑块 `ZRangeSlider`**、复选框、单选组、开关、搜索、**颜色选择器 `ZColorPicker`**、**标签输入 `ZTagInput`**、**文件拖放区 `ZDropZone`**、下拉、**多选下拉 `ZMultiSelect`**、Popover、弹窗、**侧滑抽屉 `ZDrawer`**、菜单、**右键菜单 `ZContextMenu`**、**无边框标题栏 `ZTitleBar`**、**检查器 `ZInspector` / `ZPropertyRow`**、侧栏、工具栏、状态栏、标签、卡片、**`ZLiquidGlass` 光学折射透镜**、分割面板、Tooltip、Alert、Skeleton、Toast、虚拟化列表（20k 行）、**虚拟化缩略图网格 `ZVirtualGrid`（20k 项）**、虚拟化排序表格（10k 行，支持**列宽拖拽与列显隐**）、可过滤场景树、虚拟化日志台（10k 行）及 `useShortcuts()` 快捷键组合式 API
-- [x] 节点编辑器纯视觉原语（`@zgy-ui/vue/graph`，共 9 个原语 + 纯几何辅助函数）：`ZGraphCanvas`（含 `fitToBounds`、`F` / `Ctrl+0` 与 `Fit` 按钮）、`ZGraphGroup`、`ZGraphMarquee`、`ZGraphMinimap`、`ZGraphNode`、`ZGraphPort`（端口悬停事件）、`ZGraphEdge`（`highlighted` 关联高亮）、`ZBreadcrumb`、`ZCommandSearch`、`selectIdsInRect` / `computeItemsBounds`（不含工作流编译、DCC 通信或执行逻辑）
+- [x] 完整 **Web 组件库（`@zgy-ui/tokens` + `@zgy-ui/vue`，共 57 个组件）**：按钮、**分离按钮 `ZSplitButton`**、**键帽 `ZKbd`**、**行内二次确认 `ZConfirmPopover`**、**代码预览块 `ZCodeBlock`**、**步骤条 `ZStepper`**、**分页器 `ZPagination`**、**独立分段切换 `ZSegmentedControl`**、**手风琴 `ZAccordion`**、输入、文本域、数字步进、滑块、**双滑块 `ZRangeSlider`**、复选框、单选组、开关、搜索、**颜色选择器 `ZColorPicker`**、**标签输入 `ZTagInput`**、**文件拖放区 `ZDropZone`**、下拉、**多选下拉 `ZMultiSelect`**、Popover、弹窗、**侧滑抽屉 `ZDrawer`**、菜单、**右键菜单 `ZContextMenu`**、**无边框标题栏 `ZTitleBar`**、**检查器 `ZInspector` / `ZPropertyRow`**、侧栏、工具栏、状态栏、标签、卡片、**`ZLiquidGlass` 光学折射透镜**、分割面板、Tooltip、Alert、Skeleton、Toast、虚拟化列表（20k 行）、**虚拟化缩略图网格 `ZVirtualGrid`（20k 项）**、虚拟化排序表格（10k 行，支持**列宽拖拽与列显隐**）、可过滤场景树、虚拟化日志台（10k 行）及 `useShortcuts()` 快捷键组合式 API
+- [x] 节点编辑器纯视觉原语（`@zgy-ui/vue/graph`，共 9 个原语 + 纯几何辅助函数）：`ZGraphCanvas`（含 `fitToBounds`、`centerOn`、`F` / `Ctrl+0` / `+` / `-` 与 `Fit` 按钮）、`ZGraphGroup`、`ZGraphMarquee`、`ZGraphMinimap`（修正 letterbox 点击偏移）、`ZGraphNode`、`ZGraphPort`（端口悬停事件）、`ZGraphEdge`（`highlighted` 关联高亮）、`ZBreadcrumb`、`ZCommandSearch`、`selectIdsInRect` / `computeItemsBounds` / `snapToGrid` / `snapPointToGrid` / `computeViewportRect`（不含工作流编译、DCC 通信或执行逻辑）
 - [x] 独立 Web 交互演示站（`web/apps/demo/`），支持 5 主题切换、画质档位与 `Auto (Guard)` 自适应性能监测、缩减动效与 `380 / 740 / Full` 宽度预览；另附独立 Tauri 参考模板 `examples/tauri-starter/`
 - [x] 完整保留 **Python / PySide UI Kit（`zgy_ui`）** API 1 兼容，继续服务 Maya 2024–2027 与独立 Python 工具
 - [x] `full` / `reduced` / `minimal` 三档画质自适应、键盘操作、焦点陷阱、禁用语义与 `prefers-reduced-motion`
@@ -76,7 +76,7 @@ import { ZThemeProvider, ZCard, ZButton } from "@zgy-ui/vue";
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本（无 Node / Web 依赖）：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.13.12"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.19.0"
 ```
 
 ```python
@@ -97,6 +97,15 @@ window.show()
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **1.19.0** | 新增 **`ZSegmentedControl`**（`role="radiogroup"` 弹簧滑动分段切换）与 **`ZAccordion`**（受控/非受控手风琴折叠容器，全库达 57 个组件）；修复 `ZGraphMinimap` `xMidYMid meet` letterbox 坐标偏移与 `ZGraphCanvas` `deltaY === 0` 横向滚轮误缩放；`ZGraphCanvas` 新增 `centerOn` 与 `+`/`=`/`-` 快捷键，`geometry.ts` 新增 `snapToGrid` / `snapPointToGrid` / `computeViewportRect`；CI `web` 任务补齐双端 5 资产联合校验（`verify_release_assets.py`） |
+| **1.18.2** | 修复 Issue #1：`materials.css` 统一 `reduced` 覆写严格限定到液态主题，并移除 `ZGraphCanvas` / `ZGraphGroup` / `ZGraphMinimap` 的无条件 scoped `backdrop-filter`，新增 5×3×8=120 项真浏览器 `getComputedStyle` 矩阵校验 |
+| **1.18.1** | 修复 `ZGraphCanvas` 放大后节点文字发虚（移除常驻 `will-change: transform`、改用 2D `translate`）与 `ZGraphPort` 长类型标签挤压端口名 |
+| **1.18.0** | 新增 `ZMultiSelect`、`ZRangeSlider`（55 组件）与 `ZThemeProvider` `storageKey` 持久化；消除打包脚本 `DEP0190` 告警；完成全站 5 标签页 ARIA 可访问名称审计 |
+| **1.17.0** | 修复 Tauri v2 CI 双平台构建失败（图标与 GNU `tar` 路径），新增 `ZCodeBlock`、`ZStepper`、`ZPagination`、WebKit 三引擎 E2E、5 主题 WCAG AA 对比度门禁与 `tools/verify_release_assets.py` |
+| **1.16.0** | 确立 Python + Web 双端 5 资产发布链路、可编译 `examples/tauri-starter/` 与 CI、新增 `useShortcuts` / `ZKbd` / `ZSplitButton` / `ZConfirmPopover`、Firefox E2E 与 `tools/maya_gui_verify.py` |
+| **1.15.0** | 新增 `ZVirtualGrid`（20k）、`ZColorPicker`、`ZTagInput`、`ZDropZone`、`ZTable` 列宽拖拽与显隐、`graph/geometry.ts`、`fitToBounds` / `Fit` 与端口悬停高亮 |
+| **1.14.0–1.14.3** | 新增 `liquid-light` / `daiqing-light` 浅色主题、`ZContextMenu` / `ZTitleBar` / `ZDrawer` / `ZInspector` / `ZPropertyRow`、`ZGraphCanvas` / `ZGraphGroup` / `ZGraphMarquee` / `ZGraphMinimap`、Playwright E2E、`check:budgets` 与 `check:pack`，并修复 `reduced` `8px` 层叠与 `ZLiquidGlass` 亮色渲染 |
+| **1.13.13** | 柔化 `Liquid Glass` 子栏、表头、徽章与输入槽位底色，保持数据行零 `backdrop-filter` |
 | **1.13.12** | `poteto-mode` 全量审计先复现后修复 23 项真实缺陷：修复退场 Teleport 弹层残留 `data-zgy-refract="on"`、自属性 `.zgy-overlay-surface`（`ZSelect`/`ZMenu`/`ZPopover`/`ZTooltip`）漏配玻璃态、`quality="minimal"` 漏关模糊、CSS 打包顺序覆盖与 `ZInput` 校验色丢失、`.zgy-specular:active` 扁平主题漏光、`ZTable`/`ZGraphNode`/`ZCommandSearch`/`ZTree` 键盘与 `pointercancel`、`ZDialog` LIFO 叠层、`ZSlider`/`ZNumberInput` 拖曳提交、`ZSidebar` 横滚截断、`ZTabs` 首帧跳滚、`ZLogView` 自动置底、`ZList` 锚点重置及 SSR `useId`；修复 Python `MotionValue` 冷却误消耗、`LiquidSegments` 不等宽偏移、`SearchField` 只读 Escape、`GlassMenu` 已删源防护与主题保持、`CompactItemDelegate` 非 `QWidget` 父对象、`_draw_frosted_bg`/`minimal` 泄漏、`MotionSlider` 方向/反转/隐藏、`LensCache` 切扁平清理、`sync_tokens.py` `liquid-light` 别名与 `build_release.py` 校验对齐 |
 | **1.13.11** | `liquid-dark` 全量升级为通透高光液态玻璃（Apple iOS 26 / visionOS 风格）：升级 `glass_blur: 18px`、`glass_saturate: 195%`、`glass_brightness: 1.12`、暖金暮色与深青光场、`22px` 大圆角卡片与 `999px` 全圆胶囊按钮（真实 `backdrop-filter` + 柔光乳白内厚度 + 亮白外棱，移除暗黑外框）；提升 `[data-zgy-quality]` 选择器权重击败 `<style scoped>` 覆盖；修复暖金光场上禁用态文字对比度并升级 `ZEmptyState`、`ZLiquidGlass` 与演示光学舞台 |
 | **1.13.10** | 消除 Liquid Glass 按钮与胶囊的廉价均匀白边/顶白线：用暗色物理接触外框 + `mask-composite: exclude` 方向性菲涅耳斜边 + 柔和内体积光替代均匀白描边；移除 `ZLiquidGlass` 双层均匀白环；修复嵌套 `ZTabs` 时外层 `line` 变体 `height: 2px` 压扁内层 `segment` 滑块的 Bug |

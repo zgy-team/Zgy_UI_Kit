@@ -1,5 +1,19 @@
 # 更新记录
 
+## 1.19.0 · `ZSegmentedControl`、`ZAccordion`、画布精度修复与 CI 双端发布门禁（M7）
+- **新增 2 个高频纯 UI 桌面组件（`@zgy-ui/vue`，共 57 个组件）**：
+  - `ZSegmentedControl`（独立分段切换器，`role="radiogroup"` / `role="radio"`，弹簧滑动高亮块、`sm`/`md` 尺寸、`fullWidth` 与 `ArrowLeft`/`ArrowRight`/`Home`/`End` 跳禁用项）。
+  - `ZAccordion`（受控/非受控手风琴折叠容器，支持单开/多开、`dense` 密度、具名 `#item-<id>` 插槽、`ArrowDown`/`ArrowUp`/`Home`/`End` 焦点切换及关闭态 `inert` + `aria-hidden`）。
+  - 两者 `<style scoped>` 严格零 `backdrop-filter`，液态主题晶面样式统一收口在 `materials.css` 液态作用域下（位于末尾 `reduced`/`minimal` 覆写之前）。
+- **修复 2 项真实节点画布交互 Bug 并增强纯几何/视口原语（`@zgy-ui/vue/graph`）**：
+  - 修复 `ZGraphMinimap` 在 `<svg preserveAspectRatio="xMidYMid meet">` 留白（letterbox）下的点击坐标偏移。
+  - 修复 `ZGraphCanvas` 对 `deltaY === 0` 横向滚轮误触发缩放的问题，补充 `isContentEditable` 按键过滤，新增 `+`/`=`/`-` 键盘缩放快捷键与 `defineExpose({ centerOn })`。
+  - `geometry.ts` 新增导出 `snapToGrid`、`snapPointToGrid` 与 `computeViewportRect`。
+- **工程门禁与文档同步**：
+  - `.github/workflows/ci.yml` 的 `web` 任务升级为构建并联合校验全部 5 个双端发布资产（`tools/build_release.py` + `pack:release` + `tools/verify_release_assets.py`）。
+  - 更新 `README.md`、`docs/web-guide.md` 与 `web/scripts/check-pack.mjs`，并在 `web/apps/demo/` 接入 `ZSegmentedControl`、`ZAccordion`、`centerOn` 与 `snapPointToGrid`。
+  - 新增 `web/packages/vue/src/__tests__/m7-primitives.spec.ts` 与 Playwright M7 交互 E2E 用例。
+
 ## 1.18.2 · 修复扁平主题在 `reduced` 与画布组件中意外开启实时 `backdrop-filter`（Fixes #1）
 - **修复 `materials.css` 全主题 `reduced` 覆写泄漏（Issue #1）**：将末尾统一 `reduced` 档模糊覆写（`.zgy-overlay-surface::before` `blur(12px)` 与 `.zgy-gnode`/`.zgy-ggroup`/`.zgy-gcanvas__hud`/`.zgy-gminimap`/`.zgy-statusbar`/`.zgy-table__header`/`.zgy-log__jump`/`.zgy-slider__bubble`/`.zgy-card--*`/`.zgy-empty`/`.zgy-btn` `blur(8px)`）严格限定到液态主题 `:is([data-zgy-theme="liquid-dark"], [data-zgy-theme="frosted-dark"], [data-zgy-theme="liquid-light"])[data-zgy-quality="reduced"]`，确保扁平主题（`daiqing-dark`、`daiqing-light`、`heritage`）在全部画质档位下均为 `none`；同时在 `minimal` 禁用块补齐 `.zgy-overlay-surface::before`。
 - **修复画布组件 `<style scoped>` 无条件模糊泄漏**：从 `ZGraphCanvas.vue`（`.zgy-gcanvas__hud`）、`ZGraphGroup.vue`（`.zgy-ggroup`）与 `ZGraphMinimap.vue`（`.zgy-gminimap`）移除 scoped `backdrop-filter`，移入 `materials.css` 液态主题作用域下。

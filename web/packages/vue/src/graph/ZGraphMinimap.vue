@@ -73,13 +73,19 @@ const emitAtClient = (clientX: number, clientY: number) => {
   const el = svgRef.value;
   if (!el) return;
   const r = el.getBoundingClientRect();
-  if (r.width <= 0 || r.height <= 0) return;
-  const rx = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
-  const ry = Math.max(0, Math.min(1, (clientY - r.top) / r.height));
+  const b = bounds.value;
+  if (r.width <= 0 || r.height <= 0 || b.w <= 0 || b.h <= 0) return;
+  const scale = Math.min(r.width / b.w, r.height / b.h);
+  const renderedW = b.w * scale;
+  const renderedH = b.h * scale;
+  const offsetX = (r.width - renderedW) / 2;
+  const offsetY = (r.height - renderedH) / 2;
+  const rx = Math.max(0, Math.min(1, (clientX - r.left - offsetX) / renderedW));
+  const ry = Math.max(0, Math.min(1, (clientY - r.top - offsetY) / renderedH));
   emit(
     "navigate",
-    Math.round(bounds.value.minX + rx * bounds.value.w),
-    Math.round(bounds.value.minY + ry * bounds.value.h),
+    Math.round(b.minX + rx * b.w),
+    Math.round(b.minY + ry * b.h),
   );
 };
 

@@ -13,6 +13,9 @@ export {
   rectsIntersect,
   selectIdsInRect,
   computeItemsBounds,
+  snapToGrid,
+  snapPointToGrid,
+  computeViewportRect,
 } from "./geometry";
 
 export type { ZGraphCanvasProps, ZGraphViewport } from "./ZGraphCanvas.vue";

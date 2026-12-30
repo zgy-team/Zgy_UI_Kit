@@ -1,3 +1,25 @@
+# 1.19.0 `ZSegmentedControl`、`ZAccordion`、画布精度修复与 CI 双端发布门禁（M7）验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chromium `161` + Firefox `162.0.1` + WebKit `27.2`）。
+
+## 变更与修复摘要
+
+- **新增 2 个纯 UI 桌面组件（共 57 个组件）**：`ZSegmentedControl`（`role="radiogroup"` 弹簧滑动高亮块、`sm`/`md`、`fullWidth`、`ArrowLeft`/`ArrowRight`/`Home`/`End` 跳禁用项）与 `ZAccordion`（受控/非受控、单开/多开、`dense`、具名插槽、`ArrowDown`/`ArrowUp`/`Home`/`End` 焦点切换、关闭态 `inert` + `aria-hidden`）。两者 `<style scoped>` 严格零 `backdrop-filter`，液态主题样式收口于 `materials.css` 液态作用域下（位于末尾 `reduced`/`minimal` 覆写块之前）。
+- **修复 2 项真实画布交互 Bug 并扩展几何原语**：`ZGraphMinimap` 修复 SVG `preserveAspectRatio="xMidYMid meet"` 留白点击坐标偏移；`ZGraphCanvas` 忽略 `deltaY === 0` 横向滚轮误缩放、补齐 `isContentEditable` 过滤、新增 `+`/`=`/`-` 键盘缩放与 `centerOn`；`geometry.ts` 新增 `snapToGrid`、`snapPointToGrid`、`computeViewportRect`。
+- **CI 双端发布门禁与文档**：`.github/workflows/ci.yml` 的 `web` 任务升级为构建并联合校验全部 5 个双端资产（`build_release.py` + `pack:release` + `verify_release_assets.py`）；同步更新 `README.md`、`docs/web-guide.md`、`web/scripts/check-pack.mjs` 与 `web/apps/demo/`。
+
+## 自动化验证结果
+
+- `design-tokens/sync_tokens.py && --check`：**PASS**。
+- `pnpm --dir web build` & `check:budgets`：**3 / 3 PASS**（`index.js` `47.38 / 60.00 kB`、`zgy-ui.css` `27.46 / 35.00 kB`、`graph/index.js` `0.29 / 25.00 kB` gzip）。
+- `pnpm --dir web check:pack`：**5 / 5 PASS（0 `DEP0190` 告警）**。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**99 / 99 PASS**（11 个测试文件，4.02s，含新增 `m7-primitives.spec.ts` 5 项与无 scoped `backdrop-filter` 回归）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `116.8 ms` / 切主题 `34.67 ms`；20k `ZList` 滚动 p95 `0.08 ms`（`maxDomRows=22`）；10k `ZLogView` 过滤 p95 `12.4 ms`；100n/150e 拖拽 p95 `2.03 ms`；10k `ZTable` 滚动 p95 `0.03 ms`（`maxDomRows=20`）；20k `ZVirtualGrid` 挂载 `4.88 ms` / 滚动 p95 `0.04 ms`（`maxDomCards=21`）。
+- **Playwright 三引擎 E2E（`pnpm --dir web e2e`）**：**12 / 12 PASS（54.4s，0 错误）** — Chromium（10/10，新增 M7 `ZSegmentedControl`/`ZAccordion` 交互、含 120 项 Issue #1 矩阵与 5 标签页 ARIA 审计）、Firefox `162.0.1`（1/1）、WebKit `27.2`（1/1）。
+- Python 回归（顺序执行）：`unittest` **140 / 140 PASS**（48.781s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**，`tools/maya_gui_verify.py --standalone-check` **PASS**（9 组合零全局 QSS 污染）。
+
+---
+
 # 1.18.2 修复扁平主题在 `reduced` 与画布组件中意外开启实时 `backdrop-filter`（Fixes #1）验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chromium `161.0.8219.4` + Firefox `162.0.1` + WebKit `27.2`）。

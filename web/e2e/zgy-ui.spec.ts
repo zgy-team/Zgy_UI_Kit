@@ -474,4 +474,37 @@ test.describe("Zgy UI Kit real-browser regressions", () => {
     }
     expect(errors).toEqual([]);
   });
+
+  test("M7 controls: ZSegmentedControl and ZAccordion interactions", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.goto("/");
+    await page.getByRole("tab", { name: /Controls/i }).click();
+
+    // ZSegmentedControl toggles accordion density via click & keyboard.
+    const compactRadio = page.locator('[role="radiogroup"][aria-label="Accordion density"] [role="radio"]', {
+      hasText: "Compact",
+    });
+    await compactRadio.click();
+    await expect(compactRadio).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator(".zgy-accordion--dense")).toBeVisible();
+    await compactRadio.press("ArrowRight");
+    const standardRadio = page.locator('[role="radiogroup"][aria-label="Accordion density"] [role="radio"]', {
+      hasText: "Standard",
+    });
+    await expect(standardRadio).toHaveAttribute("aria-checked", "true");
+
+    // ZAccordion single-open collapse/expand.
+    const opticsBtn = page.locator(".zgy-accordion__trigger", { hasText: "Optical Quality" });
+    await opticsBtn.click();
+    await expect(opticsBtn).toHaveAttribute("aria-expanded", "true");
+    const tokensBtn = page.locator(".zgy-accordion__trigger", { hasText: "Design Tokens" });
+    await expect(tokensBtn).toHaveAttribute("aria-expanded", "false");
+
+    expect(errors).toEqual([]);
+  });
 });
