@@ -34,7 +34,7 @@ function percentile(values: number[], p: number): number {
 
 async function run() {
   const { createApp, h, nextTick, ref } = await import("vue");
-  const { ZButton, ZGraphEdge, ZGraphNode, ZList, ZLogView, ZSlider, ZSplitPane, ZTable, ZThemeProvider } = await import("../dist/index.js");
+  const { ZButton, ZGraphEdge, ZGraphNode, ZList, ZLogView, ZSlider, ZSplitPane, ZTable, ZThemeProvider, ZVirtualGrid } = await import("../dist/index.js");
   const root = document.createElement("div");
   document.body.appendChild(root);
 
@@ -301,6 +301,47 @@ async function run() {
       detail: `med ${percentile(scrollTimes, 50)}ms / p95`,
       valueMs: percentile(scrollTimes, 95),
       extra: `maxDomRows=${maxRows}`,
+    });
+    app.unmount();
+    root.innerHTML = "";
+  }
+
+  // 7. 20,000-item ZVirtualGrid mount + 60 scroll steps
+  {
+    const items = Array.from({ length: 20_000 }, (_, i) => ({ id: i, label: `Asset_${i}` }));
+    const t0 = performance.now();
+    const app = createApp({
+      render: () =>
+        h(ZThemeProvider, { theme: "liquid-dark" }, () =>
+          h(ZVirtualGrid, { items, minColumnWidth: 150, itemHeight: 112, height: 320, overscan: 2 }),
+        ),
+    });
+    app.mount(root);
+    await nextTick();
+    const mountMs = performance.now() - t0;
+
+    const viewport = root.querySelector(".zgy-vgrid__viewport") as HTMLElement;
+    const stepTimes: number[] = [];
+    let maxCards = 0;
+    for (let i = 1; i <= 60; i += 1) {
+      const s0 = performance.now();
+      viewport.scrollTop = i * 9500;
+      viewport.dispatchEvent(new Event("scroll"));
+      await nextTick();
+      stepTimes.push(performance.now() - s0);
+      maxCards = Math.max(maxCards, root.querySelectorAll(".zgy-vgrid__card").length);
+    }
+    results.push({
+      case: "20k ZVirtualGrid mount",
+      detail: "virtualized 2D grid mount",
+      valueMs: Number(mountMs.toFixed(2)),
+      extra: `domCards=${maxCards}`,
+    });
+    results.push({
+      case: "20k ZVirtualGrid scroll (60 steps)",
+      detail: `med ${percentile(stepTimes, 50)}ms / p95`,
+      valueMs: percentile(stepTimes, 95),
+      extra: `maxDomCards=${maxCards}`,
     });
     app.unmount();
   }

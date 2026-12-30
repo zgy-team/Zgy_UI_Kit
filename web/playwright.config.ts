@@ -9,6 +9,18 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:4174",
     viewport: { width: 1200, height: 860 },
   },
+  projects: [
+    {
+      name: "chromium",
+      testMatch: /zgy-ui\.spec\.ts/,
+      use: { browserName: "chromium" },
+    },
+    {
+      name: "firefox",
+      testMatch: /cross-engine\.spec\.ts/,
+      use: { browserName: "firefox" },
+    },
+  ],
   webServer: {
     command: "pnpm --filter @zgy-ui/demo preview --host 127.0.0.1 --port 4174 --strictPort",
     url: "http://127.0.0.1:4174",

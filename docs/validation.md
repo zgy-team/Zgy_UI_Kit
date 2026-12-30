@@ -1,3 +1,33 @@
+# 1.16.0 双端发布包链路、可编译 Tauri v2 模板、桌面原语、Firefox 跨引擎 E2E 与 Maya 自检脚本（M4）验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chromium `161.0.8219.4` + Firefox `162.0.1`）。
+
+## 交付内容（里程碑 M4）
+
+- **双端发布包链路（`AGENTS.md` + `docs/release-contract.md`）**：新增 `web/scripts/build-web-release.mjs`（`pnpm --dir web pack:release`），每次正式 Release 一并发布并回校验 Python（`zgy_ui-X.Y.Z.zip` + `zgy-ui-manifest.json`）与 Web（`zgy-ui-tokens-X.Y.Z.tgz`、`zgy-ui-vue-X.Y.Z.tgz`、`zgy-ui-web-manifest.json`）共 5 个不可变正式资产；`test_release_updater.py` 新增 `test_check_release_ignores_sibling_web_packages`。
+- **可编译 Tauri v2 模板与 CI**：补齐 `examples/tauri-starter/` 完整前端与 Rust Tauri v2 骨架（`index.html`、`vite.config.ts`、`src/main.ts`、`src-tauri/Cargo.toml`、`build.rs`、`src/lib.rs`、`src/main.rs`、`capabilities/default.json`），并在 `.github/workflows/ci.yml` 增加 `ubuntu-latest` / `windows-latest` `tauri-starter` 任务（消费打包 `.tgz` 执行前端构建与 `cargo check`）。
+- **高频桌面原语与快捷键底座（`@zgy-ui/vue`）**：新增 `useShortcuts` / `matchesShortcut`、`ZKbd`、`ZSplitButton`、`ZConfirmPopover`；同步接入 Demo、`check-pack.mjs` 及 `materials.css`（保持在统一 `reduced`/`minimal` 层叠块之前）。
+- **真实浏览器发现并修复的 2 处问题**：
+  - 移除 `ZSplitButton.vue` 中向 `ZMenu` 传入的多余 `:disabled` 属性（消除 Vue 非 prop 警告）。
+  - 修复真实 `380px` 窄屏下 `.demo-body` 未响应媒体查询及 `.zgy-sidebar--horizontal` 缺 `box-sizing: border-box` 导致的 `238px` 横向溢出（`sw: 618 -> 380`）。
+- **Maya 2024–2027 实机自检脚本**：新增 `tools/maya_gui_verify.py`（支持真实 Maya `workspaceControl` 停靠窗口及 `--standalone-check` 离屏自检）。
+
+## 自动化验证结果
+
+- `design-tokens/sync_tokens.py && --check`：**PASS**。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `186.76 kB` / `dist/zgy-ui.css` `182.35 kB` / `dist/graph/index.js` `0.44 kB`；`@zgy-ui/demo` `298.40 kB` / `index-BjFqxakK.js` / `index-B-3RQwnz.css` `192.02 kB`）。
+- `pnpm --dir web check:budgets`：**3 / 3 PASS**（`index.js` `41.62 / 60.00 kB` gzip、`zgy-ui.css` `25.14 / 35.00 kB` gzip、`graph/index.js` `0.26 / 25.00 kB` gzip）。
+- `pnpm --dir web check:pack`：**5 / 5 PASS**（含 `ZKbd`、`ZSplitButton`、`ZConfirmPopover`、`useShortcuts`、`matchesShortcut` 及 `examples/tauri-starter/src/App.vue` 离线 `vue-tsc`）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**85 / 85 PASS**（8 个测试文件，4.46s，0 警告）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `148.27 ms` / 切主题 `46.41 ms`；20k `ZList` 挂载 `15.02 ms` / 滚动 p95 `0.13 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `85.5 ms` / 过滤 p95 `24.7 ms`（`domRows=21`）；`ZSlider` + `ZSplitPane` p95 `0.91 ms`；100n/150e 挂载 `159.13 ms` / 拖拽 p95 `2.73 ms`；10k `ZTable` 挂载 `13.62 ms` / 排序 `10.1 ms` / 滚动 p95 `0.03 ms`（`maxDomRows=20`）；**20k `ZVirtualGrid` 挂载 `6.07 ms` / 滚动 p95 `0.07 ms`（`maxDomCards=21`）**。
+- **Playwright 真浏览器跨引擎 E2E（`pnpm --dir web e2e`）**：**7 / 7 PASS（32.0s，0 错误）**：
+  - **Chromium 161**（6/6 PASS）：`Reduced` `8px` / `Minimal` `none` / 行与网格零模糊、5 主题切换、桌面抽屉/菜单/性能守卫、M3 控件/20k 虚拟网格/列显隐/`Fit`、M4 `ZSplitButton`/`ZConfirmPopover`/`ZKbd`/`useShortcuts`/`rAF` 滚动、`380px` & `740px` 零横向溢出。
+  - **Firefox 162.0.1**（1/1 PASS）：5 主题切换、优雅降级及 `Reduced` `blur(8px)` / `Minimal` `none`。
+- Python 回归（顺序执行）：`unittest` **139 / 139 PASS**（含 `test_check_release_ignores_sibling_web_packages` 与 `test_maya_gui_verify_standalone_smoke`），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**，`tools/maya_gui_verify.py --standalone-check` **PASS**（9/9 主题×画质组合，零全局 QSS 污染）。
+- 未实测边界：本机未安装 Rust/`cargo` 与 MSVC `cl`/`cmake`（Tauri 原生 `cargo check` 将在 GitHub Actions `tauri-starter` 任务实测）、本机未安装 Maya 2024–2027（需在装有 Maya 的机器运行 `tools/maya_gui_verify.py` 回填实测报告）、物理多屏 100/125/150% DPI、WebKit/Safari 与长时间 GPU 帧率采样。
+
+---
+
 # 1.15.0 虚拟网格 `ZVirtualGrid`、工具参数控件、表格列工具与节点画布交互升级（M3）验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chrome for Testing `161.0.8219.4`）。

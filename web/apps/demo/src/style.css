@@ -41,6 +41,12 @@ body {
   flex-direction: column;
 }
 
+@media (max-width: 640px) {
+  .demo-body {
+    flex-direction: column;
+  }
+}
+
 .demo-main {
   flex: 1 1 auto;
   min-width: 0;

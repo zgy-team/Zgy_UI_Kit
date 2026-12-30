@@ -32,6 +32,8 @@ export {
 } from "./composables/useZgyTheme";
 export type { ZgyThemeContext } from "./composables/useZgyTheme";
 export { useReducedMotion } from "./composables/useReducedMotion";
+export { matchesShortcut, useShortcuts } from "./composables/useShortcuts";
+export type { ZShortcutBinding } from "./composables/useShortcuts";
 export { usePointerSpecular } from "./composables/usePointerSpecular";
 export { useSpring } from "./composables/useSpring";
 export type { ZgySpringOptions } from "./composables/useSpring";
@@ -43,7 +45,9 @@ export type { ZgyPerformanceSnapshot, ZgyQualityMode } from "./composables/usePe
 // Base components.
 export { default as ZThemeProvider } from "./components/ZThemeProvider.vue";
 export { default as ZIcon } from "./components/ZIcon.vue";
+export { default as ZKbd } from "./components/ZKbd.vue";
 export { default as ZButton } from "./components/ZButton.vue";
+export { default as ZSplitButton } from "./components/ZSplitButton.vue";
 export { default as ZInput } from "./components/ZInput.vue";
 export { default as ZTextarea } from "./components/ZTextarea.vue";
 export { default as ZNumberInput } from "./components/ZNumberInput.vue";
@@ -81,6 +85,7 @@ export { default as ZSelect } from "./components/ZSelect.vue";
 export { default as ZMenu } from "./components/ZMenu.vue";
 export { default as ZContextMenu } from "./components/ZContextMenu.vue";
 export { default as ZPopover } from "./components/ZPopover.vue";
+export { default as ZConfirmPopover } from "./components/ZConfirmPopover.vue";
 export { default as ZDialog } from "./components/ZDialog.vue";
 export { default as ZDrawer } from "./components/ZDrawer.vue";
 export { default as ZTitleBar } from "./components/ZTitleBar.vue";
@@ -142,7 +147,9 @@ export type {
 // Component prop types.
 export type { ZThemeProviderProps } from "./components/ZThemeProvider.vue";
 export type { ZIconProps } from "./components/ZIcon.vue";
+export type { ZKbdProps } from "./components/ZKbd.vue";
 export type { ZButtonProps, ZButtonSize, ZButtonVariant } from "./components/ZButton.vue";
+export type { ZSplitButtonProps } from "./components/ZSplitButton.vue";
 export type { ZInputProps, ZInputSize, ZInputStatus } from "./components/ZInput.vue";
 export type { ZTextareaProps } from "./components/ZTextarea.vue";
 export type { ZNumberInputProps } from "./components/ZNumberInput.vue";
@@ -171,6 +178,7 @@ export type { ZSelectOption, ZSelectProps } from "./components/ZSelect.vue";
 export type { ZMenuItem, ZMenuProps } from "./components/ZMenu.vue";
 export type { ZContextMenuProps } from "./components/ZContextMenu.vue";
 export type { ZPopoverProps } from "./components/ZPopover.vue";
+export type { ZConfirmPopoverProps } from "./components/ZConfirmPopover.vue";
 export type { ZDialogProps } from "./components/ZDialog.vue";
 export type { ZDrawerProps } from "./components/ZDrawer.vue";
 export type { ZTitleBarProps } from "./components/ZTitleBar.vue";

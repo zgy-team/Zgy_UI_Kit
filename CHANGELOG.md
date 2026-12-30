@@ -1,5 +1,12 @@
 # 更新记录
 
+## 1.16.0 · 双端发布包链路、可编译 Tauri v2 模板、桌面原语、Firefox 跨引擎 E2E 与 Maya 自检脚本（M4）
+- **双端发布包链路（`AGENTS.md` + `docs/release-contract.md`）**：新增 `web/scripts/build-web-release.mjs`（`pnpm --dir web pack:release`），每次正式 Release 同时发布并回校验 Python（`zgy_ui-X.Y.Z.zip` + `zgy-ui-manifest.json`）与 Web（`zgy-ui-tokens-X.Y.Z.tgz`、`zgy-ui-vue-X.Y.Z.tgz`、`zgy-ui-web-manifest.json`）全部 5 个正式资产；`test_release_updater.py` 验证 Python 更新器安全忽略同 Release 的 Web 包。
+- **可编译 Tauri v2 参考模板（`examples/tauri-starter/`）与 CI 门禁**：补齐 `index.html`、`vite.config.ts`、`src/main.ts`、`src-tauri/Cargo.toml`、`build.rs`、`src/lib.rs`、`src/main.rs` 与 `capabilities/default.json`；在 `.github/workflows/ci.yml` 增加 `ubuntu-latest` / `windows-latest` `tauri-starter` 任务（消费打包 `.tgz` 执行前端构建与 `cargo check`）。
+- **高频桌面原语与快捷键底座（`@zgy-ui/vue`）**：新增 `useShortcuts` / `matchesShortcut`（自动跳过输入框焦点、支持 `mod`/`ctrl`/`meta`/`alt`/`shift`）、`ZKbd` 键帽组件、`ZSplitButton` 分离按钮及 `ZConfirmPopover` 行内二次确认浮层；`web/apps/demo/` 与 `check-pack.mjs` 同步接入。
+- **跨引擎 Playwright E2E 与基准升级**：`bench-perf.ts` 新增 20,000 项 `ZVirtualGrid` 挂载与滚动基准；`playwright.config.ts` 新增 Chromium + Firefox 双项目，实测 Firefox 5 主题切换、`Reduced` `8px` / `Minimal` `none` 降级，以及 Chromium `380px` / `740px` 零横向溢出、M4 新控件与 `rAF` 滚动检查。
+- **Maya 2024–2027 实机自检脚本**：新增 `tools/maya_gui_verify.py`（支持真实 Maya `workspaceControl` 停靠窗口及 `--standalone-check` 离屏自检，输出可直接回填 `docs/validation.md` 的 Markdown 报告并校验零全局 QSS 污染）。
+
 ## 1.15.0 · 虚拟网格 `ZVirtualGrid`、工具参数控件、表格列工具与节点画布交互升级（M3）
 - **高密度资产与表格能力**：
   - 新增 `ZVirtualGrid`（二维虚拟化缩略图/卡片网格，支持 20,000 项恒定 DOM 窗口、rAF 合并 `ResizeObserver` 自动列数计算、单选/Ctrl/Shift 多选与方向键/Home/End/Enter 导航，严格保证 `.zgy-vgrid__card` 零 `backdrop-filter`）。

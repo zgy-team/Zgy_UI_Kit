@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import {
   THEMES,
   TOKENS_VERSION,
@@ -11,6 +11,7 @@ import {
   ZCheckbox,
   ZColorPicker,
   ZCommandSearch,
+  ZConfirmPopover,
   ZContextMenu,
   ZDialog,
   ZDivider,
@@ -26,6 +27,7 @@ import {
   ZGraphPort,
   ZInput,
   ZInspector,
+  ZKbd,
   ZLiquidGlass,
   ZList,
   ZLogView,
@@ -39,6 +41,7 @@ import {
   ZSelect,
   ZSkeleton,
   ZSlider,
+  ZSplitButton,
   ZSplitPane,
   ZSidebar,
   ZStatusBar,
@@ -59,6 +62,7 @@ import {
   pushToast,
   selectIdsInRect,
   usePerformanceGuard,
+  useShortcuts,
   type ZBreadcrumbItem,
   type ZCommandSearchItem,
   type ZLogEntry,
@@ -465,19 +469,16 @@ const graphPath = ref<ZBreadcrumbItem[]>([
   { id: "glass", label: "Glass Core" },
 ]);
 
-const onGlobalKeyDown = (e: KeyboardEvent) => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-    e.preventDefault();
-    pickerOpen.value = !pickerOpen.value;
-  }
-};
-
-onMounted(() => {
-  window.addEventListener("keydown", onGlobalKeyDown);
-});
+useShortcuts([
+  {
+    combo: "mod+k",
+    handler: () => {
+      pickerOpen.value = !pickerOpen.value;
+    },
+  },
+]);
 
 onBeforeUnmount(() => {
-  window.removeEventListener("keydown", onGlobalKeyDown);
   if (liveRafId) {
     cancelAnimationFrame(liveRafId);
     liveRafId = 0;
@@ -964,6 +965,30 @@ const swatches = computed(() => {
                   <ZButton variant="danger">Danger</ZButton>
                   <ZButton disabled>Disabled</ZButton>
                   <ZButton loading>Loading</ZButton>
+                  <ZSplitButton
+                    label="Export"
+                    icon="external"
+                    :items="[
+                      { id: 'exp-usd', label: 'Export USD', shortcut: 'U' },
+                      { id: 'exp-json', label: 'Export JSON', shortcut: 'J' },
+                    ]"
+                    @click="pushToast({ title: 'Primary Export triggered', tone: 'success' })"
+                    @select="(item) => pushToast({ title: item.label || item.id, tone: 'info' })"
+                  />
+                  <ZConfirmPopover
+                    title="Clear staged items?"
+                    description="Lightweight inline confirmation without blocking the window."
+                    confirm-label="Clear"
+                    tone="danger"
+                    @confirm="pushToast({ title: 'Cleared', tone: 'warning' })"
+                  >
+                    <ZButton variant="secondary" icon="trash">Clear…</ZButton>
+                  </ZConfirmPopover>
+                </div>
+                <ZDivider />
+                <div class="demo-row">
+                  <ZKbd :keys="['Ctrl', 'K']" />
+                  <span class="demo-label">Open Command Palette via <code>useShortcuts</code></span>
                 </div>
                 <ZDivider />
                 <div class="demo-row">

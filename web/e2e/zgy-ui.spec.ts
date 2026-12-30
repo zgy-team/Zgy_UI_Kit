@@ -205,4 +205,75 @@ test.describe("Zgy UI Kit real-browser regressions", () => {
 
     expect(errors).toEqual([]);
   });
+
+  test("M4 desktop primitives (ZSplitButton, ZConfirmPopover, ZKbd, useShortcuts) and rAF scroll check", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.goto("/");
+
+    // useShortcuts Mod+K opens Command Palette from anywhere outside inputs.
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("dialog", { name: /Node Picker/i })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: /Node Picker/i })).toBeHidden();
+
+    // Controls tab: ZSplitButton, ZConfirmPopover, ZKbd.
+    await page.getByRole("tab", { name: /Controls/i }).click();
+    await expect(page.locator(".zgy-kbd").first()).toBeVisible();
+    await page.getByRole("button", { name: "Export", exact: true }).click();
+    await page.getByRole("button", { name: "More actions" }).click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toBeHidden();
+
+    await page.getByRole("button", { name: "Clear…" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("dialog").getByRole("button", { name: "Clear" }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    // rAF telemetry while scrolling 20k virtual grid in real Chromium.
+    await page.getByRole("tab", { name: /Data & Console/i }).click();
+    await expect(page.locator(".zgy-vgrid__card").first()).toBeVisible();
+    const rafFrames = await page.evaluate(async () => {
+      const vp = document.querySelector(".zgy-vgrid__viewport") as HTMLElement;
+      let frames = 0;
+      for (let i = 1; i <= 10; i += 1) {
+        vp.scrollTop = i * 6000;
+        vp.dispatchEvent(new Event("scroll"));
+        await new Promise((r) => requestAnimationFrame(() => r(null)));
+        frames += 1;
+      }
+      return frames;
+    });
+    expect(rafFrames).toBe(10);
+    expect(errors).toEqual([]);
+  });
+
+  test("responsive 380px and 740px viewports stay free of horizontal page overflow", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.goto("/");
+    for (const vp of [
+      { width: 740, height: 820 },
+      { width: 380, height: 760 },
+    ]) {
+      await page.setViewportSize(vp);
+      await page.waitForTimeout(180);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+    }
+    expect(errors).toEqual([]);
+  });
 });

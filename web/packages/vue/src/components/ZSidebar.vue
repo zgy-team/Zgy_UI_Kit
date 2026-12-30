@@ -204,10 +204,12 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
 }
 
 .zgy-sidebar--horizontal {
+  box-sizing: border-box;
   flex-direction: row;
   align-items: center;
   min-width: 0;
   width: 100%;
+  max-width: 100%;
   padding: var(--zgy-sp-sm);
   overflow-x: auto;
   overflow-y: hidden;
