@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import type { ZgyIconName } from "@zgy-ui/tokens";
 import ZIcon from "../components/ZIcon.vue";
 
@@ -56,6 +56,7 @@ const emit = defineEmits<{
 }>();
 
 const dragging = ref(false);
+let activePointerId: number | null = null;
 let startX = 0;
 let startY = 0;
 let lastX = 0;
@@ -76,6 +77,7 @@ const onHeaderPointerDown = (e: PointerEvent) => {
   if (target?.closest("button")) return;
   e.stopPropagation();
   dragging.value = true;
+  activePointerId = e.pointerId;
   dragEmitted = false;
   startX = lastX = e.clientX;
   lastY = e.clientY;
@@ -84,7 +86,7 @@ const onHeaderPointerDown = (e: PointerEvent) => {
 };
 
 const onHeaderPointerMove = (e: PointerEvent) => {
-  if (!dragging.value) return;
+  if (!dragging.value || activePointerId !== e.pointerId) return;
   const safeScale = props.scale > 0 ? props.scale : 1;
   if (!dragEmitted) {
     const totalMoved = Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY);
@@ -108,13 +110,25 @@ const clearSuppressClick = () => {
   }
 };
 
+onBeforeUnmount(() => {
+  clearSuppressClick();
+});
+
 const onHeaderPointerUp = (e: PointerEvent) => {
-  if (!dragging.value) return;
+  if (!dragging.value || activePointerId !== e.pointerId) return;
   dragging.value = false;
-  (e.currentTarget as HTMLElement)?.releasePointerCapture?.(e.pointerId);
+  activePointerId = null;
+  const el = e.currentTarget as HTMLElement | null;
+  if (el?.hasPointerCapture?.(e.pointerId)) {
+    try {
+      el.releasePointerCapture(e.pointerId);
+    } catch {
+      // Capture may already have been released implicitly.
+    }
+  }
   if (dragEmitted) {
     dragEmitted = false;
-    if (e.type !== "pointercancel") {
+    if (e.type !== "pointercancel" && e.type !== "lostpointercapture") {
       suppressNextClick = true;
       if (suppressClickTimer) clearTimeout(suppressClickTimer);
       suppressClickTimer = window.setTimeout(clearSuppressClick, 0);
@@ -136,6 +150,7 @@ const onKeyDown = (e: KeyboardEvent) => {
   if (e.target !== e.currentTarget || props.disabled) return;
   if (e.key === "Enter" || e.key === " ") {
     e.preventDefault();
+    e.stopPropagation();
     emit("select", props.id, e);
   }
 };
@@ -167,6 +182,7 @@ const onKeyDown = (e: KeyboardEvent) => {
       @pointermove="onHeaderPointerMove"
       @pointerup="onHeaderPointerUp"
       @pointercancel="onHeaderPointerUp"
+      @lostpointercapture="onHeaderPointerUp"
     >
       <ZIcon v-if="icon" :name="icon" :size="14" class="zgy-gnode__icon" />
       <div class="zgy-gnode__titles">

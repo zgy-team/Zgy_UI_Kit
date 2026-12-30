@@ -47,11 +47,29 @@ const onDragLeave = (e: DragEvent) => {
   if (dragDepth.value > 0) dragDepth.value -= 1;
 };
 
+const matchesAccept = (file: File, accept?: string): boolean => {
+  if (!accept || !accept.trim()) return true;
+  const tokens = accept
+    .split(",")
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean);
+  if (tokens.length === 0) return true;
+  const name = file.name.toLowerCase();
+  const mime = (file.type || "").toLowerCase();
+  return tokens.some((token) => {
+    if (token.startsWith(".")) return name.endsWith(token);
+    if (token.endsWith("/*")) return mime.startsWith(token.slice(0, -1));
+    return mime === token;
+  });
+};
+
 const onDrop = (e: DragEvent) => {
   e.preventDefault();
   dragDepth.value = 0;
   if (props.disabled) return;
-  const files = Array.from(e.dataTransfer?.files ?? []);
+  const raw = Array.from(e.dataTransfer?.files ?? []);
+  const filtered = raw.filter((f) => matchesAccept(f, props.accept));
+  const files = props.multiple ? filtered : filtered.slice(0, 1);
   if (files.length > 0) emit("drop-files", files);
 };
 

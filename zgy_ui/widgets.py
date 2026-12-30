@@ -69,6 +69,7 @@ class MotionButton(w.QPushButton):
         custom=liquid and self.isEnabled() and self.icon().isNull() and not self.menu() and not self.isCheckable() and role_name!="disclosure"
         t=theme_for(self);r=c.QRectF(self.rect()).adjusted(1.5,1.5,-1.5,-1.5)
         if not custom:
+            self._optics.clear()
             super().paintEvent(event)
             if not self.isEnabled():return
             p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
@@ -89,10 +90,11 @@ class MotionButton(w.QPushButton):
             if not ghost:
                 p.setBrush(g.QColor(0,0,0,46+int(16*hover)))
                 p.drawRoundedRect(visual.translated(0,1.2),radius,radius)
-            if has_img and backdrop.blurred is not None:
+            frosted=False
+            if has_img:
                 from .liquid import _draw_frosted_bg
-                _draw_frosted_bg(p,self,visual,radius,backdrop)
-            elif not ghost:
+                frosted=_draw_frosted_bg(p,self,visual,radius,backdrop)
+            if not frosted and not ghost:
                 p.setBrush(g.QColor(t["panel"]));p.drawRoundedRect(visual,radius,radius)
             p.restore()
         if primary:

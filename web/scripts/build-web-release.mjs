@@ -76,12 +76,43 @@ function main() {
   if (!/^[0-9a-f]{40}$/.test(revision)) {
     throw new Error(`Invalid commit SHA resolved from ref '${ref}': ${revision}`);
   }
+  const headRevision = execFileSync("git", ["-C", repoRoot, "rev-parse", "HEAD"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
+  if (revision !== headRevision) {
+    throw new Error(
+      `Ref '${ref}' (${revision.slice(0, 8)}) does not match HEAD (${headRevision.slice(0, 8)}); checkout the target commit before packing Web packages.`,
+    );
+  }
+  const dirty = execFileSync("git", ["-C", repoRoot, "status", "--porcelain", "--", "design-tokens", "web"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
+  if (dirty) {
+    throw new Error(`Refusing to pack Web release from dirty design-tokens/ or web/ working tree:\n${dirty}`);
+  }
 
   const tokensPkg = JSON.parse(readFileSync(join(tokensDir, "package.json"), "utf8"));
   const vuePkg = JSON.parse(readFileSync(join(vueDir, "package.json"), "utf8"));
   const canonicalTokens = JSON.parse(readFileSync(join(repoRoot, "design-tokens/tokens.json"), "utf8"));
 
   const version = tokensPkg.version;
+  for (const relPath of [
+    "design-tokens/tokens.json",
+    "web/packages/tokens/package.json",
+    "web/packages/vue/package.json",
+  ]) {
+    const committed = JSON.parse(
+      execFileSync("git", ["-C", repoRoot, "show", `${revision}:${relPath}`], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      }),
+    );
+    if (committed.version !== version) {
+      throw new Error(`Committed version in ${relPath} (${committed.version}) differs from ${version}`);
+    }
+  }
   if (!/^1\.(?:0|[1-9][0-9]{0,3})\.(?:0|[1-9][0-9]{0,3})$/.test(version)) {
     throw new Error(`Release schema 1 expects a strict 1.x.y version, got '${version}'`);
   }

@@ -21,15 +21,19 @@ const emit = defineEmits<{
   change: [page: number];
 }>();
 
-const safePageSize = computed(() => Math.max(1, props.pageSize));
-const pageCount = computed(() => Math.max(1, Math.ceil(Math.max(0, props.total) / safePageSize.value)));
-const currentPage = computed(() => Math.max(1, Math.min(pageCount.value, Math.round(props.page))));
+const safeTotal = computed(() => (Number.isFinite(props.total) ? Math.max(0, props.total) : 0));
+const safePageSize = computed(() => (Number.isFinite(props.pageSize) ? Math.max(1, props.pageSize) : 20));
+const pageCount = computed(() => Math.max(1, Math.ceil(safeTotal.value / safePageSize.value)));
+const currentPage = computed(() => {
+  const raw = Number.isFinite(props.page) ? Math.round(props.page) : 1;
+  return Math.max(1, Math.min(pageCount.value, raw));
+});
 
 const rangeText = computed(() => {
-  if (props.total <= 0) return "0 of 0";
+  if (safeTotal.value <= 0) return "0 of 0";
   const start = (currentPage.value - 1) * safePageSize.value + 1;
-  const end = Math.min(props.total, currentPage.value * safePageSize.value);
-  return `${start}–${end} of ${props.total}`;
+  const end = Math.min(safeTotal.value, currentPage.value * safePageSize.value);
+  return `${start}–${end} of ${safeTotal.value}`;
 });
 
 const pageItems = computed<Array<number | "ellipsis">>(() => {

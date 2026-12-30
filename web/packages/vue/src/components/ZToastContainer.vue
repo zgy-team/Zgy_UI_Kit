@@ -277,4 +277,14 @@ onBeforeUnmount(() => {
   from { transform: scaleX(1); }
   to { transform: scaleX(0); }
 }
+
+[data-zgy-motion="reduced"] .zgy-toast__life,
+[data-zgy-quality="minimal"] .zgy-toast__life {
+  animation: none;
+}
+
+[data-zgy-motion="reduced"] .zgy-toast-move,
+[data-zgy-quality="minimal"] .zgy-toast-move {
+  transition: none;
+}
 </style>

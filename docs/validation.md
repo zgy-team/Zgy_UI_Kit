@@ -1,3 +1,26 @@
+# 1.19.1 `poteto-mode` 全量缺陷审计、先复现后修复验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chromium `161` + Firefox `162.0.1` + WebKit `27.2`）。
+
+## 审计与根因修复摘要
+
+- **先复现后修复**：新增 `web/packages/vue/src/__tests__/poteto-audit-1191.spec.ts`（修复前 13/15 失败命中目标缺陷）与 4 项 Python 复现单测（`tests/test_release_updater.py`、`tests/test_bugfix_regressions.py`，修复前全部按预期失败）。
+- **Web 组合式 API 与交互组件**：`useFocusTrap` LIFO 焦点栈；`ZDrawer`/`ZDialog` 点击背景 `hasActiveOverlay()` LIFO；`ZVirtualGrid` 多选反选与无 `selectedKey` 键盘导航（并修正 Shift 范围锚点）；`ZMultiSelect` 嵌套删除/清空按钮不劫持按键与 `Space` 切换；`ZSegmentedControl`/`ZAccordion` 稳定 key `Map` 引用；`ZColorPicker`/`ZRangeSlider`/`ZTable` 丢捕获清理、禁用中止、步进/最小间距对齐、`pointerType === "mouse"` 守卫与 `[max, max]` 高位让位；`ZMenu`/`ZSplitButton`/`ZContextMenu` `disabled` 自动收起；`useShortcuts` 忽略 `defaultPrevented` 与支持 `mod++`/`mod+plus`；`ZTagInput`、`ZDropZone`、`ZLiquidGlass`、`ZInspector`、`ZPagination`、`ZCodeBlock`、`ZTitleBar`（`data-tauri-drag-region`）、`ZToastContainer`/`ZButton`/`ZSlider` 缩减动效与最小档零过渡。
+- **节点画布、CSS 层叠、令牌与 Demo**：`ZGraphCanvas`（`safeZoom`、中键拖移不吞左键 `canvas-click`、`disabled`/`defaultPrevented`）；`ZGraphNode`/`ZGraphGroup`/`ZGraphPort`/`ZGraphMinimap`（`pointerId`、守卫 `releasePointerCapture`、右键过滤与复用 `computeViewportRect`）；`sync_tokens.py` `minimal` 不透明覆盖令牌（`--zgy-overlay-bg`、`--zgy-status-bar-bg`、`--zgy-glass-brightness: 1`）；`materials.css` 修复 `.zgy-check`/`.zgy-radio`/`.zgy-alert`/液态 `ZGraphNode`/`ZGraphGroup`/`ZTagInput`/`ZMultiSelect`/死选择器 `.zgy-cmd__kbd`/`reduced` `.zgy-btn--ghost:hover`/嵌套扁平重置与 Toast 语义边框；Demo `App.vue` 修复 Shift+框选持久化、高倍率慢拖冻结与 `drillIntoSubgraph`。
+- **Python、发布工具链与 Tauri Starter**：`tools/verify_release_assets.py` 严格校验 `schema`/`version`/`commit`/`sha256`/规范文件名并防路径遍历与符号链接；`tools/maya_gui_verify.py` 保留宿主全局 QSS 并在 `ptr is None` 时 `show()`；`web/scripts/build-web-release.mjs` 强制 `--ref === HEAD`、干净工作区与提交版本一致性；`zgy_ui/widgets.py` & `zgy_ui/liquid.py` 修复无 NumPy `MotionButton` `ensure()` 及全量 `LensCache` 释放；`examples/tauri-starter/` 补齐 `beforeDevCommand`/`beforeBuildCommand` 与 `npx @tauri-apps/cli dev` 文档。
+
+## 自动化验证结果
+
+- `design-tokens/sync_tokens.py && --check`：**PASS**。
+- `pnpm --dir web build` & `check:budgets`：**3 / 3 PASS**（`index.js` `48.88 / 60.00 kB`、`zgy-ui.css` `27.90 / 35.00 kB`、`graph/index.js` `0.29 / 25.00 kB` gzip）。
+- `pnpm --dir web check:pack`：**5 / 5 PASS（0 `DEP0190` 告警）**。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**114 / 114 PASS**（12 个测试文件，4.72s，含全部 15 项 `poteto-audit-1191.spec.ts`）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `134.95 ms` / 切主题 `29.61 ms`；20k `ZList` 滚动 p95 `0.11 ms`（`maxDomRows=22`）；10k `ZLogView` 过滤 p95 `16.58 ms`；100n/150e 拖拽 p95 `2.59 ms`；10k `ZTable` 滚动 p95 `0.03 ms`（`maxDomRows=20`）；20k `ZVirtualGrid` 挂载 `5.25 ms` / 滚动 p95 `0.05 ms`（`maxDomCards=21`）。
+- **Playwright 三引擎 E2E（`pnpm --dir web e2e`）**：**12 / 12 PASS（55.0s，0 错误）** — Chromium（10/10，含 120 项 Issue #1 矩阵与 5 标签页 ARIA 审计）、Firefox `162.0.1`（1/1）、WebKit `27.2`（1/1）。
+- Python 回归（顺序执行）：`unittest` **144 / 144 PASS**（52.348s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**，`tools/maya_gui_verify.py --standalone-check` **PASS**（9 组合零全局 QSS 污染）。
+
+---
+
 # 1.19.0 `ZSegmentedControl`、`ZAccordion`、画布精度修复与 CI 双端发布门禁（M7）验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chromium `161` + Firefox `162.0.1` + WebKit `27.2`）。

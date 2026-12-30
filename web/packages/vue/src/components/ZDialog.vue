@@ -75,6 +75,7 @@ const onConfirm = () => {
 };
 
 const onBackdrop = () => {
+  if (hasActiveOverlay()) return;
   if (props.closeOnBackdrop) onCancel();
 };
 

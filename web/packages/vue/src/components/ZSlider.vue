@@ -439,4 +439,9 @@ const instant = computed(() => dragging.value || themeCtx.effectiveMotionReduced
   color: var(--zgy-muted);
   font-variant-numeric: tabular-nums;
 }
+
+[data-zgy-motion="reduced"] .zgy-slider__thumb,
+[data-zgy-quality="minimal"] .zgy-slider__thumb {
+  transition: none;
+}
 </style>

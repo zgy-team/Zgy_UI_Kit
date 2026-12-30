@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import ZPopover from "./ZPopover.vue";
 
 export interface ZColorPickerProps {
@@ -112,9 +112,21 @@ watch(normalizedValue, (next) => {
   hexDraft.value = next;
   const [r, g, b] = hexToRgb(next);
   const [h, s, v] = rgbToHsv(r, g, b);
-  if (s > 0.001) hue.value = h;
+  if (s > 0.001 && !(h === 0 && hue.value === 360)) hue.value = h;
   sat.value = s;
   val.value = v;
+});
+
+watch(svRef, (el) => {
+  if (!el) svPid = null;
+});
+
+watch(() => props.disabled, (isDisabled) => {
+  if (isDisabled) svPid = null;
+});
+
+onBeforeUnmount(() => {
+  svPid = null;
 });
 
 const rgb = computed(() => hsvToRgb(hue.value, sat.value, val.value));
@@ -148,18 +160,32 @@ const updateSvFromPointer = (e: PointerEvent) => {
 };
 
 const onSvDown = (e: PointerEvent) => {
+  if (props.disabled || e.button !== 0) return;
   svPid = e.pointerId;
   (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
   updateSvFromPointer(e);
 };
 
 const onSvMove = (e: PointerEvent) => {
-  if (svPid !== e.pointerId) return;
+  if (props.disabled || svPid !== e.pointerId) return;
+  if (e.pointerType === "mouse" && e.buttons === 0) {
+    svPid = null;
+    return;
+  }
   updateSvFromPointer(e);
 };
 
 const onSvUp = (e: PointerEvent) => {
-  if (svPid === e.pointerId) svPid = null;
+  if (svPid !== e.pointerId) return;
+  const el = e.currentTarget as HTMLElement | null;
+  if (el?.hasPointerCapture?.(e.pointerId)) {
+    el.releasePointerCapture(e.pointerId);
+  }
+  svPid = null;
+};
+
+const onSvLostCapture = () => {
+  svPid = null;
 };
 
 const onSvKeyDown = (e: KeyboardEvent) => {
@@ -246,6 +272,7 @@ const thumbStyle = computed(() => ({
           @pointermove="onSvMove"
           @pointerup="onSvUp"
           @pointercancel="onSvUp"
+          @lostpointercapture="onSvLostCapture"
           @keydown="onSvKeyDown"
         >
           <span class="zgy-color__sv-white" />

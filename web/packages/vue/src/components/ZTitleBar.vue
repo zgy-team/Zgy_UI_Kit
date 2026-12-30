@@ -69,8 +69,8 @@ const hasControls = computed(() => props.showMinimize || props.showMaximize || p
 
     <div class="zgy-titlebar__leading" :data-tauri-drag-region="dragAttr">
       <slot name="leading">
-        <span v-if="title" class="zgy-titlebar__title">{{ title }}</span>
-        <span v-if="subtitle" class="zgy-titlebar__subtitle">{{ subtitle }}</span>
+        <span v-if="title" class="zgy-titlebar__title" :data-tauri-drag-region="dragAttr">{{ title }}</span>
+        <span v-if="subtitle" class="zgy-titlebar__subtitle" :data-tauri-drag-region="dragAttr">{{ subtitle }}</span>
       </slot>
     </div>
 

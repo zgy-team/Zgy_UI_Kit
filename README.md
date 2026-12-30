@@ -9,7 +9,7 @@
 为独立桌面软件（优先 **Vue 3 + TypeScript / Tauri**）与传统 Python/DCC 工具（**PySide2 / PySide6**）提供统一设计令牌、克制磨砂玻璃与精致扁平主题。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.19.0-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.19.1-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Web](https://img.shields.io/badge/Web-Vue%203%20%7C%20TypeScript-4D78A8)](docs/web-guide.md)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#python--pyside-快速开始)
 
@@ -76,7 +76,7 @@ import { ZThemeProvider, ZCard, ZButton } from "@zgy-ui/vue";
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本（无 Node / Web 依赖）：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.19.0"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.19.1"
 ```
 
 ```python
@@ -97,6 +97,7 @@ window.show()
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **1.19.1** | `poteto-mode` 全量缺陷审计先复现后修复 29 项根因：修复嵌套模态 `Tab` 劫持、抽屉/弹窗点击背景 LIFO、`ZVirtualGrid` 多选反选与无 `selectedKey` 键盘、`ZMultiSelect` 子按钮按键、`ZSegmentedControl`/`ZAccordion` 重排 `:ref`、`ZColorPicker`/`ZRangeSlider`/`ZTable` 指针释放与边界、`ZSplitButton`/`ZContextMenu` 禁用关菜单、`useShortcuts` `defaultPrevented`/`+`、`ZTagInput`/`ZDropZone`/`ZLiquidGlass`/`ZInspector`/`ZPagination`/`ZCodeBlock`/`ZTitleBar`、`ZGraphCanvas`/`ZGraphNode`/`ZGraphGroup`/`ZGraphPort`/`ZGraphMinimap`、CSS `checkbox`/`alert`/`gnode`/`ggroup`/`cmd__kbd`/`ghost:hover`/`minimal` 不透明令牌/嵌套扁平隔离、`verify_release_assets.py` 路径遍历与 schema 校验、`maya_gui_verify.py` 宿主 QSS 兼容、`build-web-release.mjs` `--ref`/脏树校验、Python `MotionButton` 无 NumPy 磨砂与全量 `LensCache` 释放及 `tauri-starter` `beforeDev/BuildCommand` |
 | **1.19.0** | 新增 **`ZSegmentedControl`**（`role="radiogroup"` 弹簧滑动分段切换）与 **`ZAccordion`**（受控/非受控手风琴折叠容器，全库达 57 个组件）；修复 `ZGraphMinimap` `xMidYMid meet` letterbox 坐标偏移与 `ZGraphCanvas` `deltaY === 0` 横向滚轮误缩放；`ZGraphCanvas` 新增 `centerOn` 与 `+`/`=`/`-` 快捷键，`geometry.ts` 新增 `snapToGrid` / `snapPointToGrid` / `computeViewportRect`；CI `web` 任务补齐双端 5 资产联合校验（`verify_release_assets.py`） |
 | **1.18.2** | 修复 Issue #1：`materials.css` 统一 `reduced` 覆写严格限定到液态主题，并移除 `ZGraphCanvas` / `ZGraphGroup` / `ZGraphMinimap` 的无条件 scoped `backdrop-filter`，新增 5×3×8=120 项真浏览器 `getComputedStyle` 矩阵校验 |
 | **1.18.1** | 修复 `ZGraphCanvas` 放大后节点文字发虚（移除常驻 `will-change: transform`、改用 2D `translate`）与 `ZGraphPort` 长类型标签挤压端口名 |

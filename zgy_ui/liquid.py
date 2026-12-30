@@ -366,8 +366,10 @@ class LiquidButton(w.QAbstractButton):
         t=theme_for(self)
         r=c.QRectF(self.rect()).adjusted(1.5,1.5,-1.5,-1.5)
         radius=min(7.0,r.height()/2)
-        if self.isEnabled():
+        if self.isEnabled() and quality_tier(self)!="minimal":
             self._lens.sample(r,radius,readable=True)
+        else:
+            self._lens.clear()
         p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
         p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
         surface=surface_rect(r,self._interaction)
@@ -448,6 +450,7 @@ class LiquidSwitch(w.QCheckBox):
         pos=max(0.,min(1.,self._position.value));enabled=self.isEnabled()
         from .theme import is_liquid
         if not is_liquid(self):
+            self._track.clear();self._left.clear();self._right.clear()
             from .motion import blend
             if not enabled:
                 track_fill=g.QColor(t["input"]);track_fill.setAlpha(185)
@@ -473,8 +476,10 @@ class LiquidSwitch(w.QCheckBox):
                        g.QFontMetrics(self.font()).elidedText(self.text(),c.Qt.ElideRight,max(0,self.width()-66)))
             p.end();return
         # Frosted glass switch: calm dark track, muted accent ON, matte-white knob.
-        if enabled:
+        if enabled and quality_tier(self)!="minimal":
             self._track.sample(track,12,readable=True)
+        else:
+            self._track.clear();self._left.clear();self._right.clear()
         p.setPen(c.Qt.NoPen)
         neutral=g.QColor(14,15,18,int(175*(1-pos)))
         accent=g.QColor(t["accent"]);accent.setAlpha(int(225*pos*(1 if enabled else .28)))
@@ -589,6 +594,9 @@ class LiquidSegments(w.QWidget):
         liquid_active=is_liquid(self) and quality_tier(self)!="minimal"
         if liquid_active and self.isEnabled():
             self._track.sample(r,tray_rad,readable=True)
+        else:
+            self._track.clear()
+            for cache in self._endpoint_caches:cache.clear()
         p.setPen(c.Qt.NoPen)
         backdrop=backdrop_for(self)
         has_img=bool(liquid_active and backdrop and backdrop._content_image is not None)
@@ -898,14 +906,17 @@ class LiquidComboBox(w.QComboBox):
     def paintEvent(self,event):
         from .theme import is_liquid
         if self.isEditable() or not is_liquid(self):
+            self._lens.clear()
             super().paintEvent(event);return
         t=theme_for(self)
         p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
         p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
         r=c.QRectF(self.rect()).adjusted(1,1,-1,-1)
         radius=min(7.0,r.height()/2)
-        if self.isEnabled():
+        if self.isEnabled() and quality_tier(self)!="minimal":
             self._lens.sample(r,radius,readable=True)
+        else:
+            self._lens.clear()
         p.setPen(c.Qt.NoPen)
         visual=surface_rect(r,self._interaction)
         backdrop=backdrop_for(self)

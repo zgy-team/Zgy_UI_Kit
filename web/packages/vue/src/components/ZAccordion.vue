@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import type { ZgyIconName } from "@zgy-ui/tokens";
 import { useZgyId } from "../composables/useId";
 import ZBadge from "./ZBadge.vue";
@@ -34,7 +34,15 @@ const emit = defineEmits<{
 
 const baseId = useZgyId("zgy-acc");
 const internalOpen = ref<string[]>([]);
-const triggerRefs = ref<Array<HTMLButtonElement | null>>([]);
+const triggerEls = new Map<string, HTMLButtonElement>();
+const setTriggerRef = (id: string, el: unknown) => {
+  if (el instanceof HTMLButtonElement) triggerEls.set(id, el);
+  else triggerEls.delete(id);
+};
+
+onBeforeUnmount(() => {
+  triggerEls.clear();
+});
 
 const openIds = computed<string[]>(() =>
   props.modelValue !== undefined ? props.modelValue : internalOpen.value,
@@ -78,7 +86,7 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
   else return;
 
   e.preventDefault();
-  triggerRefs.value[enabled[target].i]?.focus();
+  triggerEls.get(enabled[target].item.id)?.focus();
 };
 </script>
 
@@ -96,7 +104,7 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
       <div class="zgy-accordion__header">
         <button
           :id="headerId(item.id)"
-          :ref="(el) => (triggerRefs[idx] = el as HTMLButtonElement | null)"
+          :ref="(el) => setTriggerRef(item.id, el)"
           type="button"
           class="zgy-accordion__trigger"
           :aria-expanded="isItemOpen(item.id) ? 'true' : 'false'"

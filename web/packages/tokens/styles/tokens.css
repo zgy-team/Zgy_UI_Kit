@@ -492,8 +492,11 @@
   --zgy-glass-blur: 0px;
   --zgy-glass-saturate: 100%;
   --zgy-glass-grain-opacity: 0;
+  --zgy-glass-brightness: 1;
   --zgy-glass-surface: var(--zgy-surface);
   --zgy-glass-surface-strong: var(--zgy-panel);
+  --zgy-overlay-bg: var(--zgy-panel);
+  --zgy-status-bar-bg: var(--zgy-surface);
   --zgy-glass-specular: transparent;
   --zgy-glass-caustic: transparent;
   --zgy-dur-press: 0ms;

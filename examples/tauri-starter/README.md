@@ -9,9 +9,10 @@ Reference template for hosting `@zgy-ui/vue` inside a frameless Tauri v2 desktop
 Install `@zgy-ui/tokens` and `@zgy-ui/vue` from the GitHub Release `.tgz` packages (or build them locally with `pnpm --dir web pack:release -- --ref HEAD --output ./release-dist`):
 
 ```bash
-npm install ./release-dist/zgy-ui-tokens-1.19.0.tgz ./release-dist/zgy-ui-vue-1.19.0.tgz
+npm install ./release-dist/zgy-ui-tokens-1.19.1.tgz ./release-dist/zgy-ui-vue-1.19.1.tgz
 npm run build        # Vite frontend bundle -> dist/
 cargo check --manifest-path src-tauri/Cargo.toml
 # With Tauri CLI installed:
-npx tauri dev
+npx @tauri-apps/cli dev
+# or: cargo tauri dev
 ```

@@ -34,7 +34,7 @@ const props = withDefaults(defineProps<ZVirtualGridProps<T>>(), {
 });
 
 const emit = defineEmits<{
-  "update:selectedKey": [key: string | number];
+  "update:selectedKey": [key: string | number | null];
   "update:selectedKeys": [keys: Array<string | number>];
   select: [item: T, index: number];
   activate: [item: T, index: number];
@@ -147,7 +147,10 @@ const resolveKey = (item: T, index: number): string | number => {
 };
 
 const selectedSet = computed(() => {
-  const set = new Set<string | number>(props.multiple ? props.selectedKeys : []);
+  if (props.multiple) {
+    return new Set<string | number>(props.selectedKeys);
+  }
+  const set = new Set<string | number>();
   if (props.selectedKey !== null && props.selectedKey !== undefined) {
     set.add(props.selectedKey);
   }
@@ -196,29 +199,34 @@ const emitSelection = (index: number, event?: MouseEvent) => {
   const item = props.items[index];
   if (!item) return;
   const key = resolveKey(item, index);
+  const prevAnchor = lastAnchorIndex;
+  lastAnchorIndex = index;
   if (props.multiple) {
-    if (event?.shiftKey && lastAnchorIndex >= 0 && lastAnchorIndex < props.items.length) {
-      const a = Math.min(lastAnchorIndex, index);
-      const b = Math.max(lastAnchorIndex, index);
+    if (event?.shiftKey && prevAnchor >= 0 && prevAnchor < props.items.length) {
+      const a = Math.min(prevAnchor, index);
+      const b = Math.max(prevAnchor, index);
       const rangeKeys: Array<string | number> = [];
       for (let i = a; i <= b; i += 1) {
         rangeKeys.push(resolveKey(props.items[i], i));
       }
+      lastAnchorIndex = prevAnchor;
       emit("update:selectedKeys", rangeKeys);
+      emit("update:selectedKey", key);
     } else if (event && (event.ctrlKey || event.metaKey)) {
       const next = new Set(props.selectedKeys);
-      if (next.has(key)) next.delete(key);
+      const removed = next.has(key);
+      if (removed) next.delete(key);
       else next.add(key);
-      emit("update:selectedKeys", [...next]);
-      lastAnchorIndex = index;
+      const nextArr = [...next];
+      emit("update:selectedKeys", nextArr);
+      emit("update:selectedKey", removed ? (nextArr.length > 0 ? nextArr[nextArr.length - 1] : null) : key);
     } else {
       emit("update:selectedKeys", [key]);
-      lastAnchorIndex = index;
+      emit("update:selectedKey", key);
     }
   } else {
-    lastAnchorIndex = index;
+    emit("update:selectedKey", key);
   }
-  emit("update:selectedKey", key);
   emit("select", item, index);
 };
 
@@ -252,7 +260,15 @@ const onKeyDown = (e: KeyboardEvent) => {
   }
   const count = props.items.length;
   if (count === 0) return;
-  const current = props.items.findIndex((item, i) => resolveKey(item, i) === props.selectedKey);
+  let current = props.items.findIndex((item, i) => resolveKey(item, i) === props.selectedKey);
+  if (current < 0 && props.multiple) {
+    if (lastAnchorIndex >= 0 && lastAnchorIndex < count) {
+      current = lastAnchorIndex;
+    } else if (props.selectedKeys.length > 0) {
+      const lastKey = props.selectedKeys[props.selectedKeys.length - 1];
+      current = props.items.findIndex((item, i) => resolveKey(item, i) === lastKey);
+    }
+  }
   if (e.key === "Enter" && current >= 0) {
     e.preventDefault();
     activateIndex(current);

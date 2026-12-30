@@ -49,10 +49,19 @@ const emit = defineEmits<{
 const rootRef = ref<HTMLElement | null>(null);
 const spaceHeld = ref(false);
 const panning = ref(false);
-let panStart: { pid: number; cx: number; cy: number; ox: number; oy: number } | null = null;
+let panStart: { pid: number; button: number; cx: number; cy: number; ox: number; oy: number } | null = null;
 let panMoved = false;
+let suppressClick = false;
+let suppressClickTimer = 0;
 
-const clampZoom = (z: number) => Math.max(props.minZoom, Math.min(props.maxZoom, Number(z.toFixed(3))));
+const safeZoom = () => (Number.isFinite(props.zoom) && props.zoom > 0 ? props.zoom : 1);
+const safeMinZoom = () => Math.max(0.05, Number.isFinite(props.minZoom) ? props.minZoom : 0.25);
+const clampZoom = (z: number) => {
+  const minZ = safeMinZoom();
+  const maxZ = Math.max(minZ, Number.isFinite(props.maxZoom) ? props.maxZoom : 2.5);
+  const val = Number.isFinite(z) ? z : 1;
+  return Math.max(minZ, Math.min(maxZ, Number(val.toFixed(3))));
+};
 
 const commitViewport = (nx: number, ny: number, nz: number) => {
   const rx = Math.round(nx * 100) / 100;
@@ -65,31 +74,33 @@ const commitViewport = (nx: number, ny: number, nz: number) => {
 };
 
 const clientToCanvas = (clientX: number, clientY: number) => {
+  const z = safeZoom();
   const r = rootRef.value?.getBoundingClientRect();
   const lx = r ? clientX - r.left : clientX;
   const ly = r ? clientY - r.top : clientY;
   return {
-    x: (lx - props.x) / props.zoom,
-    y: (ly - props.y) / props.zoom,
+    x: (lx - props.x) / z,
+    y: (ly - props.y) / z,
   };
 };
 
 const zoomAround = (nextZoom: number, pivotLocalX: number, pivotLocalY: number) => {
+  const curZ = safeZoom();
   const clamped = clampZoom(nextZoom);
-  if (clamped === props.zoom) return;
-  const wx = (pivotLocalX - props.x) / props.zoom;
-  const wy = (pivotLocalY - props.y) / props.zoom;
+  if (clamped === props.zoom && curZ === props.zoom) return;
+  const wx = (pivotLocalX - props.x) / curZ;
+  const wy = (pivotLocalY - props.y) / curZ;
   commitViewport(pivotLocalX - wx * clamped, pivotLocalY - wy * clamped, clamped);
 };
 
 const zoomIn = () => {
   const el = rootRef.value;
-  zoomAround(props.zoom * 1.2, el ? el.clientWidth / 2 : 0, el ? el.clientHeight / 2 : 0);
+  zoomAround(safeZoom() * 1.2, el ? el.clientWidth / 2 : 0, el ? el.clientHeight / 2 : 0);
 };
 
 const zoomOut = () => {
   const el = rootRef.value;
-  zoomAround(props.zoom / 1.2, el ? el.clientWidth / 2 : 0, el ? el.clientHeight / 2 : 0);
+  zoomAround(safeZoom() / 1.2, el ? el.clientWidth / 2 : 0, el ? el.clientHeight / 2 : 0);
 };
 
 const resetView = () => commitViewport(0, 0, 1);
@@ -112,7 +123,7 @@ const centerOn = (canvasX: number, canvasY: number, targetZoom?: number) => {
   const el = rootRef.value;
   const cw = el?.clientWidth || 760;
   const ch = el?.clientHeight || 420;
-  const nextZoom = targetZoom !== undefined ? clampZoom(targetZoom) : props.zoom;
+  const nextZoom = targetZoom !== undefined ? clampZoom(targetZoom) : safeZoom();
   commitViewport(cw / 2 - canvasX * nextZoom, ch / 2 - canvasY * nextZoom, nextZoom);
 };
 
@@ -124,7 +135,15 @@ const onWheel = (e: WheelEvent) => {
   const lx = r ? e.clientX - r.left : e.clientX;
   const ly = r ? e.clientY - r.top : e.clientY;
   const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-  zoomAround(props.zoom * factor, lx, ly);
+  zoomAround(safeZoom() * factor, lx, ly);
+};
+
+const clearSuppressClick = () => {
+  suppressClick = false;
+  if (suppressClickTimer) {
+    clearTimeout(suppressClickTimer);
+    suppressClickTimer = 0;
+  }
 };
 
 const onPointerDown = (e: PointerEvent) => {
@@ -134,7 +153,7 @@ const onPointerDown = (e: PointerEvent) => {
   e.preventDefault();
   panning.value = true;
   panMoved = false;
-  panStart = { pid: e.pointerId, cx: e.clientX, cy: e.clientY, ox: props.x, oy: props.y };
+  panStart = { pid: e.pointerId, button: e.button, cx: e.clientX, cy: e.clientY, ox: props.x, oy: props.y };
   (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
 };
 
@@ -143,18 +162,29 @@ const onPointerMove = (e: PointerEvent) => {
   const dx = e.clientX - panStart.cx;
   const dy = e.clientY - panStart.cy;
   if (Math.abs(dx) >= 2 || Math.abs(dy) >= 2) panMoved = true;
-  commitViewport(panStart.ox + dx, panStart.oy + dy, props.zoom);
+  commitViewport(panStart.ox + dx, panStart.oy + dy, safeZoom());
 };
 
 const endPan = (e: PointerEvent) => {
   if (!panStart || panStart.pid !== e.pointerId) return;
+  const el = e.currentTarget as HTMLElement | null;
+  if (el?.hasPointerCapture?.(e.pointerId)) {
+    el.releasePointerCapture(e.pointerId);
+  }
+  const wasPrimaryMoved = panStart.button === 0 && e.type !== "pointercancel" && e.type !== "lostpointercapture" && panMoved;
   panStart = null;
+  panMoved = false;
   panning.value = false;
+  if (wasPrimaryMoved) {
+    suppressClick = true;
+    if (suppressClickTimer) clearTimeout(suppressClickTimer);
+    suppressClickTimer = window.setTimeout(clearSuppressClick, 0);
+  }
 };
 
 const onClick = (e: MouseEvent) => {
-  if (panMoved) {
-    panMoved = false;
+  if (suppressClick) {
+    clearSuppressClick();
     return;
   }
   const target = e.target as HTMLElement | null;
@@ -164,6 +194,7 @@ const onClick = (e: MouseEvent) => {
 };
 
 const onKeyDown = (e: KeyboardEvent) => {
+  if (props.disabled || e.defaultPrevented) return;
   const root = rootRef.value;
   if (!root) return;
   const active = document.activeElement;
@@ -212,6 +243,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  clearSuppressClick();
   if (typeof window !== "undefined") {
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
@@ -221,7 +253,7 @@ onBeforeUnmount(() => {
 
 const containerStyle = computed(() => {
   const h = typeof props.height === "number" ? `${props.height}px` : props.height;
-  const step = Math.max(8, props.gridSize * props.zoom);
+  const step = Math.max(8, props.gridSize * safeZoom());
   return {
     height: h,
     backgroundSize: `${step}px ${step}px`,
@@ -230,7 +262,7 @@ const containerStyle = computed(() => {
 });
 
 const stageStyle = computed(() => ({
-  transform: `translate(${props.x}px, ${props.y}px) scale(${props.zoom})`,
+  transform: `translate(${props.x}px, ${props.y}px) scale(${safeZoom()})`,
 }));
 
 defineExpose({ zoomIn, zoomOut, resetView, fitToBounds, centerOn, clientToCanvas });
@@ -257,6 +289,7 @@ defineExpose({ zoomIn, zoomOut, resetView, fitToBounds, centerOn, clientToCanvas
     @pointermove="onPointerMove"
     @pointerup="endPan"
     @pointercancel="endPan"
+    @lostpointercapture="endPan"
     @click="onClick"
   >
     <div class="zgy-gcanvas__stage" :style="stageStyle">

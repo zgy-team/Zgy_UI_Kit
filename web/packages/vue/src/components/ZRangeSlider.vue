@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 
 export interface ZRangeSliderProps {
   modelValue: [number, number];
@@ -33,14 +33,20 @@ const trackRef = ref<HTMLElement | null>(null);
 let activeThumb: 0 | 1 | null = null;
 let activePid: number | null = null;
 
-const span = computed(() => Math.max(0.0001, props.max - props.min));
+const safeStep = computed(() => (Number.isFinite(props.step) && props.step > 0 ? props.step : 1));
+const safeMin = computed(() => (Number.isFinite(props.min) ? props.min : 0));
+const safeMax = computed(() => (Number.isFinite(props.max) && props.max >= safeMin.value ? props.max : safeMin.value));
+const span = computed(() => Math.max(0.0001, safeMax.value - safeMin.value));
 
-const snap = (raw: number) => {
-  const step = props.step > 0 ? props.step : 1;
-  const clamped = Math.max(props.min, Math.min(props.max, raw));
-  const snapped = props.min + Math.round((clamped - props.min) / step) * step;
+const snap = (raw: number, mode: "round" | "floor" | "ceil" = "round") => {
+  const step = safeStep.value;
+  const fallback = Number.isFinite(raw) ? raw : safeMin.value;
+  const clamped = Math.max(safeMin.value, Math.min(safeMax.value, fallback));
+  const rawSteps = (clamped - safeMin.value) / step;
+  const steps = mode === "floor" ? Math.floor(rawSteps + 1e-9) : mode === "ceil" ? Math.ceil(rawSteps - 1e-9) : Math.round(rawSteps);
+  const snapped = safeMin.value + steps * step;
   const decimals = (String(step).split(".")[1] ?? "").length;
-  return Number(Math.max(props.min, Math.min(props.max, snapped)).toFixed(decimals));
+  return Number(Math.max(safeMin.value, Math.min(safeMax.value, snapped)).toFixed(decimals));
 };
 
 const normalized = computed<[number, number]>(() => {
@@ -51,20 +57,21 @@ const normalized = computed<[number, number]>(() => {
   return [lo, Math.max(lo, hi)];
 });
 
-const loPct = computed(() => ((normalized.value[0] - props.min) / span.value) * 100);
-const hiPct = computed(() => ((normalized.value[1] - props.min) / span.value) * 100);
+const loPct = computed(() => ((normalized.value[0] - safeMin.value) / span.value) * 100);
+const hiPct = computed(() => ((normalized.value[1] - safeMin.value) / span.value) * 100);
 
 const display = (v: number) => (props.formatValue ? props.formatValue(v) : String(v));
 
 const updateThumb = (thumb: 0 | 1, rawValue: number, emitChange: boolean) => {
-  const gap = Math.max(0, props.minGap);
+  if (props.disabled) return;
+  const gap = Math.max(0, Number.isFinite(props.minGap) ? props.minGap : 0);
   let [lo, hi] = normalized.value;
   if (thumb === 0) {
-    lo = Math.min(snap(rawValue), hi - gap);
-    lo = Math.max(props.min, lo);
+    const maxLo = snap(hi - gap, "floor");
+    lo = Math.max(safeMin.value, Math.min(snap(rawValue), maxLo));
   } else {
-    hi = Math.max(snap(rawValue), lo + gap);
-    hi = Math.min(props.max, hi);
+    const minHi = snap(lo + gap, "ceil");
+    hi = Math.min(safeMax.value, Math.max(snap(rawValue), minHi));
   }
   const next: [number, number] = [lo, hi];
   emit("update:modelValue", next);
@@ -73,24 +80,45 @@ const updateThumb = (thumb: 0 | 1, rawValue: number, emitChange: boolean) => {
 
 const valueFromPointer = (e: PointerEvent) => {
   const el = trackRef.value;
-  if (!el) return props.min;
+  if (!el) return safeMin.value;
   const r = el.getBoundingClientRect();
   const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
-  return props.min + ratio * span.value;
+  return safeMin.value + ratio * span.value;
 };
 
+const releaseCapture = (pid: number | null) => {
+  const el = trackRef.value;
+  if (pid !== null && el?.hasPointerCapture?.(pid)) {
+    el.releasePointerCapture(pid);
+  }
+};
+
+const cancelDrag = () => {
+  releaseCapture(activePid);
+  activeThumb = null;
+  activePid = null;
+};
+
+watch(() => props.disabled, (isDisabled) => {
+  if (isDisabled) cancelDrag();
+});
+
+onBeforeUnmount(() => {
+  cancelDrag();
+});
+
 const onTrackDown = (e: PointerEvent) => {
-  if (props.disabled) return;
+  if (props.disabled || e.button !== 0) return;
   const val = valueFromPointer(e);
   const [lo, hi] = normalized.value;
-  activeThumb = Math.abs(val - lo) <= Math.abs(val - hi) ? 0 : 1;
+  activeThumb = lo === hi && hi >= safeMax.value ? 0 : Math.abs(val - lo) <= Math.abs(val - hi) ? 0 : 1;
   activePid = e.pointerId;
   (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
   updateThumb(activeThumb, val, false);
 };
 
 const onThumbDown = (thumb: 0 | 1, e: PointerEvent) => {
-  if (props.disabled) return;
+  if (props.disabled || e.button !== 0) return;
   e.stopPropagation();
   activeThumb = thumb;
   activePid = e.pointerId;
@@ -98,26 +126,27 @@ const onThumbDown = (thumb: 0 | 1, e: PointerEvent) => {
 };
 
 const onPointerMove = (e: PointerEvent) => {
-  if (activeThumb === null || activePid !== e.pointerId) return;
+  if (props.disabled || activeThumb === null || activePid !== e.pointerId) return;
   updateThumb(activeThumb, valueFromPointer(e), false);
 };
 
 const onPointerUp = (e: PointerEvent) => {
   if (activeThumb === null || activePid !== e.pointerId) return;
-  emit("change", normalized.value);
+  releaseCapture(activePid);
+  if (!props.disabled) emit("change", normalized.value);
   activeThumb = null;
   activePid = null;
 };
 
 const onThumbKeyDown = (thumb: 0 | 1, e: KeyboardEvent) => {
   if (props.disabled) return;
-  const step = props.step * (e.shiftKey ? 10 : 1);
+  const step = safeStep.value * (e.shiftKey ? 10 : 1);
   const current = normalized.value[thumb];
   let next: number | null = null;
   if (e.key === "ArrowRight" || e.key === "ArrowUp") next = current + step;
   else if (e.key === "ArrowLeft" || e.key === "ArrowDown") next = current - step;
-  else if (e.key === "Home") next = thumb === 0 ? props.min : normalized.value[0] + props.minGap;
-  else if (e.key === "End") next = thumb === 1 ? props.max : normalized.value[1] - props.minGap;
+  else if (e.key === "Home") next = thumb === 0 ? safeMin.value : normalized.value[0] + props.minGap;
+  else if (e.key === "End") next = thumb === 1 ? safeMax.value : normalized.value[1] - props.minGap;
   if (next === null) return;
   e.preventDefault();
   updateThumb(thumb, next, true);
@@ -137,7 +166,8 @@ const onThumbKeyDown = (thumb: 0 | 1, e: KeyboardEvent) => {
       @pointerdown="onTrackDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
-      @pointercancel="onPointerUp"
+      @pointercancel="cancelDrag"
+      @lostpointercapture="cancelDrag"
     >
       <div class="zgy-range__rail" />
       <div
@@ -148,10 +178,10 @@ const onThumbKeyDown = (thumb: 0 | 1, e: KeyboardEvent) => {
         type="button"
         role="slider"
         class="zgy-range__thumb"
-        :style="{ left: `${loPct}%` }"
+        :style="{ left: `${loPct}%`, zIndex: normalized[0] === normalized[1] && normalized[1] >= safeMax ? 3 : 2 }"
         :disabled="disabled"
         :aria-label="`${ariaLabel} minimum`"
-        :aria-valuemin="min"
+        :aria-valuemin="safeMin"
         :aria-valuemax="normalized[1] - minGap"
         :aria-valuenow="normalized[0]"
         @pointerdown="onThumbDown(0, $event)"
@@ -161,11 +191,11 @@ const onThumbKeyDown = (thumb: 0 | 1, e: KeyboardEvent) => {
         type="button"
         role="slider"
         class="zgy-range__thumb"
-        :style="{ left: `${hiPct}%` }"
+        :style="{ left: `${hiPct}%`, zIndex: 2 }"
         :disabled="disabled"
         :aria-label="`${ariaLabel} maximum`"
         :aria-valuemin="normalized[0] + minGap"
-        :aria-valuemax="max"
+        :aria-valuemax="safeMax"
         :aria-valuenow="normalized[1]"
         @pointerdown="onThumbDown(1, $event)"
         @keydown="onThumbKeyDown(1, $event)"

@@ -52,6 +52,7 @@ const close = () => {
 };
 
 const onBackdrop = () => {
+  if (hasActiveOverlay()) return;
   if (props.closeOnBackdrop) close();
 };
 

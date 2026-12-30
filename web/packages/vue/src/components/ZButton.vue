@@ -262,6 +262,11 @@ const onClick = (event: MouseEvent) => {
   animation-duration: 2.4s;
 }
 
+[data-zgy-motion="reduced"] .zgy-btn,
+[data-zgy-quality="minimal"] .zgy-btn {
+  transition: none;
+}
+
 @keyframes zgy-spin {
   to {
     transform: rotate(360deg);

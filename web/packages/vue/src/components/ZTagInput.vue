@@ -88,12 +88,14 @@ const onKeyDown = (e: KeyboardEvent) => {
 };
 
 const onInput = (e: Event) => {
-  const val = (e.target as HTMLInputElement).value;
+  const input = e.target as HTMLInputElement;
+  const val = input.value;
   if (props.delimiter && val.includes(props.delimiter)) {
     const parts = val.split(props.delimiter);
     const tail = parts.pop() ?? "";
     addMany(parts.join(props.delimiter));
     draft.value = tail;
+    input.value = tail;
   } else {
     draft.value = val;
   }
@@ -104,8 +106,12 @@ const onPaste = (e: ClipboardEvent) => {
   const text = e.clipboardData?.getData("text") ?? "";
   if (props.delimiter && text.includes(props.delimiter)) {
     e.preventDefault();
-    addMany(text);
-    draft.value = "";
+    const combined = `${draft.value}${text}`;
+    const parts = combined.split(props.delimiter);
+    const tail = parts.pop() ?? "";
+    addMany(parts.join(props.delimiter));
+    draft.value = tail;
+    if (inputRef.value) inputRef.value.value = tail;
   }
 };
 

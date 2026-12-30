@@ -475,4 +475,51 @@ print("BINDING_POLICY_OK")
             self.assertIn("BINDING_POLICY_OK",r.stdout)
 
 
+    def test_verify_release_assets_rejects_traversal_and_invalid_manifest_fields(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("verify_release_assets", PROJECT / "tools" / "verify_release_assets.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        readme = PROJECT / "README.md"
+        raw = readme.read_bytes()
+        sha = hashlib.sha256(raw).hexdigest()
+        size = len(raw)
+
+        # Case 1: path traversal archive pointing outside release_dir
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            (td / "zgy-ui-manifest.json").write_text(json.dumps({
+                "schema": 1, "version": "1.19.1", "commit": "a" * 40,
+                "archive": str(readme.resolve()), "size": size, "sha256": sha,
+            }), encoding="utf-8")
+            (td / "zgy-ui-web-manifest.json").write_text(json.dumps({
+                "schema": 1, "version": "1.19.1", "commit": "a" * 40,
+                "packages": {
+                    "@zgy-ui/tokens": {"archive": str(readme.resolve()), "size": size, "sha256": sha},
+                    "@zgy-ui/vue": {"archive": str(readme.resolve()), "size": size, "sha256": sha},
+                },
+            }), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                mod.verify_dir(td)
+
+        # Case 2: null version/commit, missing schema, uppercase sha256, bool size
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            dummy = td / "zgy_ui-1.19.1.zip"
+            dummy.write_bytes(b"x")
+            (td / "zgy-ui-manifest.json").write_text(json.dumps({
+                "version": None, "commit": None,
+                "archive": dummy.name, "size": True, "sha256": hashlib.sha256(b"x").hexdigest().upper(),
+            }), encoding="utf-8")
+            (td / "zgy-ui-web-manifest.json").write_text(json.dumps({
+                "version": None, "commit": None,
+                "packages": {
+                    "@zgy-ui/tokens": {"archive": dummy.name, "size": True, "sha256": hashlib.sha256(b"x").hexdigest().upper()},
+                    "@zgy-ui/vue": {"archive": dummy.name, "size": True, "sha256": hashlib.sha256(b"x").hexdigest().upper()},
+                },
+            }), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                mod.verify_dir(td)
+
+
 if __name__=="__main__":unittest.main()

@@ -139,6 +139,14 @@ const moveActive = (delta: 1 | -1) => {
 
 const onKeyDown = (e: KeyboardEvent) => {
   if (props.disabled) return;
+  const target = e.target as HTMLElement | null;
+  if (
+    target &&
+    target !== triggerRef.value &&
+    target.closest?.(".zgy-multiselect__chip-x, .zgy-multiselect__clear")
+  ) {
+    return;
+  }
   if (e.key === "ArrowDown") {
     e.preventDefault();
     if (!open.value) toggleOpen();
@@ -152,6 +160,10 @@ const onKeyDown = (e: KeyboardEvent) => {
       e.preventDefault();
       toggleOpen();
     } else if (e.key === "Enter" && activeIndex.value >= 0) {
+      e.preventDefault();
+      const opt = filteredOptions.value[activeIndex.value];
+      if (opt) toggleOption(opt);
+    } else if (e.key === " " && !props.searchable && activeIndex.value >= 0) {
       e.preventDefault();
       const opt = filteredOptions.value[activeIndex.value];
       if (opt) toggleOption(opt);
@@ -216,6 +228,7 @@ onBeforeUnmount(() => {
             class="zgy-multiselect__chip-x"
             :aria-label="`Remove ${opt.label}`"
             @click.stop="removeValue(opt.value)"
+            @keydown.stop
           >
             <ZIcon name="close" :size="9" />
           </button>
@@ -229,6 +242,7 @@ onBeforeUnmount(() => {
           class="zgy-multiselect__clear"
           aria-label="Clear selection"
           @click.stop="clearAll"
+          @keydown.stop
         >
           <ZIcon name="close" :size="11" />
         </button>
@@ -271,6 +285,7 @@ onBeforeUnmount(() => {
               :aria-selected="selectedSet.has(opt.value) ? 'true' : 'false'"
               :disabled="opt.disabled"
               @click="toggleOption(opt)"
+              @focus="!opt.disabled && (activeIndex = idx)"
               @pointerenter="!opt.disabled && (activeIndex = idx)"
             >
               <span class="zgy-multiselect__check" aria-hidden="true">

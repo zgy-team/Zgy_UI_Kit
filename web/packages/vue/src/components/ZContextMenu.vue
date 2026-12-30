@@ -62,6 +62,7 @@ defineExpose({ openAt, close });
     <ZMenu
       ref="menuRef"
       :items="items"
+      :disabled="disabled"
       trigger="contextmenu"
       @select="(item) => emit('select', item)"
       @open="emit('open')"

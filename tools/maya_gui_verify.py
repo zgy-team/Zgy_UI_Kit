@@ -71,7 +71,7 @@ def _verify_matrix(root):
                 app.processEvents()
             checked.append(f"{theme_id}/{tier}")
     global_qss_after = app.styleSheet() if app else ""
-    return checked, (global_qss_before == "" and global_qss_after == "")
+    return checked, (global_qss_after == global_qss_before)
 
 
 def _format_markdown(env, checked, zero_global_qss):
@@ -123,6 +123,8 @@ def run(dock=True):
                 parent_widget = shiboken.wrapInstance(int(ptr), w.QWidget)
                 parent_layout = parent_widget.layout() or w.QVBoxLayout(parent_widget)
                 parent_layout.addWidget(root)
+            else:
+                root.show()
         except Exception:
             root.show()
     else:

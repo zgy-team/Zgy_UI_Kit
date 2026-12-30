@@ -48,7 +48,7 @@ const emit = defineEmits<{
     >
       {{ label }}
     </ZButton>
-    <ZMenu :items="items" @select="emit('select', $event)">
+    <ZMenu :items="items" :disabled="disabled || loading" @select="emit('select', $event)">
       <ZButton
         class="zgy-splitbtn__caret"
         :variant="variant"

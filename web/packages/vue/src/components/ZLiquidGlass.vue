@@ -198,6 +198,17 @@ const onPointerUp = () => {
   }
 };
 
+watch(
+  () => props.interactive,
+  (v) => {
+    if (!v) {
+      isPressed.value = false;
+      sx.set(1);
+      sy.set(1);
+    }
+  },
+);
+
 const effectiveScale = computed(() =>
   props.overLight ? props.displacementScale * 0.5 : props.displacementScale,
 );
@@ -251,6 +262,7 @@ const warpStyle = computed(() => {
     @pointerleave="onPointerLeave"
     @pointerdown="onPointerDown"
     @pointerup="onPointerUp"
+    @pointercancel="onPointerLeave"
   >
     <svg
       v-if="isRefractionActive && mapUrl"

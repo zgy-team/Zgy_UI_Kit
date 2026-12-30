@@ -17,12 +17,14 @@ const isEditableTarget = (target: EventTarget | null): boolean => {
 };
 
 export function matchesShortcut(event: KeyboardEvent, combo: string): boolean {
-  const parts = combo
-    .toLowerCase()
+  const normalizedCombo = combo.toLowerCase().trim();
+  const hasTrailingPlus = normalizedCombo === "+" || normalizedCombo.endsWith("++");
+  const rawParts = (hasTrailingPlus ? normalizedCombo.slice(0, -1) : normalizedCombo)
     .split("+")
     .map((p) => p.trim())
     .filter(Boolean);
-  if (parts.length === 0) return false;
+  if (hasTrailingPlus) rawParts.push("+");
+  if (rawParts.length === 0) return false;
 
   let wantMod = false;
   let wantCtrl = false;
@@ -31,7 +33,7 @@ export function matchesShortcut(event: KeyboardEvent, combo: string): boolean {
   let wantShift = false;
   let wantKey = "";
 
-  for (const part of parts) {
+  for (const part of rawParts) {
     if (part === "mod" || part === "cmdorctrl") wantMod = true;
     else if (part === "ctrl" || part === "control") wantCtrl = true;
     else if (part === "meta" || part === "cmd" || part === "command") wantMeta = true;
@@ -53,6 +55,7 @@ export function matchesShortcut(event: KeyboardEvent, combo: string): boolean {
   const actualKey = event.key.toLowerCase();
   if (wantKey === "space") return actualKey === " " || event.code === "Space";
   if (wantKey === "esc") return actualKey === "escape";
+  if (wantKey === "plus") return actualKey === "+";
   return actualKey === wantKey;
 }
 
@@ -64,6 +67,7 @@ export function useShortcuts(
 
   const onKeyDown = (raw: Event) => {
     const event = raw as KeyboardEvent;
+    if (event.defaultPrevented) return;
     const inInput = isEditableTarget(event.target);
     for (const binding of resolveList()) {
       if (binding.enabled && !binding.enabled()) continue;

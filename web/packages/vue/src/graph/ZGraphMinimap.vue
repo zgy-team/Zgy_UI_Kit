@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { computeViewportRect } from "./geometry";
 
 export interface ZGraphMinimapNode {
   id: string;
@@ -37,15 +38,17 @@ const emit = defineEmits<{
 
 const svgRef = ref<SVGSVGElement | null>(null);
 const dragging = ref(false);
+let activePid: number | null = null;
 
 const vpWorld = computed(() => {
-  const z = Math.max(0.05, props.viewport.zoom || 1);
-  return {
-    x: -props.viewport.x / z,
-    y: -props.viewport.y / z,
-    w: props.viewport.width / z,
-    h: props.viewport.height / z,
-  };
+  const rect = computeViewportRect(
+    props.viewport.x,
+    props.viewport.y,
+    props.viewport.width,
+    props.viewport.height,
+    props.viewport.zoom,
+  );
+  return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
 });
 
 const bounds = computed(() => {
@@ -90,18 +93,30 @@ const emitAtClient = (clientX: number, clientY: number) => {
 };
 
 const onDown = (e: PointerEvent) => {
+  if (e.button !== 0) return;
   e.stopPropagation();
   dragging.value = true;
+  activePid = e.pointerId;
   (e.currentTarget as Element)?.setPointerCapture?.(e.pointerId);
   emitAtClient(e.clientX, e.clientY);
 };
 
 const onMove = (e: PointerEvent) => {
-  if (!dragging.value) return;
+  if (!dragging.value || activePid !== e.pointerId) return;
   emitAtClient(e.clientX, e.clientY);
 };
 
-const onUp = () => {
+const onUp = (e: PointerEvent) => {
+  if (activePid !== null && activePid !== e.pointerId) return;
+  const el = e.currentTarget as Element | null;
+  if (activePid !== null && el?.hasPointerCapture?.(activePid)) {
+    try {
+      el.releasePointerCapture(activePid);
+    } catch {
+      // Capture may already have been released.
+    }
+  }
+  activePid = null;
   dragging.value = false;
 };
 </script>
@@ -124,6 +139,7 @@ const onUp = () => {
       @pointermove="onMove"
       @pointerup="onUp"
       @pointercancel="onUp"
+      @lostpointercapture="onUp"
     >
       <rect
         v-for="node in nodes"

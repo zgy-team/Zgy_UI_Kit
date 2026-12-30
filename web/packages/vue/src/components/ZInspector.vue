@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import ZBadge from "./ZBadge.vue";
 import ZIcon from "./ZIcon.vue";
 
@@ -21,6 +21,7 @@ const props = withDefaults(defineProps<ZInspectorProps>(), {
 });
 
 const open = ref(props.defaultOpen);
+const isOpen = computed(() => !props.collapsible || open.value);
 const toggle = () => {
   if (!props.collapsible) return;
   open.value = !open.value;
@@ -31,7 +32,7 @@ const toggle = () => {
   <section
     class="zgy-inspector"
     :class="{
-      'zgy-inspector--closed': !open,
+      'zgy-inspector--closed': !isOpen,
       'zgy-inspector--dense': dense,
     }"
   >
@@ -59,8 +60,8 @@ const toggle = () => {
 
     <div
       class="zgy-inspector__body"
-      :aria-hidden="!open ? 'true' : undefined"
-      :inert="!open ? true : undefined"
+      :aria-hidden="!isOpen ? 'true' : undefined"
+      :inert="!isOpen ? true : undefined"
     >
       <div class="zgy-inspector__inner">
         <slot />
@@ -144,6 +145,11 @@ const toggle = () => {
   display: grid;
   grid-template-rows: 1fr;
   transition: grid-template-rows 180ms var(--zgy-ease-smooth);
+}
+
+[data-zgy-motion="reduced"] .zgy-inspector__body,
+[data-zgy-quality="minimal"] .zgy-inspector__body {
+  transition: none;
 }
 
 .zgy-inspector--closed .zgy-inspector__body {

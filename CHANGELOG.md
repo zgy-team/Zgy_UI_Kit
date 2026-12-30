@@ -1,5 +1,29 @@
 # 更新记录
 
+## 1.19.1 · `poteto-mode` 全量缺陷审计、先复现后修复
+- **Web 组合式 API 与交互组件根因修复**：
+  - `useFocusTrap`：维护 LIFO 陷阱栈，避免嵌套 `ZDrawer` + `ZDialog` 时底层模态劫持 `Tab` 焦点；`ZDrawer` / `ZDialog` 点击遮罩增加 `hasActiveOverlay()` LIFO 保护。
+  - `ZVirtualGrid`：多选模式下不再并入 `selectedKey`，修复 `Ctrl/Cmd+Click` 反选无效及仅绑定 `selectedKeys` 时方向键/`Enter` 失效（同时修复 Shift 范围选择锚点）。
+  - `ZMultiSelect`：嵌套芯片删除/清空按钮按键不再被外层触发器劫持，`searchable: false` 支持 `Space` 切换高亮项。
+  - `ZSegmentedControl` / `ZAccordion`：元素引用改为按稳定 key 的 `Map`，修复前置插入/重排时 inline `:ref` 置空导致的滑块消失与键盘聚焦失效。
+  - `ZColorPicker`：修复 `lostpointercapture`/`disabled`/卸载后残留 `svPid` 导致悬停改色及 Hue `360` 回弹至 `0`。
+  - `ZRangeSlider`：补充 `NaN` 守卫、`step`/`minGap` 对齐、禁用中止拖拽、`@lostpointercapture`/`@pointercancel` 不误发 `change` 及 `[max, max]` 低位滑块可拖回。
+  - `ZMenu` / `ZSplitButton` / `ZContextMenu`：`ZMenu` 新增 `disabled` prop 并在禁用/加载中自动收起。
+  - `useShortcuts`：跳过 `defaultPrevented` 按键，修复 `mod++` / `mod+plus` 匹配。
+  - `ZTagInput`（尾分隔符同步清空 DOM + 粘贴保留草稿）、`ZTable`（`lostpointercapture`/隐藏列清理调整状态）、`ZDropZone`（拖放遵守 `accept` 与 `multiple: false`）、`ZLiquidGlass`（`pointercancel`/`interactive: false` 复位）、`ZInspector`（`collapsible: false` 强制展开与零过渡）、`ZPagination`（`NaN` 保护）、`ZCodeBlock`（卸载防护）、`ZTitleBar`（标题/副标题补齐 `data-tauri-drag-region`）、`ZToastContainer`/`ZButton`/`ZSlider`（缩减动效/最小档零过渡与倒计时停止）。
+- **节点画布、CSS 材质层叠与设计令牌修复**：
+  - `ZGraphCanvas`：`safeZoom()` 防 `zoom <= 0`/`NaN`、中键拖移不吞下一次左键 `canvas-click`、`disabled`/`defaultPrevented` 阻止快捷键与 `Space` 冲突。
+  - `ZGraphNode`（跟踪 `activePointerId`、守卫 `releasePointerCapture`、`onBeforeUnmount` 清理）、`ZGraphGroup`（`pointercancel` 不误选、非可拖组可点击选中、守卫释放捕获）、`ZGraphPort`/`ZGraphMinimap`（忽略右键、复用 `computeViewportRect`、跟踪 `activePid`）。
+  - `design-tokens/sync_tokens.py`：`[data-zgy-quality="minimal"]` 补充 `--zgy-overlay-bg: var(--zgy-panel)`、`--zgy-status-bar-bg: var(--zgy-surface)`、`--zgy-glass-brightness: 1`。
+  - `materials.css`：修复 `.zgy-check` / `.zgy-radio` 选择器、`.zgy-alert` 语义色与 `minimal` 漏光、液态 `ZGraphNode`/`ZGraphGroup`/`ZTagInput`/`ZMultiSelect` 激活与选中态优先级、重命名死选择器 `.zgy-cmd__shortcut` → `.zgy-cmd__kbd`、补齐 `reduced` `.zgy-btn--ghost:hover`、将扁平/最小档重置移至 `liquid-light` 之后并保留 Toast 语义边框、补齐 `minimal` 抽屉/Toast 复合过渡清零。
+  - Demo `App.vue`：修复 Shift+框选被 `@canvas-click` 清空与丢捕获卡死、`onNodeDrag` 高倍率慢拖冻结（拖拽浮点累积、`drag-end` 吸附）、`drillIntoSubgraph` 初始无效。
+- **Python、发布工具链与 Tauri Starter 修复**：
+  - `tools/verify_release_assets.py`：严格校验 `schema == 1`、`1.x.y` 版本、40 位小写 commit、64 位小写 SHA256、正整数 size、规范文件名并杜绝路径遍历与符号链接。
+  - `tools/maya_gui_verify.py`：改为校验 `global_qss_after == global_qss_before`（不再要求宿主 Maya 全局 QSS 为空），并在 `ptr is None` 时显式 `root.show()`。
+  - `web/scripts/build-web-release.mjs`：拒绝 `--ref !== HEAD` 或 `design-tokens/` / `web/` 存在未提交改动，并核验已提交版本号一致。
+  - `zgy_ui/widgets.py` / `zgy_ui/liquid.py`：修复无 NumPy 首绘前 `MotionButton` 跳过 `backdrop.ensure()`，并在扁平/`minimal`/禁用分支清理 `MotionButton`/`LiquidButton`/`LiquidSwitch`/`LiquidSegments`/`LiquidComboBox` 的残留 `LensCache` 像素缓存。
+  - `examples/tauri-starter/`：补充 `beforeDevCommand` / `beforeBuildCommand` 与准确的 `npx @tauri-apps/cli dev` 文档。
+
 ## 1.19.0 · `ZSegmentedControl`、`ZAccordion`、画布精度修复与 CI 双端发布门禁（M7）
 - **新增 2 个高频纯 UI 桌面组件（`@zgy-ui/vue`，共 57 个组件）**：
   - `ZSegmentedControl`（独立分段切换器，`role="radiogroup"` / `role="radio"`，弹簧滑动高亮块、`sm`/`md` 尺寸、`fullWidth` 与 `ArrowLeft`/`ArrowRight`/`Home`/`End` 跳禁用项）。

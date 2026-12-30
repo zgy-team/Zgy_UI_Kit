@@ -92,9 +92,9 @@ const quality = ref<ZgyQualityTier>("full");
 外部 Vue 3 / Tauri 工程可直接从 GitHub Release 下载已构建好的 Web `.tgz` 包与清单，无需克隆本仓库：
 
 ```bash
-gh release download v1.19.0 -D ./zgy-release
+gh release download v1.19.1 -D ./zgy-release
 python tools/verify_release_assets.py --dir ./zgy-release
-npm install ./zgy-release/zgy-ui-tokens-1.19.0.tgz ./zgy-release/zgy-ui-vue-1.19.0.tgz
+npm install ./zgy-release/zgy-ui-tokens-1.19.1.tgz ./zgy-release/zgy-ui-vue-1.19.1.tgz
 ```
 
 ## 组件清单（共 57 个组件）

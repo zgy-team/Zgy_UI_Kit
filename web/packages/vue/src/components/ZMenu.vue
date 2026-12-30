@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from "vue";
+import { nextTick, ref, watch } from "vue";
 import type { ZgyIconName } from "@zgy-ui/tokens";
 import { useDismiss } from "../composables/useDismiss";
 import { syncPortalElementAttrs, useOverlayZIndex, usePortalAttrs } from "../composables/useZgyTheme";
@@ -21,11 +21,13 @@ export interface ZMenuProps {
   items: ZMenuItem[];
   align?: "start" | "end";
   trigger?: "click" | "contextmenu";
+  disabled?: boolean;
 }
 
 const props = withDefaults(defineProps<ZMenuProps>(), {
   align: "start",
   trigger: "click",
+  disabled: false,
 });
 
 const emit = defineEmits<{
@@ -105,6 +107,7 @@ const openSubmenuFor = (idx: number, rowEl?: HTMLElement | null) => {
 };
 
 const openFromTrigger = () => {
+  if (props.disabled) return;
   const el = triggerRef.value;
   if (!el) return;
   const r = el.getBoundingClientRect();
@@ -121,6 +124,7 @@ const openFromTrigger = () => {
 };
 
 const openAt = (x: number, y: number) => {
+  if (props.disabled) return;
   placeAt(x, y, 204);
   open.value = true;
   openSubmenuIdx.value = -1;
@@ -133,13 +137,13 @@ const openAt = (x: number, y: number) => {
 };
 
 const onTriggerClick = () => {
-  if (props.trigger !== "click") return;
+  if (props.disabled || props.trigger !== "click") return;
   if (open.value) close();
   else openFromTrigger();
 };
 
 const onTriggerContextMenu = (e: MouseEvent) => {
-  if (props.trigger !== "contextmenu") return;
+  if (props.disabled || props.trigger !== "contextmenu") return;
   e.preventDefault();
   openAt(e.clientX, e.clientY);
 };
@@ -153,6 +157,13 @@ const pick = (item: ZMenuItem, idx?: number) => {
   emit("select", item);
   close();
 };
+
+watch(
+  () => props.disabled,
+  (isDisabled) => {
+    if (isDisabled) close();
+  },
+);
 
 const onItemHover = (idx: number, e: PointerEvent) => {
   activeIdx.value = idx;

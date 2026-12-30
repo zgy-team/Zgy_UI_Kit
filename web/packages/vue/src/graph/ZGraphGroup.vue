@@ -44,6 +44,21 @@ const emit = defineEmits<{
 let dragState: { pid: number; cx: number; cy: number; ox: number; oy: number; started: boolean } | null = null;
 let resizeState: { pid: number; cx: number; cy: number; ow: number; oh: number } | null = null;
 
+const releasePointer = (e: PointerEvent) => {
+  const el = e.currentTarget as HTMLElement | null;
+  if (el?.hasPointerCapture?.(e.pointerId)) {
+    try {
+      el.releasePointerCapture(e.pointerId);
+    } catch {
+      // Capture may already have been released.
+    }
+  }
+};
+
+const onHeaderClick = () => {
+  if (!props.disabled && !props.draggable) emit("select", props.id);
+};
+
 const onHeaderDown = (e: PointerEvent) => {
   if (props.disabled || !props.draggable || e.button !== 0) return;
   e.stopPropagation();
@@ -67,8 +82,9 @@ const onHeaderMove = (e: PointerEvent) => {
 
 const onHeaderUp = (e: PointerEvent) => {
   if (!dragState || dragState.pid !== e.pointerId) return;
+  releasePointer(e);
   if (dragState.started) emit("drag-end", props.id);
-  else emit("select", props.id);
+  else if (e.type !== "pointercancel" && e.type !== "lostpointercapture") emit("select", props.id);
   dragState = null;
 };
 
@@ -89,6 +105,7 @@ const onResizeMove = (e: PointerEvent) => {
 
 const onResizeUp = (e: PointerEvent) => {
   if (!resizeState || resizeState.pid !== e.pointerId) return;
+  releasePointer(e);
   resizeState = null;
 };
 
@@ -118,6 +135,8 @@ const groupStyle = computed(() => ({
       @pointermove="onHeaderMove"
       @pointerup="onHeaderUp"
       @pointercancel="onHeaderUp"
+      @lostpointercapture="onHeaderUp"
+      @click="onHeaderClick"
     >
       <span class="zgy-ggroup__dot" aria-hidden="true" />
       <span class="zgy-ggroup__title">{{ title }}</span>
@@ -134,6 +153,7 @@ const groupStyle = computed(() => ({
       @pointermove="onResizeMove"
       @pointerup="onResizeUp"
       @pointercancel="onResizeUp"
+      @lostpointercapture="onResizeUp"
     />
   </section>
 </template>

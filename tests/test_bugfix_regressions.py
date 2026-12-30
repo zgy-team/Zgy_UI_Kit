@@ -448,5 +448,76 @@ class BugfixRegressionTests(unittest.TestCase):
             self.assertNotEqual(proc.returncode, 0)
 
 
+    def test_maya_gui_verify_preserves_preexisting_host_qss(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("maya_gui_verify", ROOT / "tools" / "maya_gui_verify.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        prev = APP.styleSheet()
+        try:
+            APP.setStyleSheet("QWidget { color: #eeeeee; }")
+            checked, ok = mod._verify_matrix(self.root)
+            self.assertEqual(len(checked), 9)
+            self.assertTrue(ok)
+        finally:
+            APP.setStyleSheet(prev)
+
+    def test_motion_button_frosted_fallback_without_numpy_ensures_backdrop(self):
+        import zgy_ui.liquid as liq
+        from zgy_ui.material import backdrop_for
+        from zgy_ui.widgets import MotionButton
+        orig_np = liq.np
+        try:
+            liq.np = None
+            img = g.QImage(120, 80, g.QImage.Format_ARGB32)
+            img.fill(g.QColor(220, 40, 40))
+            set_liquid_backdrop(self.root, img)
+            btn = MotionButton("Go", self.root)
+            btn.setGeometry(10, 10, 90, 34)
+            btn.show()
+            backdrop = backdrop_for(self.root)
+            self.assertIsNotNone(backdrop)
+            backdrop.blurred = None
+            btn.grab()
+            self.assertIsNotNone(backdrop.blurred)
+        finally:
+            liq.np = orig_np
+
+    def test_all_lens_caches_clear_on_flat_minimal_or_disabled(self):
+        from zgy_ui.liquid import LiquidComboBox, LiquidSegments, LiquidSwitch
+        from zgy_ui.widgets import MotionButton
+        set_liquid_backdrop(self.root, ambient_backdrop())
+        mb = MotionButton("Run", self.root)
+        mb.setGeometry(10, 10, 100, 34)
+        lb = LiquidButton("Go", self.root)
+        lb.setGeometry(120, 10, 100, 34)
+        sw = LiquidSwitch("Enable", self.root)
+        sw.setGeometry(10, 56, 56, 28)
+        sg = LiquidSegments(["A", "B"], self.root)
+        sg.setGeometry(80, 56, 160, 34)
+        cb = LiquidComboBox(self.root)
+        cb.addItems(["One", "Two"])
+        cb.setGeometry(10, 100, 140, 34)
+        for wdg in (mb, lb, sw, sg, cb):
+            wdg.show()
+        APP.processEvents()
+        self.root.grab()
+        self.assertIsNotNone(mb._optics.pixmap)
+        self.assertIsNotNone(lb._lens.pixmap)
+        self.assertIsNotNone(sw._track.pixmap)
+        self.assertIsNotNone(sg._track.pixmap)
+        self.assertIsNotNone(cb._lens.pixmap)
+
+        lb.setEnabled(False)
+        apply_theme(self.root, "heritage")
+        APP.processEvents()
+        self.root.grab()
+        self.assertIsNone(mb._optics.pixmap)
+        self.assertIsNone(lb._lens.pixmap)
+        self.assertIsNone(sw._track.pixmap)
+        self.assertIsNone(sg._track.pixmap)
+        self.assertIsNone(cb._lens.pixmap)
+
+
 if __name__ == "__main__":
     unittest.main()

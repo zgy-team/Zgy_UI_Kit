@@ -66,8 +66,8 @@ const socketStyle = computed(() => ({
       :class="[`zgy-gport__socket--${shape}`, { 'zgy-gport__socket--multi': multi }]"
       :aria-label="label || `${direction} port ${id}`"
       :disabled="disabled"
-      @pointerdown.stop="emit('connect-start', id, $event)"
-      @pointerup.stop="emit('connect-end', id, $event)"
+      @pointerdown.stop="$event.button === 0 && emit('connect-start', id, $event)"
+      @pointerup.stop="$event.button === 0 && emit('connect-end', id, $event)"
       @pointerenter="!disabled && emit('hover-start', id)"
       @pointerleave="!disabled && emit('hover-end', id)"
     />

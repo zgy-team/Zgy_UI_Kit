@@ -25,6 +25,7 @@ const emit = defineEmits<{
 
 const copied = ref(false);
 let copyTimer: ReturnType<typeof setTimeout> | null = null;
+let unmounted = false;
 
 const lines = computed(() => props.code.replace(/\r\n/g, "\n").split("\n"));
 
@@ -38,6 +39,7 @@ const onCopy = async () => {
   } catch {
     // Clipboard may be unavailable in non-secure / headless contexts.
   }
+  if (unmounted) return;
   copied.value = true;
   emit("copy", props.code);
   if (copyTimer) clearTimeout(copyTimer);
@@ -48,6 +50,7 @@ const onCopy = async () => {
 };
 
 onBeforeUnmount(() => {
+  unmounted = true;
   if (copyTimer) {
     clearTimeout(copyTimer);
     copyTimer = null;

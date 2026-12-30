@@ -94,6 +94,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  resizingState = null;
   ro?.disconnect();
   ro = null;
   if (scrollRaf) {
@@ -119,6 +120,7 @@ const canHideColumn = (col: ZTableColumn) => {
 
 const setColumnVisible = (col: ZTableColumn, visible: boolean) => {
   if (!visible && !canHideColumn(col)) return;
+  if (!visible && resizingState?.key === col.key) resizingState = null;
   const set = new Set(activeHidden.value);
   if (visible) set.delete(col.key);
   else set.add(col.key);
@@ -176,6 +178,10 @@ const onResizePointerDown = (col: ZTableColumn, e: PointerEvent) => {
 
 const onResizePointerMove = (e: PointerEvent) => {
   if (!resizingState || resizingState.pid !== e.pointerId) return;
+  if (e.pointerType === "mouse" && e.buttons === 0) {
+    onResizePointerUp(e);
+    return;
+  }
   e.stopPropagation();
   const nextW = Math.max(resizingState.minW, Math.round(resizingState.startW + (e.clientX - resizingState.startX)));
   columnWidths.value = { ...columnWidths.value, [resizingState.key]: nextW };
@@ -184,6 +190,10 @@ const onResizePointerMove = (e: PointerEvent) => {
 
 const onResizePointerUp = (e: PointerEvent) => {
   if (!resizingState || resizingState.pid !== e.pointerId) return;
+  const el = e.currentTarget as HTMLElement | null;
+  if (el?.hasPointerCapture?.(e.pointerId)) {
+    el.releasePointerCapture(e.pointerId);
+  }
   e.stopPropagation();
   resizingState = null;
 };
@@ -424,6 +434,7 @@ const viewportStyle = computed(() => ({
               @pointermove="onResizePointerMove"
               @pointerup="onResizePointerUp"
               @pointercancel="onResizePointerUp"
+              @lostpointercapture="onResizePointerUp"
               @click.stop
             />
           </div>

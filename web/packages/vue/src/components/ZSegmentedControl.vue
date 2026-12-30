@@ -35,7 +35,11 @@ const emit = defineEmits<{
 }>();
 
 const rootRef = ref<HTMLElement | null>(null);
-const itemRefs = ref<Array<HTMLButtonElement | null>>([]);
+const itemEls = new Map<string, HTMLButtonElement>();
+const setItemRef = (value: string, el: unknown) => {
+  if (el instanceof HTMLButtonElement) itemEls.set(value, el);
+  else itemEls.delete(value);
+};
 let ro: ResizeObserver | null = null;
 let roRaf = 0;
 const thumbReady = ref(false);
@@ -60,8 +64,7 @@ const thumbStyle = computed(() => {
 });
 
 const updateThumb = (immediate = false) => {
-  const idx = props.options.findIndex((o) => o.value === props.modelValue);
-  const el = idx >= 0 ? itemRefs.value[idx] : null;
+  const el = itemEls.get(props.modelValue) ?? null;
   if (!el) {
     thumbReady.value = false;
     return;
@@ -93,6 +96,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   ro?.disconnect();
   ro = null;
+  itemEls.clear();
   if (roRaf) {
     cancelAnimationFrame(roRaf);
     roRaf = 0;
@@ -128,7 +132,7 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
 
   e.preventDefault();
   const next = enabled[target];
-  itemRefs.value[next.i]?.focus();
+  itemEls.get(next.option.value)?.focus();
   select(next.option);
 };
 </script>
@@ -157,7 +161,7 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
     <button
       v-for="(option, idx) in options"
       :key="option.value"
-      :ref="(el) => (itemRefs[idx] = el as HTMLButtonElement | null)"
+      :ref="(el) => setItemRef(option.value, el)"
       type="button"
       role="radio"
       class="zgy-segmented__item"

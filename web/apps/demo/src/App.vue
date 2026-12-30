@@ -212,10 +212,14 @@ const fitGraphView = () => {
   );
   if (bounds) graphCanvasRef.value?.fitToBounds(bounds, 44);
 };
+let suppressCanvasClick = false;
+let suppressCanvasClickTimer = 0;
 const onGraphStageDown = (e: PointerEvent) => {
   if (!e.shiftKey || e.button !== 0) return;
-  const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  const el = e.currentTarget as HTMLElement;
+  const r = el.getBoundingClientRect();
   marqueePid = e.pointerId;
+  el.setPointerCapture?.(e.pointerId);
   marquee.value = { active: true, x1: e.clientX - r.left, y1: e.clientY - r.top, x2: e.clientX - r.left, y2: e.clientY - r.top };
 };
 const onGroupMove = (_id: string, x: number, y: number) => {
@@ -547,7 +551,14 @@ const pickerItems: ZCommandSearchItem[] = [
 const onNodeDrag = (id: string, delta: { dx: number; dy: number }) => {
   const target = graphNodes.value.find((n) => n.id === id);
   if (!target) return;
-  const next = snapPointToGrid(target.x + delta.dx, target.y + delta.dy, 1);
+  target.x = Math.max(0, target.x + delta.dx);
+  target.y = Math.max(0, target.y + delta.dy);
+};
+
+const onNodeDragEnd = (id: string) => {
+  const target = graphNodes.value.find((n) => n.id === id);
+  if (!target) return;
+  const next = snapPointToGrid(target.x, target.y, 1);
   target.x = Math.max(0, next.x);
   target.y = Math.max(0, next.y);
 };
@@ -591,8 +602,8 @@ const onBreadcrumbSelect = (_item: ZBreadcrumbItem, index: number) => {
 };
 
 const drillIntoSubgraph = () => {
-  if (graphPath.value.length < 4) {
-    graphPath.value.push({ id: `sub-${graphPath.value.length}`, label: `Subgraph ${graphPath.value.length - 1}` });
+  if (graphPath.value.length < 8) {
+    graphPath.value.push({ id: `sub-${graphPath.value.length}`, label: `Subgraph ${graphPath.value.length}` });
   }
 };
 
@@ -701,9 +712,13 @@ const onCanvasMove = (e: PointerEvent) => {
   };
 };
 
-const onCanvasUp = () => {
+const onCanvasUp = (e?: PointerEvent) => {
   draftWire.value = null;
   if (marquee.value.active) {
+    const el = e?.currentTarget as HTMLElement | null;
+    if (e && marqueePid !== null && el?.hasPointerCapture?.(marqueePid)) {
+      el.releasePointerCapture(marqueePid);
+    }
     const worldRect = normalizeRect(
       (marquee.value.x1 - graphPanX.value) / graphZoom.value,
       (marquee.value.y1 - graphPanY.value) / graphZoom.value,
@@ -723,10 +738,32 @@ const onCanvasUp = () => {
       );
       selectedNodeIds.value = hits;
       selectedNodeId.value = hits[0] ?? null;
+      if (e?.type !== "pointercancel") {
+        suppressCanvasClick = true;
+        if (suppressCanvasClickTimer) clearTimeout(suppressCanvasClickTimer);
+        suppressCanvasClickTimer = window.setTimeout(() => {
+          suppressCanvasClick = false;
+          suppressCanvasClickTimer = 0;
+        }, 0);
+      }
     }
     marquee.value = { ...marquee.value, active: false };
     marqueePid = null;
   }
+};
+
+const onCanvasClick = () => {
+  if (suppressCanvasClick) {
+    suppressCanvasClick = false;
+    if (suppressCanvasClickTimer) {
+      clearTimeout(suppressCanvasClickTimer);
+      suppressCanvasClickTimer = 0;
+    }
+    return;
+  }
+  selectedNodeId.value = null;
+  selectedNodeIds.value = [];
+  selectedEdgeId.value = null;
 };
 
 const swatches = computed(() => {
@@ -1419,8 +1456,10 @@ const swatches = computed(() => {
                   @pointerdown="onGraphStageDown"
                   @pointermove="onCanvasMove"
                   @pointerup="onCanvasUp"
+                  @pointercancel="onCanvasUp"
+                  @lostpointercapture="onCanvasUp"
                   @fit-request="fitGraphView"
-                  @canvas-click="selectedNodeId = null; selectedNodeIds = []; selectedEdgeId = null"
+                  @canvas-click="onCanvasClick"
                 >
                   <ZGraphGroup
                     id="g-pre"
@@ -1479,6 +1518,7 @@ const swatches = computed(() => {
                     v-model:collapsed="node.collapsed"
                     @select="selectedNodeId = $event; selectedNodeIds = [$event]"
                     @drag="onNodeDrag"
+                    @drag-end="onNodeDragEnd"
                   >
                     <template #inputs>
                       <ZGraphPort
