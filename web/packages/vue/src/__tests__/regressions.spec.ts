@@ -905,4 +905,20 @@ describe("Audited bug regressions (Web)", () => {
     expect(useIdSrc).toContain("getCurrentInstance");
     expect(useIdSrc).toContain("vueUseId");
   });
+
+  it("Liquid Glass overrides opaque dark sub-bars, table header, input prefix, and badges cleanly without per-row blur", () => {
+    const materialsCss = readFileSync(resolve(__dirname, "../styles/materials.css"), "utf-8");
+    for (const sel of [
+      ".zgy-log__toolbar",
+      ".zgy-log__footer",
+      ".zgy-table__header",
+      ".zgy-num__label",
+      ".zgy-sidebar__badge",
+    ]) {
+      expect(materialsCss).toContain(`[data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"]) ${sel}`);
+    }
+    expect(materialsCss).toContain('[data-zgy-theme][data-zgy-quality="minimal"] .zgy-table__header');
+    expect(materialsCss).toContain('[data-zgy-theme][data-zgy-quality="minimal"] .zgy-log__jump');
+    expect(materialsCss).not.toMatch(/\.zgy-(?:list|table|tree|log)__row[^{]*\{[^}]*backdrop-filter/s);
+  });
 });

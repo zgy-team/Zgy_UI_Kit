@@ -1,3 +1,32 @@
+# 1.13.13 Liquid Glass 子栏、表头、徽章与输入槽位去黑化验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。
+
+## 根因与改动
+
+- **根因**：`materials.css` 此前仅覆盖了外层容器与 `.zgy-btn` / `.zgy-surface` / `.zgy-overlay-surface`，未覆盖 `ZLogView` 工具栏 / 底栏 / 筛选标签 / 跳底胶囊、`ZTable` 吸顶表头与行状态、`ZList`/`ZTree` 行状态、`ZSidebar`/`ZTree`/`ZBadge` 徽章、`ZNumberInput` 前缀标签、`ZCheckbox` 任务行与复选框、`ZRadioGroup` 单选环及 `ZProgress`/`ZSlider` 轨道，导致这些组件回落至扁平暗色不透明令牌（`#1E2024` / `#26282E` / `#2E323A` / `#15171A`），在暖金暮色通透玻璃卡片上形成高对比黑条。
+- **改动**：
+  - 在 `materials.css` 中统一以 `[data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"])` 与 `[data-zgy-theme="frosted-dark"]:not([data-zgy-quality="minimal"])` 作用域替换为通透磨砂乳白/烟熏玻璃表面，并将数据容器与输入槽位底色分别柔化至 `rgba(14, 24, 38, 0.22)` / `0.24`，日志工具栏搜索框柔化至 `rgba(255, 255, 255, 0.10)`。
+  - 严格遵守零逐行模糊规范：仅单个吸顶 `.zgy-table__header` 与单个悬浮 `.zgy-log__jump` 使用轻量 `backdrop-filter: blur(12px)`（在 `reduced` 降至 `blur(8px)`，在 `minimal` 彻底归零为 `none`）；`.zgy-list__row` / `.zgy-table__row` / `.zgy-tree__row` / `.zgy-log__row` 保持零 `backdrop-filter`。
+  - `daiqing-dark`、`heritage`、`quality="minimal"` 与 Python API 1 零变动。
+  - 新增 `regressions.spec.ts` 回归测试，断言上述选择器存在及数据行零 `backdrop-filter`。
+
+## 自动化验证、基准与 Chromium 实机巡检
+
+- `design-tokens/sync_tokens.py && --check`：**PASS**。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `136.61 kB` / `dist/zgy-ui.css` `123.26 kB` / graph chunk `41.95 kB`；`@zgy-ui/demo` `236.66 kB` / `index-7-XCuzpg.css` `129.93 kB`）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**60 / 60 PASS**（5 个测试文件，3.60s）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `111.85 ms` / 切主题 `24.05 ms`；20k `ZList` 挂载 `11.87 ms` / 滚动 p95 `0.12 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `47.27 ms` / 过滤 p95 `19.26 ms`（`domRows=21`）；`ZSlider` + `ZSplitPane` p95 `0.71 ms`；100n/150e 挂载 `131.39 ms` / 拖拽 p95 `2.06 ms`；10k `ZTable` 挂载 `7.97 ms` / 排序 `6.8 ms` / 滚动 p95 `0.05 ms`（`maxDomRows=20`）。
+- 真实 Chromium 实机巡检（`1200×860`，`./assets/index-7-XCuzpg.css`，**0 控制台错误与警告**）：
+  - `Data & Console`（顶部）：`ZLogView` 工具栏（`linear-gradient(180deg,#ffffff24,#ffffff0f)`）、筛选标签、搜索框、底栏与 `ZList` 行呈现通透磨砂玻璃，原深灰横条已消除。
+  - `Data & Console`（底部）：`ZTable` 吸顶表头（`blur(12px) saturate(170%)`）及条纹/选中行、`ZTree` 行及 `2` 徽章通透融合，数据行保持零 `backdrop-filter`。
+  - `Controls` 与 `Overview`：`Frame Rate` 前缀、已选任务行、复选/单选框、滑块/进度轨道、`20k` 侧栏徽章与语义色徽章均融合通透（注：`ZSearch` 右侧 `⌘K` 快捷键徽章保持原有深色键帽样式）。
+  - `Minimal` 与 `Daiqing Flat`：`.zgy-table__header` 与 `.zgy-log__jump` 在 `minimal` 下归零 `backdrop-filter: none`；切换至 `Daiqing Flat` 保持干净扁平深色无玻璃泄漏。
+- Python 回归（顺序执行）：`unittest` **137 / 137 PASS**（49.656s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**（`PySide6`, `Python 3.13`, `rendering_supported: true`）。
+- 未实测边界：真实 Tauri 原生桌面打包窗口、长时间 GPU 帧率采样、Firefox / Safari 实际渲染回退、交互式 `maya.exe` GUI 停靠窗口、`mayapy`（Maya 2024–2027）复跑及物理多屏高 DPI。
+
+---
+
 # 1.13.12 `poteto-mode` 全量缺陷审计、先复现后根因修复验证（23 项）
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。

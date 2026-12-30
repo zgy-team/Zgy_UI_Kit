@@ -1,5 +1,13 @@
 # 更新记录
 
+## 1.13.13 · Liquid Glass 子栏、表头、徽章与输入槽位去黑化
+- **消除深色不透明横条与高对比割裂**（`materials.css`）：
+  - 在 `liquid-dark` / `frosted-dark`（排除 `minimal` 画质）下，将 `ZLogView` 工具栏 / 底栏 / 筛选标签 / 跳底悬浮胶囊、`ZTable` 吸顶表头与条纹/悬停/选中行、`ZList` / `ZTree` 悬停与选中行、`ZSidebar` / `ZTree` / `ZBadge` 各语义色徽章、`ZNumberInput` 前缀标签、`ZCheckbox` 已选任务行与未选框、`ZRadioGroup` 单选环、`ZProgress` 轨道及 `ZSlider` 轨槽由实心扁平深灰令牌（`#1E2024` / `#26282E` / `#2E323A` / `#15171A`）替换为通透磨砂乳白/烟熏玻璃表面。
+  - 柔化数据容器与输入槽位底色至 `rgba(14, 24, 38, 0.22)` / `0.24`，日志工具栏搜索框柔化至 `rgba(255, 255, 255, 0.10)`。
+  - 严格保持列表 / 表格 / 树 / 日志数据行零 `backdrop-filter`（仅单个吸顶 `.zgy-table__header` 与单个悬浮 `.zgy-log__jump` 启用轻量磨砂，并在 `reduced` 降档、在 `minimal` 彻底归零）。
+  - `daiqing-dark`、`heritage`、`quality="minimal"` 与 Python API 1 零变动。
+- **回归测试**：新增 `materials.css` 子栏、表头、输入前缀、徽章覆盖及数据行零模糊断言。
+
 ## 1.13.12 · `poteto-mode` 全量缺陷审计、先复现后修复（23 项 Web / CSS / Python / 工具链修复）
 - **Web 叠层、CSS 与画质隔离**：
   - `useZgyTheme.ts` 新增 `syncPortalElementAttrs()` 并在 `applyWebTheme()` 同步写入 `data-zgy-refract`；`ZSelect`/`ZDialog`/`ZMenu`/`ZPopover`/`ZTooltip` 在 `<Transition @before-leave>` 同步退场属性，彻底消除切扁平主题后遗留的 `[data-zgy-refract="on"]` 节点。
