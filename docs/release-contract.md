@@ -28,3 +28,21 @@ python tools/build_release.py --ref <完整提交SHA> --output ./release-dist
 ## 通用宿主接入
 
 同一 API 1 资产适用于任何兼容 Python / PySide 的宿主。通用标准库更新器、固定版本下载、离线激活/回退及宿主启动边界参见 [通用更新器与宿主接入](generic-updater.md)，无需为 Maya、Blender 单独另建发布资产。
+
+## Web 发布包资产（`@zgy-ui/tokens` 与 `@zgy-ui/vue`）
+
+自本契约更新后的每次正式 GitHub Release（`vX.Y.Z`），除上述 Python Schema 1 / API 1 资产外，**同时**上传以下 Web 独立发布包与 SHA256 清单（不改变既有 Python 更新器协议，`zgy_ui/update.py` 会安全忽略同 Release 内的其他资产）：
+
+- `zgy-ui-tokens-X.Y.Z.tgz`：已构建的 `@zgy-ui/tokens` npm tarball（含 `dist/` 与 `styles/`）。
+- `zgy-ui-vue-X.Y.Z.tgz`：已构建的 `@zgy-ui/vue` npm tarball（含 `dist/` 与 `./graph` 子入口；禁止残留 `workspace:` 协议依赖）。
+- `zgy-ui-web-manifest.json`：UTF-8 JSON，包含 `schema: 1`、`version`、`commit`（完整 40 位 Git SHA）及 `packages`（`@zgy-ui/tokens` 与 `@zgy-ui/vue` 各自的精确 `archive` 文件名、小写十六进制 `sha256` 与字节数 `size`）。
+
+### 构建与发布校验
+
+先执行 `pnpm --dir web build` 完成构建，再从已提交的干净 tag / SHA 生成发布包（拒绝覆盖已有输出文件）：
+
+```powershell
+pnpm --dir web pack:release -- --ref vX.Y.Z --output ./release-dist
+```
+
+脚本会解包校验两个 `.tgz` 不含 `workspace:` 协议、均声明 `sideEffects: ["**/*.css"]` 且 `exports` 声明文件齐全，再生成 `zgy-ui-web-manifest.json`。上传至同一 GitHub Release 后，必须通过 `gh release download vX.Y.Z` 逐一核对全部 `.tgz` 与 Python `.zip` 的字节大小与小写 `SHA256` 与各自清单完全一致。已发布的旧版本资产保持不可变，禁止回写或覆盖。

@@ -13,6 +13,7 @@
     "build": "pnpm --filter @zgy-ui/tokens build && pnpm --filter @zgy-ui/vue build && pnpm --filter @zgy-ui/demo build",
     "check:budgets": "node scripts/check-budgets.mjs",
     "check:pack": "node scripts/check-pack.mjs",
+    "pack:release": "node scripts/build-web-release.mjs",
     "dev": "pnpm --filter @zgy-ui/demo dev"
   },
   "devDependencies": {

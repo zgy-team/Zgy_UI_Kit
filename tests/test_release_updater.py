@@ -70,6 +70,17 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(calls,[u.API,prefix+"zgy-ui-manifest.json"])
         self.assertFalse(self.store.root.exists())
 
+    def test_check_release_ignores_sibling_web_packages(self):
+        release,meta,prefix=release_fixture(self.raw,self.m)
+        release["assets"].extend([
+            dict(name="zgy-ui-tokens-"+self.m["version"]+".tgz",size=4096,browser_download_url=prefix+"zgy-ui-tokens-"+self.m["version"]+".tgz"),
+            dict(name="zgy-ui-vue-"+self.m["version"]+".tgz",size=65536,browser_download_url=prefix+"zgy-ui-vue-"+self.m["version"]+".tgz"),
+            dict(name="zgy-ui-web-manifest.json",size=512,browser_download_url=prefix+"zgy-ui-web-manifest.json"),
+        ])
+        def getter(url,limit):
+            return {u.API:json.dumps(release).encode(),prefix+"zgy-ui-manifest.json":meta}[url]
+        self.assertEqual(u.check_release("PySide2",getter)["manifest"],self.m)
+
     def test_release_digest_when_available_must_match(self):
         release,meta,prefix=release_fixture(self.raw,self.m)
         release["assets"][0]["digest"]="sha256:"+hashlib.sha256(meta).hexdigest()
