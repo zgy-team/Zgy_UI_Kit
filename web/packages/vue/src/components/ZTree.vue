@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import type { ZgyIconName } from "@zgy-ui/tokens";
 import ZIcon from "./ZIcon.vue";
 
@@ -34,7 +34,9 @@ const emit = defineEmits<{
   toggle: [node: ZTreeNode, expanded: boolean];
 }>();
 
+const treeRef = ref<HTMLElement | null>(null);
 const localExpanded = ref<Set<string>>(new Set(props.expandedKeys ?? []));
+const filterCollapsed = ref<Set<string>>(new Set());
 
 watch(
   () => props.expandedKeys,
@@ -43,9 +45,24 @@ watch(
   },
 );
 
+watch(
+  () => props.filter,
+  () => {
+    filterCollapsed.value = new Set();
+  },
+);
+
 const isExpanded = (id: string) => localExpanded.value.has(id);
 
 const setExpanded = (node: ZTreeNode, next: boolean) => {
+  if (props.filter.trim()) {
+    const copy = new Set(filterCollapsed.value);
+    if (next) copy.delete(node.id);
+    else copy.add(node.id);
+    filterCollapsed.value = copy;
+    emit("toggle", node, next);
+    return;
+  }
   const copy = new Set(localExpanded.value);
   if (next) copy.add(node.id);
   else copy.delete(node.id);
@@ -74,11 +91,16 @@ const flatRows = computed<FlatRow[]>(() => {
   const walk = (list: ZTreeNode[], depth: number, parentId: string | null) => {
     for (const node of list) {
       if (q && !matchesFilter(node, q)) continue;
-      const hasChildren = Boolean(node.children && node.children.length > 0);
-      const expanded = q ? true : isExpanded(node.id);
+      const visibleChildren = q
+        ? (node.children ?? []).filter((c) => matchesFilter(c, q))
+        : (node.children ?? []);
+      const hasChildren = visibleChildren.length > 0;
+      const expanded = q
+        ? hasChildren && !filterCollapsed.value.has(node.id)
+        : isExpanded(node.id);
       out.push({ node, depth, parentId, hasChildren, expanded });
-      if (hasChildren && expanded && node.children) {
-        walk(node.children, depth + 1, node.id);
+      if (hasChildren && expanded) {
+        walk(visibleChildren, depth + 1, node.id);
       }
     }
   };
@@ -86,10 +108,16 @@ const flatRows = computed<FlatRow[]>(() => {
   return out;
 });
 
-const selectNode = (node: ZTreeNode) => {
+const selectNode = (node: ZTreeNode, scroll = false) => {
   if (node.disabled) return;
   emit("update:selectedKey", node.id);
   emit("select", node);
+  if (scroll) {
+    nextTick(() => {
+      const target = treeRef.value?.querySelector(`[data-tree-id="${CSS?.escape ? CSS.escape(node.id) : node.id}"]`) as HTMLElement | null;
+      target?.scrollIntoView?.({ block: "nearest" });
+    });
+  }
 };
 
 const onRowClick = (row: FlatRow) => {
@@ -111,7 +139,7 @@ const onKeyDown = (e: KeyboardEvent) => {
   const jumpToEnabled = (startIdx: number, step: 1 | -1) => {
     for (let i = startIdx; i >= 0 && i < rows.length; i += step) {
       if (!rows[i].node.disabled) {
-        selectNode(rows[i].node);
+        selectNode(rows[i].node, true);
         return;
       }
     }
@@ -142,7 +170,7 @@ const onKeyDown = (e: KeyboardEvent) => {
       setExpanded(current.node, false);
     } else if (current.parentId) {
       const parent = rows.find((r) => r.node.id === current.parentId);
-      if (parent && !parent.node.disabled) selectNode(parent.node);
+      if (parent && !parent.node.disabled) selectNode(parent.node, true);
     }
   } else if (e.key === "Enter" && current && current.hasChildren) {
     e.preventDefault();
@@ -153,6 +181,7 @@ const onKeyDown = (e: KeyboardEvent) => {
 
 <template>
   <div
+    ref="treeRef"
     class="zgy-tree"
     role="tree"
     tabindex="0"
@@ -162,6 +191,7 @@ const onKeyDown = (e: KeyboardEvent) => {
     <div
       v-for="row in flatRows"
       :key="row.node.id"
+      :data-tree-id="row.node.id"
       role="treeitem"
       class="zgy-tree__row"
       :class="{

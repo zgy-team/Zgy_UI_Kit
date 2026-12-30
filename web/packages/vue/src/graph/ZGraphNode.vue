@@ -60,6 +60,7 @@ let startX = 0;
 let startY = 0;
 let lastX = 0;
 let lastY = 0;
+let dragEmitted = false;
 let suppressNextClick = false;
 
 const style = computed(() => ({
@@ -74,16 +75,22 @@ const onHeaderPointerDown = (e: PointerEvent) => {
   if (target?.closest("button")) return;
   e.stopPropagation();
   dragging.value = true;
+  dragEmitted = false;
   startX = lastX = e.clientX;
   lastY = e.clientY;
   startY = e.clientY;
   (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
-  emit("drag-start", props.id, e);
 };
 
 const onHeaderPointerMove = (e: PointerEvent) => {
   if (!dragging.value) return;
   const safeScale = props.scale > 0 ? props.scale : 1;
+  if (!dragEmitted) {
+    const totalMoved = Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY);
+    if (totalMoved < 2) return;
+    dragEmitted = true;
+    emit("drag-start", props.id, e);
+  }
   const dx = (e.clientX - lastX) / safeScale;
   const dy = (e.clientY - lastY) / safeScale;
   if (dx === 0 && dy === 0) return;
@@ -96,8 +103,8 @@ const onHeaderPointerUp = (e: PointerEvent) => {
   if (!dragging.value) return;
   dragging.value = false;
   (e.currentTarget as HTMLElement)?.releasePointerCapture?.(e.pointerId);
-  const moved = Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY);
-  if (moved >= 2) {
+  if (dragEmitted) {
+    dragEmitted = false;
     suppressNextClick = true;
     emit("drag-end", props.id, e);
   }

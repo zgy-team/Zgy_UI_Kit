@@ -25,15 +25,17 @@ const emit = defineEmits<{
   "update:modelValue": [ratio: number];
 }>();
 
+const clamp = (val: number) => Math.max(props.min, Math.min(props.max, val));
+
 const rootRef = ref<HTMLElement | null>(null);
-const ratio = ref(props.modelValue);
+const ratio = ref(clamp(props.modelValue));
 const dragging = ref(false);
 const stacked = ref(false);
 
 watch(
-  () => props.modelValue,
-  (val) => {
-    ratio.value = val;
+  () => [props.modelValue, props.min, props.max],
+  () => {
+    ratio.value = clamp(props.modelValue);
   },
 );
 
@@ -42,6 +44,7 @@ const effectiveOrientation = computed(() =>
 );
 
 let ro: ResizeObserver | null = null;
+let roRaf = 0;
 
 const updateStack = (width: number) => {
   if (props.orientation === "horizontal" && props.stackBelow > 0) {
@@ -51,13 +54,24 @@ const updateStack = (width: number) => {
   }
 };
 
+watch(
+  () => [props.orientation, props.stackBelow],
+  () => {
+    updateStack(rootRef.value?.clientWidth ?? 0);
+  },
+);
+
 onMounted(() => {
   if (typeof ResizeObserver !== "undefined" && rootRef.value) {
     updateStack(rootRef.value.clientWidth);
     ro = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        updateStack(entry.contentRect.width);
-      }
+      let nextW = 0;
+      for (const entry of entries) nextW = entry.contentRect.width;
+      if (roRaf) return;
+      roRaf = requestAnimationFrame(() => {
+        roRaf = 0;
+        updateStack(nextW || (rootRef.value?.clientWidth ?? 0));
+      });
     });
     ro.observe(rootRef.value);
   }
@@ -66,9 +80,11 @@ onMounted(() => {
 onBeforeUnmount(() => {
   ro?.disconnect();
   ro = null;
+  if (roRaf) {
+    cancelAnimationFrame(roRaf);
+    roRaf = 0;
+  }
 });
-
-const clamp = (val: number) => Math.max(props.min, Math.min(props.max, val));
 
 const updateFromPointer = (e: PointerEvent) => {
   const el = rootRef.value;
@@ -88,6 +104,7 @@ const updateFromPointer = (e: PointerEvent) => {
 };
 
 const onPointerDown = (e: PointerEvent) => {
+  if (e.button !== 0) return;
   e.preventDefault();
   dragging.value = true;
   (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);

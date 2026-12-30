@@ -1,3 +1,33 @@
+# 1.13.9 剩余缺口收口验证（材质令牌、Tooltip/Toast、树与节点、ResizeObserver、Maya/Qt 兼容）
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。
+
+## 先复现后修复证据（两阶段提交）
+
+- 提交 1 `d514d91`（仅新增复现测试，未改源码）：
+  - `web/packages/vue/src/__tests__/regressions.spec.ts`：**6 failed | 9 passed (15)**（`ZButton` 禁用高光残留、`ZTabs` 动态标签滑块失步、`ZTooltip` 弹层层级与视口钳位、`ZToastContainer` 末条退场与暂停计时、`ZSplitPane` 范围钳位、`ZTree` 过滤空箭头与 `ZGraphNode` 无位移拖曳成对事件）。
+  - `tests/test_bugfix_regressions.py`：**Ran 13 tests in 0.345s — FAILED (failures=1, errors=2)**（`validate_archive_members` 缺失、`FlowLayout.__del__` 未初始化属性异常、`PerformanceGuard` `minimal` 冷却恢复探测缺失）。
+- 提交 2（根因修复与升版 `1.13.9`）：
+  - `regressions.spec.ts`：**15 / 15 PASS**（254ms）；`test_bugfix_regressions.py`：**13 / 13 OK**（0.361s）。
+
+## 全量自动化验证、基准与 Chromium 实机巡检
+
+- `design-tokens/sync_tokens.py --check`：**PASS**。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `134.99 kB` / `dist/zgy-ui.css` `100.58 kB` / graph chunk `41.35 kB`；`@zgy-ui/demo` `235.32 kB` / CSS `105.96 kB`）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**49 / 49 PASS**（5 个测试文件，914ms）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `115.23 ms` / 切主题 `25 ms`；20k `ZList` 挂载 `9.32 ms` / 滚动 p95 `0.06 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `31.69 ms` / 过滤 p95 `11.76 ms`；`ZSlider` + `ZSplitPane` p95 `0.5 ms`；100n/150e 挂载 `114.89 ms` / 拖拽 p95 `1.62 ms`；10k `ZTable` 挂载 `7.52 ms` / 排序 `7.1 ms` / 滚动 p95 `0.02 ms`（`maxDomRows=20`）。
+- 真实 Chromium 巡检（`vite preview` `http://localhost:4173/`，强刷后测试 `1000×806` 与 `380` 窄屏）：
+  - `Full -> 380 -> Full` 切换：**0 console errors**、**0 `ResizeObserver loop completed` 警告**。
+  - `Layout & Overlays`：`Hover Tooltip` 视口右边缘钳位准确（`x = 779.94`, `width = 220.06`, right edge `1000.0`）且磨砂可读；`ZTabs` 下划线与胶囊指示块居中对齐。
+  - `Data & Console`：`Scene Hierarchy Tree` 输入 `"Hero"` 可正常折展；输入 `"Main Camera"` 无多余空展开箭头。
+  - `Node Graph`：`Asset Input` 节点平滑拖曳 `(+45px, +95px)`，虚线贝塞尔连线与箭头同步更新，**0 console errors**。
+- Python 回归（顺序执行）：`unittest` **127 / 127 PASS**（50.835s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**（`PySide6`, `Python 3.13`, `rendering_supported: true`）。
+- 尚未实测边界与暂缓项：
+  - 未实测环境：真实 Tauri 原生桌面打包窗口、长时间 GPU 帧率采样、Firefox / Safari 实际渲染回退、交互式 `maya.exe` GUI 停靠窗口、`mayapy`（Maya 2024–2027）复跑及物理多屏高 DPI。
+  - 按兼容性原则暂缓的 3 项审计发现（涉及 API 1 / 既有测试约定）：Python `normalize_theme()` 保持 `"daiqing-dark"` 回退（Web 保持 `"liquid-dark"`）；`zgy_ui/tokens.py` `TOKENS` 暂不新增导出键；`zgy_ui/liquid.py` 启用态 `LensCache.sample()` 暂保留以兼容既有测试。
+
+---
+
 # 1.13.8 `poteto-mode` 全量缺陷审计、先复现后根因修复验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom`。

@@ -370,7 +370,7 @@ defineExpose({ focus, query });
 }
 
 .zgy-cmd__mark {
-  background: rgba(77, 120, 168, 0.36);
+  background: color-mix(in srgb, var(--zgy-accent) 34%, transparent);
   color: var(--zgy-text);
   border-radius: 2px;
   padding: 0 1px;

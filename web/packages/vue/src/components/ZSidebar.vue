@@ -57,6 +57,7 @@ const horizontal = computed(
 );
 
 let ro: ResizeObserver | null = null;
+let roRaf = 0;
 
 const updateIndicator = (immediate = false) => {
   const idx = props.items.findIndex((item) => item.id === props.modelValue);
@@ -88,10 +89,14 @@ onMounted(() => {
     const parent = navRef.value.parentElement;
     checkWidth(parent.clientWidth);
     ro = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        checkWidth(entry.contentRect.width);
-      }
-      nextTick(() => updateIndicator(true));
+      let nextW = 0;
+      for (const entry of entries) nextW = entry.contentRect.width;
+      if (roRaf) return;
+      roRaf = requestAnimationFrame(() => {
+        roRaf = 0;
+        checkWidth(nextW || (navRef.value?.parentElement?.clientWidth ?? 0));
+        nextTick(() => updateIndicator(true));
+      });
     });
     ro.observe(parent);
   }
@@ -101,6 +106,10 @@ onMounted(() => {
 onBeforeUnmount(() => {
   ro?.disconnect();
   ro = null;
+  if (roRaf) {
+    cancelAnimationFrame(roRaf);
+    roRaf = 0;
+  }
 });
 
 watch(

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref } from "vue";
+import { nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useZgyId } from "../composables/useId";
-import { usePortalAttrs } from "../composables/useZgyTheme";
+import { useOverlayZIndex, usePortalAttrs } from "../composables/useZgyTheme";
 
 export interface ZTooltipProps {
   text: string;
@@ -18,23 +18,24 @@ const props = withDefaults(defineProps<ZTooltipProps>(), {
 
 const id = useZgyId("zgy-tip");
 const portalAttrs = usePortalAttrs();
+const overlayZ = useOverlayZIndex();
 const triggerRef = ref<HTMLElement | null>(null);
 const tipRef = ref<HTMLElement | null>(null);
 const visible = ref(false);
 const style = ref<Record<string, string>>({});
 let timer: ReturnType<typeof setTimeout> | null = null;
+let scrollBound = false;
 
 const position = () => {
   const trigger = triggerRef.value;
   if (!trigger) return;
   const r = trigger.getBoundingClientRect();
   const tipRect = tipRef.value?.getBoundingClientRect();
-  const tw = tipRect?.width ?? 160;
-  const th = tipRect?.height ?? 30;
+  const tw = tipRect && tipRect.width > 0 ? tipRect.width : 160;
+  const th = tipRect && tipRect.height > 0 ? tipRect.height : 30;
   const gap = 8;
   let placement = props.placement;
 
-  // Smart viewport flipping when overflowing screen edges.
   if (placement === "top" && r.top - gap - th < 8 && r.bottom + gap + th <= window.innerHeight - 8) {
     placement = "bottom";
   } else if (placement === "bottom" && r.bottom + gap + th > window.innerHeight - 8 && r.top - gap - th >= 8) {
@@ -45,49 +46,73 @@ const position = () => {
     placement = "left";
   }
 
-  let top = r.top - gap;
-  let left = r.left + r.width / 2;
-  let transform = "translate(-50%, -100%)";
+  let left = r.left + r.width / 2 - tw / 2;
+  let top = r.top - gap - th;
 
   if (placement === "bottom") {
     top = r.bottom + gap;
-    transform = "translate(-50%, 0)";
   } else if (placement === "left") {
-    top = r.top + r.height / 2;
-    left = r.left - gap;
-    transform = "translate(-100%, -50%)";
+    left = r.left - gap - tw;
+    top = r.top + r.height / 2 - th / 2;
   } else if (placement === "right") {
-    top = r.top + r.height / 2;
     left = r.right + gap;
-    transform = "translate(0, -50%)";
+    top = r.top + r.height / 2 - th / 2;
   }
 
+  const maxLeft = Math.max(8, window.innerWidth - tw - 8);
+  const maxTop = Math.max(8, window.innerHeight - th - 8);
   style.value = {
-    top: `${Math.max(8, Math.min(window.innerHeight - 8, top))}px`,
-    left: `${Math.max(8, Math.min(window.innerWidth - 8, left))}px`,
-    transform,
+    zIndex: String(Math.max(400, overlayZ.value + 100)),
+    top: `${Math.max(8, Math.min(maxTop, top))}px`,
+    left: `${Math.max(8, Math.min(maxLeft, left))}px`,
+    transform: "",
   };
+};
+
+const unbindViewportListeners = () => {
+  if (!scrollBound || typeof window === "undefined") return;
+  window.removeEventListener("scroll", hide, true);
+  window.removeEventListener("resize", hide);
+  scrollBound = false;
+};
+
+const bindViewportListeners = () => {
+  if (scrollBound || typeof window === "undefined") return;
+  window.addEventListener("scroll", hide, { capture: true, passive: true });
+  window.addEventListener("resize", hide, { passive: true });
+  scrollBound = true;
 };
 
 const show = () => {
   if (props.disabled || !props.text) return;
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
+    position();
     visible.value = true;
+    bindViewportListeners();
     nextTick(position);
   }, props.delay);
 };
 
-const hide = () => {
+function hide() {
   if (timer) {
     clearTimeout(timer);
     timer = null;
   }
   visible.value = false;
-};
+  unbindViewportListeners();
+}
+
+watch(
+  () => props.disabled || !props.text,
+  (shouldHide) => {
+    if (shouldHide) hide();
+  },
+);
 
 onBeforeUnmount(() => {
   if (timer) clearTimeout(timer);
+  unbindViewportListeners();
 });
 </script>
 

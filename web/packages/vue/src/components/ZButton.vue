@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { watch } from "vue";
 import type { ZgyIconName } from "@zgy-ui/tokens";
 import { usePointerSpecular } from "../composables/usePointerSpecular";
 import ZIcon from "./ZIcon.vue";
@@ -37,6 +38,13 @@ const emit = defineEmits<{
 }>();
 
 const specular = usePointerSpecular();
+
+watch(
+  () => props.disabled || props.loading,
+  (inactive) => {
+    if (inactive) specular.onPointerLeave();
+  },
+);
 
 const onClick = (event: MouseEvent) => {
   if (props.disabled || props.loading) {

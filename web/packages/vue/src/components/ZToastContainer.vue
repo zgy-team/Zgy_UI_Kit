@@ -8,6 +8,7 @@ import type { ZgyIconName } from "@zgy-ui/tokens";
 const { toasts } = useToast();
 const portalAttrs = usePortalAttrs();
 const timers = new Map<number, ReturnType<typeof setTimeout>>();
+const timingMap = new Map<number, { remaining: number; startedAt: number }>();
 const pausedMap = reactive<Record<number, boolean>>({});
 
 const iconFor = (tone: ZToastTone): ZgyIconName => {
@@ -20,13 +21,18 @@ const iconFor = (tone: ZToastTone): ZgyIconName => {
 const schedule = (item: ZToastItem) => {
   pausedMap[item.id] = false;
   if (item.duration <= 0 || timers.has(item.id)) return;
+  const state = timingMap.get(item.id) ?? { remaining: item.duration, startedAt: Date.now() };
+  state.startedAt = Date.now();
+  timingMap.set(item.id, state);
+  const delay = Math.max(0, state.remaining);
   timers.set(
     item.id,
     setTimeout(() => {
       timers.delete(item.id);
+      timingMap.delete(item.id);
       delete pausedMap[item.id];
       dismissToast(item.id);
-    }, item.duration),
+    }, delay),
   );
 };
 
@@ -36,6 +42,10 @@ const pause = (id: number) => {
   if (timer) {
     clearTimeout(timer);
     timers.delete(id);
+  }
+  const state = timingMap.get(id);
+  if (state) {
+    state.remaining = Math.max(0, state.remaining - (Date.now() - state.startedAt));
   }
 };
 
@@ -52,8 +62,12 @@ watch(
       if (!alive.has(id)) {
         clearTimeout(timer);
         timers.delete(id);
+        timingMap.delete(id);
         delete pausedMap[id];
       }
+    }
+    for (const id of Array.from(timingMap.keys())) {
+      if (!alive.has(id)) timingMap.delete(id);
     }
     for (const item of list) {
       if (!pausedMap[item.id] && !timers.has(item.id)) {
@@ -67,13 +81,13 @@ watch(
 onBeforeUnmount(() => {
   for (const timer of timers.values()) clearTimeout(timer);
   timers.clear();
+  timingMap.clear();
 });
 </script>
 
 <template>
   <Teleport to="body">
     <TransitionGroup
-      v-if="toasts.length > 0"
       tag="div"
       name="zgy-toast"
       class="zgy-toasts"

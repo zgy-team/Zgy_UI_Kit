@@ -360,7 +360,7 @@ const instant = computed(() => dragging.value || themeCtx.effectiveMotionReduced
 
 .zgy-slider--dragging .zgy-slider__thumb {
   transform: translate(-50%, 0) scale(1.06);
-  box-shadow: 0 0 0 3px rgba(77, 120, 168, 0.28), 0 1px 4px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 3px var(--zgy-focus-ring), 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
 .zgy-slider--vertical.zgy-slider--dragging .zgy-slider__thumb {

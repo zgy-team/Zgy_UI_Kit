@@ -17,6 +17,7 @@ default ``"auto"`` mode active.
 """
 from collections import deque
 import math
+import time
 
 QUALITY_TIERS = ("full", "reduced", "minimal")
 QUALITY_MODES = ("auto",) + QUALITY_TIERS
@@ -36,6 +37,7 @@ DEGRADE_STREAK = 4
 RECOVER_STREAK = 8
 MIN_WINDOW_FOR_P95 = 8
 MAX_SAMPLE_MS = 1000.0
+MINIMAL_PROBE_COOLDOWN_S = 8.0
 
 
 def _scope(widget):
@@ -65,6 +67,7 @@ class PerformanceGuard:
         self.samples = deque(maxlen=16)
         self._slow_streak = 0
         self._fast_streak = 0
+        self._minimal_since = None
         self.degrade_count = 0
         self.recover_count = 0
 
@@ -72,6 +75,7 @@ class PerformanceGuard:
         self.samples.clear()
         self._slow_streak = 0
         self._fast_streak = 0
+        self._minimal_since = None
         if self.mode == "auto":
             self.tier = "full"
         else:
@@ -82,6 +86,7 @@ class PerformanceGuard:
             raise ValueError("quality mode must be one of " + ", ".join(QUALITY_MODES))
         previous = self.tier
         self.mode = mode
+        self._minimal_since = None
         if mode == "auto":
             self._slow_streak = 0
             self._fast_streak = 0
@@ -128,6 +133,7 @@ class PerformanceGuard:
                 self._fast_streak = 0
             if self._slow_streak >= DEGRADE_STREAK or (window_ready and window_p95 >= REDUCED_TO_MINIMAL_P95_MS):
                 self.tier = "minimal"
+                self._minimal_since = time.monotonic()
                 self._slow_streak = 0
                 self._fast_streak = 0
                 self.samples.clear()
@@ -144,6 +150,7 @@ class PerformanceGuard:
                 self._fast_streak = 0
             if self._fast_streak >= RECOVER_STREAK:
                 self.tier = "reduced"
+                self._minimal_since = None
                 self._fast_streak = 0
                 self.samples.clear()
                 self.recover_count += 1
@@ -233,6 +240,18 @@ def performance_snapshot(widget):
             "p95_ms": 0.0, "degrade_count": 0, "recover_count": 0,
         }
     return guard.snapshot()
+
+
+def should_probe_recovery(widget):
+    """Allow one motion tick to probe recovery after sitting in auto minimal past cooldown."""
+    _, guard = _guard_for(widget, create=False)
+    if guard is None or guard.mode != "auto" or guard.tier != "minimal" or guard._minimal_since is None:
+        return False
+    now = time.monotonic()
+    if now - guard._minimal_since >= MINIMAL_PROBE_COOLDOWN_S:
+        guard._minimal_since = now
+        return True
+    return False
 
 
 def reset_performance(root):

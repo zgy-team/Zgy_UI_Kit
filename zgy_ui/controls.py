@@ -518,7 +518,10 @@ class FlowLayout(w.QLayout):
         self.setContentsMargins(margin, margin, margin, margin)
 
     def __del__(self):
-        while self._items:
+        items = getattr(self, "_items", None)
+        if not items:
+            return
+        while items:
             item = self.takeAt(0)
             if item is None:
                 break

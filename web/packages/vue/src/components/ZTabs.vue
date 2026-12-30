@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { ZgyIconName } from "@zgy-ui/tokens";
 import { useSpring } from "../composables/useSpring";
 import ZIcon from "./ZIcon.vue";
@@ -28,7 +28,10 @@ const emit = defineEmits<{
   change: [id: string];
 }>();
 
+const listRef = ref<HTMLElement | null>(null);
 const tabRefs = ref<Array<HTMLButtonElement | null>>([]);
+let ro: ResizeObserver | null = null;
+let roRaf = 0;
 const thumbReady = ref(false);
 const focusableIdx = computed(() => {
   const matched = props.items.findIndex((t) => t.id === props.modelValue && !t.disabled);
@@ -67,9 +70,29 @@ const updateThumb = (immediate = false) => {
 
 onMounted(() => {
   nextTick(() => updateThumb(true));
+  if (typeof ResizeObserver !== "undefined" && listRef.value) {
+    ro = new ResizeObserver(() => {
+      if (roRaf) return;
+      roRaf = requestAnimationFrame(() => {
+        roRaf = 0;
+        updateThumb(true);
+      });
+    });
+    ro.observe(listRef.value);
+  }
 });
+
+onBeforeUnmount(() => {
+  ro?.disconnect();
+  ro = null;
+  if (roRaf) {
+    cancelAnimationFrame(roRaf);
+    roRaf = 0;
+  }
+});
+
 watch(
-  () => [props.modelValue, props.variant, props.items.length],
+  () => [props.modelValue, props.variant, props.items.map((t) => `${t.id}:${t.label}`).join("|")],
   () => nextTick(() => updateThumb(false)),
 );
 
@@ -102,7 +125,7 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
 
 <template>
   <div class="zgy-tabs" :class="`zgy-tabs--${variant}`">
-    <div class="zgy-tabs__list" role="tablist" :aria-label="ariaLabel">
+    <div ref="listRef" class="zgy-tabs__list" role="tablist" :aria-label="ariaLabel">
       <div
         class="zgy-tabs__thumb"
         :class="{ 'zgy-tabs__thumb--ready': thumbReady }"

@@ -1,5 +1,11 @@
 # 更新记录
 
+## 1.13.9 · 剩余缺口收口（材质令牌、Tooltip/Toast、树与节点、ResizeObserver、Maya/Qt 兼容）
+- **材质与主题一致性**：`ZButton` 在 `disabled`/`loading` 切换时清理悬停高光状态（防 `data-zgy-hover` 卡死）；`ZTabs` 增加 rAF 合并 `ResizeObserver` 与标签文本变动监听，避免滑块失步；`ZSlider` 与 `ZCommandSearch` 移除硬编码 `rgba(77,120,168,...)`，改用 `--zgy-focus-ring` / `--zgy-accent`。
+- **弹层可读性与定位**：`ZTooltip` 接入 `useOverlayZIndex()`（弹窗内抬升至 `420+`），改为无 `translate(-50%)` 的精确左上角视口钳位、首帧定位、`scroll`/`resize` 及 `disabled`/空文案自动隐藏；`ZToastContainer` 保持 `aria-live="polite"` 容器常驻（修复最后一条通知退场动画），并精确记录暂停剩余毫秒数。
+- **节点、树与布局稳定性**：`ZTree` 过滤模式下仅显示有可见匹配子节点的展开箭头、支持手动折展过滤结果并在键盘导航时 `scrollIntoView`；`ZGraphNode` 仅在真实移动（`>=2px`）时成对发射 `drag-start`/`drag-end`；`ZSplitPane` 钳位 `modelValue`、忽略右键拖曳、响应 `orientation`/`stackBelow` 变化；`ZSidebar` 与 `ZSplitPane` 对 `ResizeObserver` 回调做 rAF 合并以消除 Chromium 警告。
+- **Maya / Qt 兼容与发版预检**：`PerformanceGuard` 与 `MotionValue` 新增零后台定时器 `MINIMAL_PROBE_COOLDOWN_S = 8.0` 单次冷却恢复探测，使 `auto` 模式可从 `minimal` 自动恢复至 `reduced`；`FlowLayout.__del__` 防御未初始化销毁异常；`tools/build_release.py` 新增 `validate_archive_members()`，强制校验文件数上限（512）、白名单扩展名、大小写碰撞、Windows 保留名与 Python 3.8 语法兼容性。
+
 ## 1.13.8 · `poteto-mode` 全量缺陷排查、先复现后修复（Web / Python / 令牌 / 发版脚本）
 - **Web 叠层、焦点与主题根因修复**：
   - `ZDialog` 提供 `ZGY_OVERLAY_Z_KEY = 320`，`ZSelect` / `ZMenu` / `ZPopover` 自动抬升至遮罩上方且首帧即写入 `zIndex`；`ZDialog` 改为 `document` 冒泡 `Escape` 监听（点击不可关背景后仍可 `Esc` 关闭）并修正 `#header` 插槽时的 `aria-labelledby`。

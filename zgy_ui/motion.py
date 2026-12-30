@@ -4,7 +4,7 @@ import math
 import time
 from .qt import QtCore as c
 from .tokens import MOTION
-from .performance import quality_tier, record_frame_time
+from .performance import quality_tier, record_frame_time, should_probe_recovery
 
 DURATION = dict(MOTION["durations"])
 POLICY_PROPERTY = "zgyMotionScale"
@@ -34,13 +34,13 @@ def active_motion_count(widget):
     return sum(value.running for value in root.findChildren(MotionValue))
 
 
-def _has_budget(widget):
+def _has_budget(widget, allow_minimal=False):
     # No timer or registry: scan only before scheduling a transition, and only
     # within the owning tool. Burst updates snap once the per-window budget
     # is exhausted rather than starting dozens of repainting animations.
     tier = quality_tier(widget)
     if tier == "minimal":
-        return False
+        return allow_minimal and active_motion_count(widget) < 1
     limit = max(1, DEFAULT_BUDGET // 2) if tier == "reduced" else DEFAULT_BUDGET
     return active_motion_count(widget) < limit
 
@@ -118,8 +118,9 @@ class MotionValue(c.QObject):
         tier=quality_tier(self._widget)
         duration_ms = DURATION.get(duration, 155) if isinstance(duration,str) else int(duration)
         duration_ms=max(1,round(min(500,max(0,duration_ms))*scale))
-        if (immediate or scale==0 or tier=="minimal" or self.value==target or
-                not self._widget.isVisible() or not self._widget.isEnabled() or not _has_budget(self._widget)):
+        allow_minimal = tier == "minimal" and should_probe_recovery(self._widget)
+        if (immediate or scale==0 or (tier=="minimal" and not allow_minimal) or self.value==target or
+                not self._widget.isVisible() or not self._widget.isEnabled() or not _has_budget(self._widget, allow_minimal=allow_minimal)):
             self._finish()
             return
         self._anim.setStartValue(self.value)

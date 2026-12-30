@@ -13,6 +13,33 @@ import zipfile
 
 MAX_ARCHIVE = 10 * 1024 * 1024
 MAX_EXPANDED = 32 * 1024 * 1024
+MAX_FILES = 512
+ALLOWED_EXTENSIONS = {".py", ".qss", ".json", ".txt", ".svg", ".png"}
+_RESERVED_STEMS = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1, 10)} | {f"LPT{i}" for i in range(1, 10)}
+
+
+def validate_archive_members(members):
+    """Validate release archive membership, Windows-safe names, and Python 3.8 syntax."""
+    if not members or len(members) > MAX_FILES:
+        raise ValueError("archive file count exceeds schema 1 limit")
+    seen_lower = set()
+    for path, data in members.items():
+        lower = path.lower()
+        if lower in seen_lower:
+            raise ValueError("case-folding path collision: " + path)
+        seen_lower.add(lower)
+        pure = PurePosixPath(path)
+        if pure.suffix.lower() not in ALLOWED_EXTENSIONS:
+            raise ValueError("disallowed archive extension: " + path)
+        for part in pure.parts:
+            stem = part.split(".", 1)[0].upper()
+            if stem in _RESERVED_STEMS:
+                raise ValueError("Windows reserved filename in archive: " + path)
+        if pure.suffix.lower() == ".py":
+            try:
+                ast.parse(data.decode("utf-8"), filename=path, feature_version=(3, 8))
+            except (UnicodeDecodeError, SyntaxError) as exc:
+                raise ValueError("invalid Python 3.8 source: " + path) from exc
 
 
 def git(repo, *args):
@@ -66,6 +93,7 @@ def build(repo, output, ref="HEAD"):
             bundled = json.loads(z.read("zgy_ui/resources/design_tokens.json").decode("utf-8"))
             if bundled.get("version") != version:
                 raise ValueError("bundled design_tokens.json version differs from __version__")
+        validate_archive_members({i.filename: z.read(i.filename) for i in files})
     manifest = {"schema": 1, "version": version, "commit": revision,
                 "archive": archive_name, "sha256": hashlib.sha256(payload).hexdigest(),
                 "size": len(payload), "python_min": "3.8",
