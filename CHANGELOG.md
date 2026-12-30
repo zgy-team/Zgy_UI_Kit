@@ -1,5 +1,9 @@
 # 更新记录
 
+## 1.14.2 · Web 文档与预览图同步、CI 体积预算与外部消费端打包冒烟
+- **文档与真实预览图**：将 `v1.14.1` Chromium 实机截图（`docs/web-liquid-dark.png`、`docs/web-liquid-light.png`、`docs/web-node-graph.png`）纳入仓库并接入 `README.md`；将 `docs/web-guide.md` 同步至 5 套 Web 主题、43 个组件、9 个画布原语、`followSystem` 与 `examples/tauri-starter/`；在 `docs/components.md` 增加双端交叉链接。
+- **工程门禁与分发校验**：新增离线外部消费端打包冒烟脚本 `web/scripts/check-pack.mjs`（校验 `pnpm pack` 产物无 `workspace:` 协议残留、`sideEffects` 声明、`exports` 文件完整性、TypeScript 类型解析及 `@zgy-ui/tokens` ESM 导入），并在 `.github/workflows/ci.yml` 的 `web` 任务接入 `check:budgets` 与 `check:pack`。
+
 ## 1.14.1 · `Liquid Light` 透镜与控件修复 & Node Graph 玻璃质感统一
 - **修复 `ZLiquidGlass` 在 `liquid-light` 下失效变扁平的问题**：改用 `isLiquidTheme()` 判断，补齐亮色阴影、内厚度与透光玻璃层（`ZLiquidGlass.vue`）。
 - **修复 Node Graph 功能缺陷与视觉割裂**：

@@ -1,3 +1,26 @@
+# 1.14.2 Web 文档与预览图同步、CI 体积预算与外部消费端打包冒烟验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom`。
+
+## 交付内容（里程碑 M1）
+
+- **真实 Web 预览图与 README**：将 `v1.14.1` Chromium 实机高清截图收入 `docs/`（`web-liquid-dark.png`、`web-liquid-light.png`、`web-node-graph.png`）并接入 `README.md` 预览区块。
+- **文档对齐**：将 `docs/web-guide.md` 同步至 5 套 Web 主题（`liquid-dark`/`frosted-dark`、`liquid-light`、`daiqing-dark`、`daiqing-light`、`heritage`）、43 个组件、9 个节点画布原语、`followSystem`、`180ms` 切换过渡、`check:budgets`、`check:pack` 与 `examples/tauri-starter/`；在 `docs/components.md` 增加双端交叉链接。
+- **离线消费端打包冒烟与 CI 门禁**：新增 `web/scripts/check-pack.mjs`（`pnpm pack` 后解压检查无 `workspace:` 协议残留、`sideEffects` 声明、`exports` 文件齐全、独立 `tsc --noEmit` 与 `@zgy-ui/tokens` ESM 导入），并在 `.github/workflows/ci.yml` 的 `web` 任务加入 `pnpm --dir web check:budgets` 与 `pnpm --dir web check:pack`。
+
+## 自动化验证
+
+- `design-tokens/sync_tokens.py && --check`：**PASS**。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `152.64 kB` / `dist/zgy-ui.css` `168.55 kB`；`@zgy-ui/demo` `269.01 kB` / CSS `177.07 kB`）。
+- `pnpm --dir web check:budgets`：**3 / 3 PASS**（`index.js` `33.58 / 60.00 kB` gzip、`zgy-ui.css` `23.41 / 35.00 kB` gzip、`graph/index.js` `0.20 / 25.00 kB` gzip）。
+- `pnpm --dir web check:pack`：**4 / 4 PASS**（`@zgy-ui/tokens` 与 `@zgy-ui/vue` `.tgz` 元数据/导出、消费端 TS 类型检查、消费端 ESM 运行时 5 主题校验）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**68 / 68 PASS**（6 个测试文件，6.64s）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `239.11 ms` / 切主题 `56.4 ms`；20k `ZList` 挂载 `20.47 ms` / 滚动 p95 `0.24 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `91.73 ms` / 过滤 p95 `23.22 ms`（`domRows=21`）；`ZSlider` + `ZSplitPane` p95 `1.41 ms`；100n/150e 挂载 `263.55 ms` / 拖拽 p95 `4.74 ms`；10k `ZTable` 挂载 `18.16 ms` / 排序 `17.4 ms` / 滚动 p95 `0.08 ms`（`maxDomRows=20`）。
+- Python 回归（顺序执行）：`unittest` **137 / 137 PASS**（60.591s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**（`PySide6`, `Python 3.13`, `rendering_supported: true`）。
+- 未实测边界：Playwright 自动 E2E 回归（将在 M2 `v1.14.3` 接入）、真实 Tauri 原生 Rust 编译/打包窗口、长时间 GPU 帧率采样、Firefox / Safari 实际渲染回退、交互式 `maya.exe` GUI 停靠窗口、`mayapy`（Maya 2024–2027）复跑及物理多屏高 DPI。
+
+---
+
 # 1.14.1 `Liquid Light` 透镜与控件修复 & Node Graph 玻璃质感统一验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。

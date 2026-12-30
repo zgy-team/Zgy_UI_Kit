@@ -1,7 +1,7 @@
 {
   "name": "zgy-ui-web-workspace",
   "private": true,
-  "version": "1.14.1",
+  "version": "1.14.2",
   "packageManager": "pnpm@11.7.0",
   "scripts": {
     "tokens:sync": "python ../design-tokens/sync_tokens.py",
@@ -11,6 +11,7 @@
     "bench": "pnpm --filter @zgy-ui/vue bench",
     "build": "pnpm --filter @zgy-ui/tokens build && pnpm --filter @zgy-ui/vue build && pnpm --filter @zgy-ui/demo build",
     "check:budgets": "node scripts/check-budgets.mjs",
+    "check:pack": "node scripts/check-pack.mjs",
     "dev": "pnpm --filter @zgy-ui/demo dev"
   },
   "devDependencies": {

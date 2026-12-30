@@ -98,6 +98,8 @@ jobs:
       - run: python design-tokens/sync_tokens.py --check
       - run: pnpm --dir web install --frozen-lockfile
       - run: pnpm --dir web build
+      - run: pnpm --dir web check:budgets
+      - run: pnpm --dir web check:pack
       - run: pnpm --dir web typecheck
       - run: pnpm --dir web test
       - run: pnpm --dir web bench

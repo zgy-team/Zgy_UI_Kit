@@ -9,7 +9,7 @@
 为独立桌面软件（优先 **Vue 3 + TypeScript / Tauri**）与传统 Python/DCC 工具（**PySide2 / PySide6**）提供统一设计令牌、克制磨砂玻璃与精致扁平主题。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.14.1-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.14.2-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Web](https://img.shields.io/badge/Web-Vue%203%20%7C%20TypeScript-4D78A8)](docs/web-guide.md)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#python--pyside-快速开始)
 
@@ -17,7 +17,15 @@
 
 </div>
 
-## 界面预览（Python / Qt 真实渲染）
+## 界面预览
+
+### Web 端真实预览（Vue 3 + TypeScript / Tauri）
+
+![Web 液态玻璃暗色预览](docs/web-liquid-dark.png)
+
+[液态玻璃暗色](docs/web-liquid-dark.png) · [日光液态玻璃](docs/web-liquid-light.png) · [节点画布原语](docs/web-node-graph.png)
+
+### Python / Qt 真实渲染
 
 ![真实 Qt 组件预览](docs/component-studio.png)
 
