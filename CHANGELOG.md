@@ -1,5 +1,9 @@
 # 更新记录
 
+## 1.19.2 · 修复 `mayapy` 空 `maya.cmds` 崩溃与 Demo `favicon` 404
+- **修复 `tools/maya_gui_verify.py` 在未初始化 `mayapy` 下崩溃**：`import maya.cmds` 在未执行 `maya.standalone.initialize()` 的 Maya 2024–2027 `mayapy` 中返回空模块，直接调用 `about(version=True)` 会抛出 `AttributeError`；改为 `hasattr(_cmds, "about")` 检查并捕获 `(ImportError, AttributeError)`，补充回归单测 `test_maya_gui_verify_handles_uninitialized_maya_cmds_stub`。
+- **修复 `web/apps/demo/index.html` 缺少站点图标导致的 404**：内联与 `docs/logo.svg` 一致的 SVG `data:image/svg+xml` `<link rel="icon">`，消除有头浏览器 `/favicon.ico` 控制台 `404 Not Found`。
+
 ## 1.19.1 · `poteto-mode` 全量缺陷审计、先复现后修复
 - **Web 组合式 API 与交互组件根因修复**：
   - `useFocusTrap`：维护 LIFO 陷阱栈，避免嵌套 `ZDrawer` + `ZDialog` 时底层模态劫持 `Tab` 焦点；`ZDrawer` / `ZDialog` 点击遮罩增加 `hasActiveOverlay()` LIFO 保护。

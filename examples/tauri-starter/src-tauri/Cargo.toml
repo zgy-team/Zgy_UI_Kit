@@ -1,6 +1,6 @@
 [package]
 name = "zgy-ui-tauri-starter"
-version = "1.19.1"
+version = "1.19.2"
 description = "Minimal Tauri v2 + Vue 3 starter hosting Zgy UI Kit"
 edition = "2021"
 

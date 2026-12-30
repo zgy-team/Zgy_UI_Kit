@@ -96,10 +96,12 @@ def run(dock=True):
     maya_ver = None
     try:
         import maya.cmds as _cmds
-        maya_cmds = _cmds
-        maya_ver = maya_cmds.about(version=True)
-    except ImportError:
-        pass
+        if hasattr(_cmds, "about"):
+            maya_cmds = _cmds
+            maya_ver = maya_cmds.about(version=True)
+    except (ImportError, AttributeError):
+        maya_cmds = None
+        maya_ver = None
 
     app = w.QApplication.instance()
     if app is None:

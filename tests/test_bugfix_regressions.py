@@ -519,5 +519,33 @@ class BugfixRegressionTests(unittest.TestCase):
         self.assertIsNone(cb._lens.pixmap)
 
 
+    def test_maya_gui_verify_handles_uninitialized_maya_cmds_stub(self):
+        import importlib.util
+        import types
+        spec = importlib.util.spec_from_file_location("maya_gui_verify", ROOT / "tools" / "maya_gui_verify.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        fake_maya = types.ModuleType("maya")
+        fake_cmds = types.ModuleType("maya.cmds")
+        fake_maya.cmds = fake_cmds
+        saved_maya = sys.modules.get("maya")
+        saved_cmds = sys.modules.get("maya.cmds")
+        try:
+            sys.modules["maya"] = fake_maya
+            sys.modules["maya.cmds"] = fake_cmds
+            report = mod.run(dock=False)
+            self.assertIn("Zero global QSS pollution: `PASS`", report)
+            self.assertIn("Maya: `none`", report)
+        finally:
+            if saved_maya is None:
+                sys.modules.pop("maya", None)
+            else:
+                sys.modules["maya"] = saved_maya
+            if saved_cmds is None:
+                sys.modules.pop("maya.cmds", None)
+            else:
+                sys.modules["maya.cmds"] = saved_cmds
+
+
 if __name__ == "__main__":
     unittest.main()

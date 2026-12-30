@@ -1,3 +1,26 @@
+# 1.19.2 修复 `mayapy` 空 `maya.cmds` 崩溃、Demo `favicon` 404 与全栈真机实测验证
+
+环境：Windows 11（`win32`）· 双物理屏（`2560×1440` + `1920×1080` @ `96 DPI`, `dpr=1.0`）· NVIDIA GeForce RTX 3060 Ti（D3D11）· Rust `1.101.0`（`stable-x86_64-pc-windows-msvc`）· Node.js v24.21.0 · pnpm 11.7.0 · Playwright `1.66.1`（Chromium `161` + Firefox `162.0.1` + WebKit `27.2`）· `.venv` Python `3.13.15` / PySide6 `6.8.3` · 真实本机 Maya `2024`–`2027`。
+
+## 缺陷修复
+
+- **`tools/maya_gui_verify.py`**：未执行 `maya.standalone.initialize()` 的 `mayapy` 中 `import maya.cmds` 返回空模块，修复 `maya_cmds.about(version=True)` `AttributeError` 崩溃（增加 `hasattr(_cmds, "about")` 并捕获 `(ImportError, AttributeError)`），新增回归单测 `test_maya_gui_verify_handles_uninitialized_maya_cmds_stub`（修前 `ERROR`，修后 `PASS`）。
+- **`web/apps/demo/index.html`**：内联 SVG `data:image/svg+xml` `<link rel="icon">`，消除有头浏览器 `/favicon.ico` `404 Not Found`。
+
+## 自动化与真机实测结果
+
+- **Web**：`design-tokens/sync_tokens.py --check` **PASS** · `build` / `check:budgets` **3 / 3 PASS**（`index.js` `48.88/60.00 kB`、`zgy-ui.css` `27.90/35.00 kB`、`graph/index.js` `0.29/25.00 kB` gzip）· `check:pack` **5 / 5 PASS（0 `DEP0190`）** · `typecheck` **3 / 3 PASS** · Vitest **114 / 114 PASS** · Playwright 三引擎 E2E **12 / 12 PASS**（1.2m，0 错误）。
+- **有头 Chromium 0 报错验证**：`HEADED_CHROMIUM_CHECK={"errors":[],"badRes":[]}`（`/favicon.ico` 404 已消除）。
+- **RTX 3060 Ti 硬件 GPU 帧率实测（`v1.19.1` 同一渲染核心，有头 Chromium `liquid-dark / full`）**：20k `ZVirtualGrid` 滚动 `avg=20.02ms` / `p95=23.4ms` / **`50.0 FPS`**（`domCount=42`）；20k `ZList` 滚动 `avg=16.57ms` / `p95=17.1ms` / **`60.4 FPS`**（`domCount=20`）；`ZGraphNode` 拖拽 `avg=18.03ms` / `p95=19.7ms` / **`55.4 FPS`**。
+- **Python `.venv`（offscreen）**：`unittest` **145 / 145 PASS**（57.889s）· `smoke.py` **PASS** · `zgy_ui/update.py host` **PASS** · `tools/maya_gui_verify.py --standalone-check` **PASS**。
+- **真实 Maya `2024–2027` 实测（非 `offscreen`）**：
+  - Maya `2024`（Python `3.10.8` / `PySide2 5.15.2`）：`maya_gui_verify.py` **PASS** · `unittest` **145 / 145 PASS**（51.725s）· 交互式 GUI `workspaceControl` 停靠 **PASS**（`v1.19.1` 同面板代码，`Zero global QSS pollution: PASS`）。
+  - Maya `2025`（Python `3.11.4` / `PySide6 6.5.3`）：`maya_gui_verify.py` **PASS** · `unittest` **145 / 145 PASS**（52.904s）。
+  - Maya `2026`（Python `3.11.9` / `PySide6 6.5.3`）：`maya_gui_verify.py` **PASS** · `unittest` **145 / 145 PASS**（61.073s）。
+  - Maya `2027`（Python `3.13.9` / `PySide6 6.8.3`）：`maya_gui_verify.py` **PASS** · `test_performance_and_hosts.py` **5 / 5 PASS**（3.130s；注：自带 `PySide6` 未打包 `QtTest` 仅影响 7 个依赖 `QtTest` 的测试模块）· 交互式 GUI `workspaceControl` 停靠 **PASS**（`Zero global QSS pollution: PASS`）。
+
+---
+
 # 1.19.1 `poteto-mode` 全量缺陷审计、先复现后修复验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chromium `161` + Firefox `162.0.1` + WebKit `27.2`）。
