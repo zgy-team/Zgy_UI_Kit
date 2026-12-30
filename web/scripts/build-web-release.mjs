@@ -53,10 +53,16 @@ function collectExportPaths(exportsObj) {
 }
 
 function exec(cmd, args, cwd) {
+  if (isWin && cmd.endsWith(".cmd")) {
+    return execFileSync(process.env.ComSpec || "cmd.exe", ["/d", "/s", "/c", cmd, ...args], {
+      cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  }
   return execFileSync(cmd, args, {
     cwd,
     encoding: "utf8",
-    shell: isWin && cmd.endsWith(".cmd"),
     stdio: ["ignore", "pipe", "pipe"],
   });
 }

@@ -1,5 +1,13 @@
 # 更新记录
 
+## 1.18.0 · `ZMultiSelect`、`ZRangeSlider`、主题持久化、零告警打包脚本与全站 ARIA 审计（M6）
+- **新增 2 个高频工作室控件（`@zgy-ui/vue`，共 55 个组件）**：
+  - `ZMultiSelect`（搜索过滤、多选勾选、`+N` 溢出徽章、独立芯片移除、清空按钮及禁用项跳过）。
+  - `ZRangeSlider`（双滑块区间选择、`minGap` 最小间距约束、拖动与 `Arrow`/`Shift`/`Home`/`End` 键盘控制）。
+- **`ZThemeProvider` 可选持久化（`storageKey`）**：自动保存并恢复校验后的 `theme` 与 `quality` 至 `localStorage`，安全忽略损坏数据与无痕模式异常。
+- **消除打包脚本 Node `DEP0190` 告警**：`web/scripts/build-web-release.mjs` 与 `web/scripts/check-pack.mjs` 在 Windows 下通过 `cmd.exe /d /s /c pnpm.cmd`（`shell: false`）执行 `pnpm`。
+- **全站 ARIA 可访问名称审计 & 离线消费文档**：`web/e2e/zgy-ui.spec.ts` 遍历全部 5 个演示标签页校验所有可见交互控件具备可访问名称；`docs/web-guide.md` 补充 GitHub Release `.tgz` 离线下载、SHA256 核验与安装说明。
+
 ## 1.17.0 · 修复 Tauri v2 CI（双平台）、WebKit 三引擎 E2E、WCAG AA 门禁与桌面组件补完（M5）
 - **修复 GitHub Actions `tauri-starter` 双平台失败**：
   - 生成 `examples/tauri-starter/src-tauri/icons/icon.png`（128×128）与 `icon.ico`（32×32 PNG-in-ICO）并写入 `tauri.conf.json` `bundle.icon`，解决 Linux/Windows `tauri::generate_context!()` 缺图标失败。

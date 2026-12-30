@@ -9,7 +9,7 @@
 为独立桌面软件（优先 **Vue 3 + TypeScript / Tauri**）与传统 Python/DCC 工具（**PySide2 / PySide6**）提供统一设计令牌、克制磨砂玻璃与精致扁平主题。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.17.0-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.18.0-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Web](https://img.shields.io/badge/Web-Vue%203%20%7C%20TypeScript-4D78A8)](docs/web-guide.md)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#python--pyside-快速开始)
 
@@ -37,7 +37,7 @@ Web 端交互式演示站位于 `web/apps/demo/`，运行 `pnpm --dir web dev` �
 
 - [x] 单一权威设计令牌源（`design-tokens/tokens.json` + 27 个 SVG 图标），通过 `sync_tokens.py` 同步驱动 Python 与 Web
 - [x] 共享主题规范：Web 端提供 2 套 **Liquid Glass**（`liquid-dark`、`liquid-light`）+ 3 套精致扁平主题（`daiqing-dark`、`daiqing-light`、`heritage`）；Python 端保持 `THEME_IDS = ("daiqing-dark", "heritage", "liquid-dark")` 兼容，零全局样式污染
-- [x] 完整 **Web 组件库（`@zgy-ui/tokens` + `@zgy-ui/vue`，共 53 个组件）**：按钮、**分离按钮 `ZSplitButton`**、**键帽 `ZKbd`**、**行内二次确认 `ZConfirmPopover`**、**代码预览块 `ZCodeBlock`**、**步骤条 `ZStepper`**、**分页器 `ZPagination`**、输入、文本域、数字步进、滑块、复选框、单选组、开关、搜索、**颜色选择器 `ZColorPicker`**、**标签输入 `ZTagInput`**、**文件拖放区 `ZDropZone`**、下拉、Popover、弹窗、**侧滑抽屉 `ZDrawer`**、菜单、**右键菜单 `ZContextMenu`**、**无边框标题栏 `ZTitleBar`**、**检查器 `ZInspector` / `ZPropertyRow`**、侧栏、工具栏、状态栏、标签、卡片、**`ZLiquidGlass` 光学折射透镜**、分割面板、Tooltip、Alert、Skeleton、Toast、虚拟化列表（20k 行）、**虚拟化缩略图网格 `ZVirtualGrid`（20k 项）**、虚拟化排序表格（10k 行，支持**列宽拖拽与列显隐**）、可过滤场景树、虚拟化日志台（10k 行）及 `useShortcuts()` 快捷键组合式 API
+- [x] 完整 **Web 组件库（`@zgy-ui/tokens` + `@zgy-ui/vue`，共 55 个组件）**：按钮、**分离按钮 `ZSplitButton`**、**键帽 `ZKbd`**、**行内二次确认 `ZConfirmPopover`**、**代码预览块 `ZCodeBlock`**、**步骤条 `ZStepper`**、**分页器 `ZPagination`**、输入、文本域、数字步进、滑块、**双滑块 `ZRangeSlider`**、复选框、单选组、开关、搜索、**颜色选择器 `ZColorPicker`**、**标签输入 `ZTagInput`**、**文件拖放区 `ZDropZone`**、下拉、**多选下拉 `ZMultiSelect`**、Popover、弹窗、**侧滑抽屉 `ZDrawer`**、菜单、**右键菜单 `ZContextMenu`**、**无边框标题栏 `ZTitleBar`**、**检查器 `ZInspector` / `ZPropertyRow`**、侧栏、工具栏、状态栏、标签、卡片、**`ZLiquidGlass` 光学折射透镜**、分割面板、Tooltip、Alert、Skeleton、Toast、虚拟化列表（20k 行）、**虚拟化缩略图网格 `ZVirtualGrid`（20k 项）**、虚拟化排序表格（10k 行，支持**列宽拖拽与列显隐**）、可过滤场景树、虚拟化日志台（10k 行）及 `useShortcuts()` 快捷键组合式 API
 - [x] 节点编辑器纯视觉原语（`@zgy-ui/vue/graph`，共 9 个原语 + 纯几何辅助函数）：`ZGraphCanvas`（含 `fitToBounds`、`F` / `Ctrl+0` 与 `Fit` 按钮）、`ZGraphGroup`、`ZGraphMarquee`、`ZGraphMinimap`、`ZGraphNode`、`ZGraphPort`（端口悬停事件）、`ZGraphEdge`（`highlighted` 关联高亮）、`ZBreadcrumb`、`ZCommandSearch`、`selectIdsInRect` / `computeItemsBounds`（不含工作流编译、DCC 通信或执行逻辑）
 - [x] 独立 Web 交互演示站（`web/apps/demo/`），支持 5 主题切换、画质档位与 `Auto (Guard)` 自适应性能监测、缩减动效与 `380 / 740 / Full` 宽度预览；另附独立 Tauri 参考模板 `examples/tauri-starter/`
 - [x] 完整保留 **Python / PySide UI Kit（`zgy_ui`）** API 1 兼容，继续服务 Maya 2024–2027 与独立 Python 工具

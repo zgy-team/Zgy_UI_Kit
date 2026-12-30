@@ -15,13 +15,20 @@ const scopedDir = join(consumerNm, "@zgy-ui");
 
 const isWin = process.platform === "win32";
 const pnpmCmd = isWin ? "pnpm.cmd" : "pnpm";
-const exec = (cmd, args, cwd) =>
-  execFileSync(cmd, args, {
+const exec = (cmd, args, cwd) => {
+  if (isWin && cmd.endsWith(".cmd")) {
+    return execFileSync(process.env.ComSpec || "cmd.exe", ["/d", "/s", "/c", cmd, ...args], {
+      cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  }
+  return execFileSync(cmd, args, {
     cwd,
     encoding: "utf8",
-    shell: isWin && cmd.endsWith(".cmd"),
     stdio: ["ignore", "pipe", "pipe"],
   });
+};
 
 function findVuePkgDir() {
   for (const candidate of [
@@ -154,6 +161,8 @@ try {
       '  ZCodeBlock,',
       '  ZStepper,',
       '  ZPagination,',
+      '  ZMultiSelect,',
+      '  ZRangeSlider,',
       '  matchesShortcut,',
       '  useShortcuts,',
       '  isLiquidTheme,',
@@ -168,7 +177,7 @@ try {
       '  computeItemsBounds,',
       '} from "@zgy-ui/vue/graph";',
       'const t: ZgyThemeId = normalizeThemeId("liquid-light");',
-      'void [THEME_IDS, t, isLiquidTheme(t), ZThemeProvider, ZTitleBar, ZContextMenu, ZDrawer, ZInspector, ZPropertyRow, ZLiquidGlass, ZVirtualGrid, ZColorPicker, ZTagInput, ZDropZone, ZKbd, ZSplitButton, ZConfirmPopover, ZCodeBlock, ZStepper, ZPagination, matchesShortcut, useShortcuts, ZGraphCanvas, ZGraphGroup, ZGraphMarquee, ZGraphMinimap, ZGraphEdge, selectIdsInRect, computeItemsBounds];',
+      'void [THEME_IDS, t, isLiquidTheme(t), ZThemeProvider, ZTitleBar, ZContextMenu, ZDrawer, ZInspector, ZPropertyRow, ZLiquidGlass, ZVirtualGrid, ZColorPicker, ZTagInput, ZDropZone, ZKbd, ZSplitButton, ZConfirmPopover, ZCodeBlock, ZStepper, ZPagination, ZMultiSelect, ZRangeSlider, matchesShortcut, useShortcuts, ZGraphCanvas, ZGraphGroup, ZGraphMarquee, ZGraphMinimap, ZGraphEdge, selectIdsInRect, computeItemsBounds];',
       "",
     ].join("\n"),
   );

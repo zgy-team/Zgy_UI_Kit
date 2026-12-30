@@ -8,7 +8,7 @@ const activeDefProviders = ref<number[]>([]);
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, watch } from "vue";
-import type { ZgyQualityTier, ZgyThemeInput } from "@zgy-ui/tokens";
+import { QUALITY_TIERS, THEME_IDS, normalizeThemeId, type ZgyQualityTier, type ZgyThemeId, type ZgyThemeInput } from "@zgy-ui/tokens";
 import { createZgyThemeContext, isLiquidTheme } from "../composables/useZgyTheme";
 import { useReducedMotion } from "../composables/useReducedMotion";
 import {
@@ -22,6 +22,7 @@ export interface ZThemeProviderProps {
   quality?: ZgyQualityTier;
   reducedMotion?: boolean;
   followSystem?: boolean;
+  storageKey?: string;
   ambient?: boolean;
   tag?: string;
 }
@@ -31,6 +32,7 @@ const props = withDefaults(defineProps<ZThemeProviderProps>(), {
   quality: "full",
   reducedMotion: false,
   followSystem: false,
+  storageKey: undefined,
   ambient: false,
   tag: "div",
 });
@@ -92,10 +94,51 @@ watch(
   },
 );
 
+const readPersistedState = (): { theme?: ZgyThemeId; quality?: ZgyQualityTier } | null => {
+  if (!props.storageKey || typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(props.storageKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { theme?: unknown; quality?: unknown };
+    const result: { theme?: ZgyThemeId; quality?: ZgyQualityTier } = {};
+    if (typeof parsed.theme === "string") {
+      const normalized = normalizeThemeId(parsed.theme);
+      if ((THEME_IDS as readonly string[]).includes(normalized)) {
+        result.theme = normalized;
+      }
+    }
+    if (typeof parsed.quality === "string" && (QUALITY_TIERS as readonly string[]).includes(parsed.quality)) {
+      result.quality = parsed.quality as ZgyQualityTier;
+    }
+    return result;
+  } catch {
+    return null;
+  }
+};
+
+const writePersistedState = () => {
+  if (!props.storageKey || typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      props.storageKey,
+      JSON.stringify({ theme: ctx.theme.value, quality: localQuality.value }),
+    );
+  } catch {
+    // Ignore storage quota or private-mode restrictions.
+  }
+};
+
+watch([() => ctx.theme.value, localQuality], () => {
+  if (props.storageKey) writePersistedState();
+});
+
 onMounted(() => {
+  const persisted = readPersistedState();
+  if (persisted?.theme) localTheme.value = persisted.theme;
+  if (persisted?.quality) localQuality.value = persisted.quality;
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
   colorSchemeMql = window.matchMedia("(prefers-color-scheme: light)");
-  if (props.followSystem) applySystemScheme(colorSchemeMql.matches);
+  if (props.followSystem && !persisted?.theme) applySystemScheme(colorSchemeMql.matches);
   colorSchemeMql.addEventListener?.("change", onColorSchemeChange);
 });
 

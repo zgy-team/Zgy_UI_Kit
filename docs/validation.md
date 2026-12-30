@@ -1,3 +1,28 @@
+# 1.18.0 `ZMultiSelect`、`ZRangeSlider`、主题持久化、零告警打包脚本与全站 ARIA 审计（M6）验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chromium `161.0.8219.4` + Firefox `162.0.1` + WebKit `27.2`）。
+
+## 交付内容（里程碑 M6）
+
+- **新增 2 个工作室高频控件（`@zgy-ui/vue`，共 55 个组件）**：`ZMultiSelect`（搜索过滤、多选勾选、`+N` 溢出徽章、芯片移除、清空按钮及禁用项跳过）与 `ZRangeSlider`（双滑块区间、`minGap` 最小间距约束、拖动与 `Arrow`/`Shift`/`Home`/`End` 键盘控制）。
+- **`ZThemeProvider` 可选持久化（`storageKey`）**：自动保存并恢复校验后的 `theme` 与 `quality` 至 `localStorage`，安全忽略损坏 JSON 与受限环境异常。
+- **消除打包脚本 Node `DEP0190` 告警**：`web/scripts/build-web-release.mjs` 与 `web/scripts/check-pack.mjs` 在 Windows 下通过 `cmd.exe /d /s /c pnpm.cmd`（`shell: false`）执行 `pnpm`。
+- **全站 ARIA 可访问名称审计 & 离线消费文档**：`web/e2e/zgy-ui.spec.ts` 遍历全部 5 个演示标签页校验可见交互控件的可访问名称；`docs/web-guide.md` 补充 GitHub Release `.tgz` 离线下载、SHA256 核验与安装命令。
+
+## 自动化验证结果
+
+- `design-tokens/sync_tokens.py && --check`：**PASS**。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `210.23 kB` / `dist/zgy-ui.css` `195.62 kB` / `dist/graph/index.js` `0.44 kB`；`@zgy-ui/demo` `315.19 kB` / `index-B8Tz01ra.js` / `index-Dgx5KDKW.css` `205.30 kB`）。
+- `pnpm --dir web check:budgets`：**3 / 3 PASS**（`index.js` `46.00 / 60.00 kB` gzip、`zgy-ui.css` `26.67 / 35.00 kB` gzip、`graph/index.js` `0.26 / 25.00 kB` gzip）。
+- `pnpm --dir web check:pack`：**5 / 5 PASS（0 `DEP0190` 告警）**。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**93 / 93 PASS**（10 个测试文件，4.74s，含 5 套主题 WCAG AA >= 4.5:1）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `134.45 ms` / 切主题 `29.54 ms`；20k `ZList` 挂载 `10.55 ms` / 滚动 p95 `0.09 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `44 ms` / 过滤 p95 `13.89 ms`（`domRows=21`）；`ZSlider` + `ZSplitPane` p95 `0.74 ms`；100n/150e 挂载 `147.67 ms` / 拖拽 p95 `2.79 ms`；10k `ZTable` 挂载 `10.02 ms` / 排序 `9.2 ms` / 滚动 p95 `0.08 ms`（`maxDomRows=20`）；20k `ZVirtualGrid` 挂载 `5.07 ms` / 滚动 p95 `0.04 ms`（`maxDomCards=21`）。
+- **Playwright 三引擎 E2E（`pnpm --dir web e2e`）**：**10 / 10 PASS（35.8s，0 错误）** — Chromium `161`（8/8，含全部 5 标签页 ARIA 可访问名称 **0 违规**）、Firefox `162.0.1`（1/1）、WebKit `27.2`（1/1）。
+- Python 回归（顺序执行）：`unittest` **140 / 140 PASS**（54.173s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**，`tools/maya_gui_verify.py --standalone-check` **PASS**（9/9 组合，零全局 QSS 污染）。
+- 未实测边界：本机无 Maya 2024–2027 与物理多屏 100/125/150% DPI（待目标机运行 `tools/maya_gui_verify.py` 回填）；长时间 GPU 帧率采样与 Tauri 打包桌面窗口实机交互未实测。
+
+---
+
 # 1.17.0 修复 Tauri v2 CI（双平台）、WebKit 三引擎 E2E、WCAG AA 门禁与桌面组件补完（M5）验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chromium `161.0.8219.4` + Firefox `162.0.1` + WebKit `27.2`）。

@@ -1398,6 +1398,28 @@
   border-color: rgba(154, 212, 255, 0.72);
 }
 
+[data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"]) .zgy-multiselect__trigger,
+[data-zgy-theme="frosted-dark"]:not([data-zgy-quality="minimal"]) .zgy-multiselect__trigger {
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+[data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"]) .zgy-multiselect__chip,
+[data-zgy-theme="frosted-dark"]:not([data-zgy-quality="minimal"]) .zgy-multiselect__chip,
+[data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"]) .zgy-multiselect__more,
+[data-zgy-theme="frosted-dark"]:not([data-zgy-quality="minimal"]) .zgy-multiselect__more {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+[data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"]) .zgy-range__rail,
+[data-zgy-theme="frosted-dark"]:not([data-zgy-quality="minimal"]) .zgy-range__rail {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
 /* --- Liquid Light: daylight frosted crystal glass with crisp deep-slate ink --- */
 [data-zgy-theme="liquid-light"] {
   --zgy-text: #122030;
@@ -1979,6 +2001,26 @@
 [data-zgy-theme="liquid-light"]:not([data-zgy-quality="minimal"]) .zgy-pagination__btn--active {
   background: rgba(42, 109, 176, 0.16);
   border-color: rgba(42, 109, 176, 0.52);
+}
+
+[data-zgy-theme="liquid-light"]:not([data-zgy-quality="minimal"]) .zgy-multiselect__trigger {
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(18, 38, 62, 0.16);
+  box-shadow:
+    inset 0 1px 2px rgba(18, 38, 62, 0.06),
+    0 1px 0 rgba(255, 255, 255, 0.80);
+}
+
+[data-zgy-theme="liquid-light"]:not([data-zgy-quality="minimal"]) .zgy-multiselect__chip,
+[data-zgy-theme="liquid-light"]:not([data-zgy-quality="minimal"]) .zgy-multiselect__more {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(18, 38, 62, 0.14);
+}
+
+[data-zgy-theme="liquid-light"]:not([data-zgy-quality="minimal"]) .zgy-range__rail {
+  background: rgba(18, 38, 62, 0.18);
+  border-color: rgba(18, 38, 62, 0.14);
 }
 
 /* --- Unified cascade-proof quality overrides (MUST remain after all liquid-dark & liquid-light rules) --- */

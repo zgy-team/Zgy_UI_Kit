@@ -33,12 +33,14 @@ import {
   ZList,
   ZLogView,
   ZMenu,
+  ZMultiSelect,
   ZNumberInput,
   ZPagination,
   ZPopover,
   ZProgress,
   ZPropertyRow,
   ZRadioGroup,
+  ZRangeSlider,
   ZSearchField,
   ZSelect,
   ZSkeleton,
@@ -298,6 +300,15 @@ const sliderVal = ref(68);
 const searchVal = ref("");
 const accentColor = ref("#4D78A8");
 const assetTags = ref<string[]>(["hero", "usd", "lookdev"]);
+const selectedDepartments = ref<Array<string | number>>(["lookdev", "fx"]);
+const departmentOptions = [
+  { value: "modeling", label: "Modeling" },
+  { value: "rigging", label: "Rigging" },
+  { value: "lookdev", label: "LookDev" },
+  { value: "fx", label: "FX" },
+  { value: "lighting", label: "Lighting" },
+];
+const frameRange = ref<[number, number]>([1001, 1120]);
 const lastPickedFiles = ref<string[]>([]);
 const onDemoFiles = (files: File[]) => {
   lastPickedFiles.value = files.map((f) => f.name);
@@ -1074,6 +1085,19 @@ const swatches = computed(() => {
                     <span class="demo-color-preview" :style="{ backgroundColor: accentColor }" />
                   </div>
                   <ZTagInput v-model="assetTags" placeholder="Add tag…" />
+                  <ZMultiSelect
+                    v-model="selectedDepartments"
+                    :options="departmentOptions"
+                    placeholder="Select departments…"
+                    aria-label="Departments"
+                  />
+                  <ZRangeSlider
+                    v-model="frameRange"
+                    :min="1001"
+                    :max="1200"
+                    :min-gap="10"
+                    aria-label="Frame range"
+                  />
                 </div>
                 <div class="demo-stack">
                   <ZDropZone

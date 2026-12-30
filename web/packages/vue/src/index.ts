@@ -52,6 +52,7 @@ export { default as ZInput } from "./components/ZInput.vue";
 export { default as ZTextarea } from "./components/ZTextarea.vue";
 export { default as ZNumberInput } from "./components/ZNumberInput.vue";
 export { default as ZSlider } from "./components/ZSlider.vue";
+export { default as ZRangeSlider } from "./components/ZRangeSlider.vue";
 export { default as ZCheckbox } from "./components/ZCheckbox.vue";
 export { default as ZRadioGroup } from "./components/ZRadioGroup.vue";
 export { default as ZSwitch } from "./components/ZSwitch.vue";
@@ -85,6 +86,7 @@ export { default as ZSplitPane } from "./components/ZSplitPane.vue";
 
 // Overlays & feedback components.
 export { default as ZSelect } from "./components/ZSelect.vue";
+export { default as ZMultiSelect } from "./components/ZMultiSelect.vue";
 export { default as ZMenu } from "./components/ZMenu.vue";
 export { default as ZContextMenu } from "./components/ZContextMenu.vue";
 export { default as ZPopover } from "./components/ZPopover.vue";
@@ -157,6 +159,7 @@ export type { ZInputProps, ZInputSize, ZInputStatus } from "./components/ZInput.
 export type { ZTextareaProps } from "./components/ZTextarea.vue";
 export type { ZNumberInputProps } from "./components/ZNumberInput.vue";
 export type { ZSliderProps } from "./components/ZSlider.vue";
+export type { ZRangeSliderProps } from "./components/ZRangeSlider.vue";
 export type { ZCheckboxProps } from "./components/ZCheckbox.vue";
 export type { ZRadioGroupProps, ZRadioOption } from "./components/ZRadioGroup.vue";
 export type { ZSwitchProps } from "./components/ZSwitch.vue";
@@ -181,6 +184,7 @@ export type { ZPaginationProps } from "./components/ZPagination.vue";
 export type { ZCodeBlockProps } from "./components/ZCodeBlock.vue";
 export type { ZSplitPaneProps } from "./components/ZSplitPane.vue";
 export type { ZSelectOption, ZSelectProps } from "./components/ZSelect.vue";
+export type { ZMultiSelectProps } from "./components/ZMultiSelect.vue";
 export type { ZMenuItem, ZMenuProps } from "./components/ZMenu.vue";
 export type { ZContextMenuProps } from "./components/ZContextMenu.vue";
 export type { ZPopoverProps } from "./components/ZPopover.vue";

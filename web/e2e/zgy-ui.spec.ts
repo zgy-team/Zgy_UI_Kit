@@ -302,4 +302,65 @@ test.describe("Zgy UI Kit real-browser regressions", () => {
 
     expect(errors).toEqual([]);
   });
+
+  test("M6 controls (ZMultiSelect, ZRangeSlider) and full-app ARIA accessible-name audit across all 5 tabs", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.goto("/");
+
+    // Exercise ZMultiSelect & ZRangeSlider on Controls tab.
+    await page.getByRole("tab", { name: /Controls/i }).click();
+    await page.locator('[role="combobox"][aria-label="Departments"]').click();
+    await expect(page.locator(".zgy-multiselect__popover")).toBeVisible();
+    await page.locator(".zgy-multiselect__option", { hasText: "Lighting" }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".zgy-multiselect__popover")).toBeHidden();
+    await expect(page.locator(".zgy-multiselect__chip", { hasText: "Lighting" })).toBeVisible();
+
+    const minThumb = page.locator('[role="slider"][aria-label="Frame range minimum"]');
+    await minThumb.focus();
+    await minThumb.press("ArrowRight");
+    await expect(page.locator(".zgy-range__readout")).toContainText("1002");
+
+    // Full-app ARIA accessible-name audit across all 5 tabs.
+    const tabs = [/Overview/i, /Controls/i, /Layout & Overlays/i, /Data & Console/i, /Node Graph/i];
+    const violations: Array<{ tab: string; tag: string; role: string; html: string }> = [];
+    for (const tabPattern of tabs) {
+      await page.getByRole("tab", { name: tabPattern }).click();
+      await page.waitForTimeout(260);
+      const found = await page.evaluate(() => {
+        const list: Array<{ tag: string; role: string; html: string }> = [];
+        const selector = 'button, [role="combobox"], [role="slider"], [role="dialog"]';
+        for (const el of document.querySelectorAll<HTMLElement>(selector)) {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          const label =
+            el.getAttribute("aria-label")?.trim() ||
+            el.getAttribute("aria-labelledby")?.trim() ||
+            el.getAttribute("title")?.trim() ||
+            el.innerText?.trim() ||
+            "";
+          if (!label) {
+            list.push({
+              tag: el.tagName,
+              role: el.getAttribute("role") || "",
+              html: el.outerHTML.slice(0, 120),
+            });
+          }
+        }
+        return list;
+      });
+      for (const v of found) {
+        violations.push({ tab: String(tabPattern), ...v });
+      }
+    }
+    expect(violations).toEqual([]);
+    expect(errors).toEqual([]);
+  });
 });
