@@ -1,8 +1,12 @@
+<script lang="ts">
+const openDialogStack: symbol[] = [];
+</script>
+
 <script setup lang="ts">
 import { computed, onBeforeUnmount, provide, ref, toRef, watch } from "vue";
 import { hasActiveOverlay } from "../composables/useDismiss";
 import { useFocusTrap } from "../composables/useFocusTrap";
-import { ZGY_OVERLAY_Z_KEY, usePortalAttrs } from "../composables/useZgyTheme";
+import { ZGY_OVERLAY_Z_KEY, syncPortalElementAttrs, usePortalAttrs } from "../composables/useZgyTheme";
 import { useZgyId } from "../composables/useId";
 import ZButton from "./ZButton.vue";
 import ZIcon from "./ZIcon.vue";
@@ -45,6 +49,7 @@ const emit = defineEmits<{
   close: [];
 }>();
 
+const dialogId = Symbol("zgy-dialog");
 const titleId = useZgyId("zgy-dlg-title");
 const descId = useZgyId("zgy-dlg-desc");
 const dialogRef = ref<HTMLElement | null>(null);
@@ -76,8 +81,18 @@ const onBackdrop = () => {
   if (props.closeOnBackdrop) onCancel();
 };
 
+const pushDialog = () => {
+  if (!openDialogStack.includes(dialogId)) openDialogStack.push(dialogId);
+};
+
+const popDialog = () => {
+  const idx = openDialogStack.indexOf(dialogId);
+  if (idx >= 0) openDialogStack.splice(idx, 1);
+};
+
 const onGlobalKeyDown = (e: KeyboardEvent) => {
   if (!props.open || !props.closeOnEscape || e.key !== "Escape") return;
+  if (openDialogStack[openDialogStack.length - 1] !== dialogId) return;
   if (e.defaultPrevented || hasActiveOverlay()) return;
   e.preventDefault();
   onCancel();
@@ -86,6 +101,8 @@ const onGlobalKeyDown = (e: KeyboardEvent) => {
 watch(
   openRef,
   (isOpen) => {
+    if (isOpen) pushDialog();
+    else popDialog();
     if (typeof document === "undefined") return;
     if (isOpen) document.addEventListener("keydown", onGlobalKeyDown, false);
     else document.removeEventListener("keydown", onGlobalKeyDown, false);
@@ -94,6 +111,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
+  popDialog();
   if (typeof document !== "undefined") {
     document.removeEventListener("keydown", onGlobalKeyDown, false);
   }
@@ -110,7 +128,7 @@ const panelStyle = computed(() => {
 
 <template>
   <Teleport to="body">
-    <Transition name="zgy-modal">
+    <Transition name="zgy-modal" @before-leave="(el) => syncPortalElementAttrs(el, portalAttrs)">
       <div
         v-if="open"
         class="zgy-dialog-backdrop"

@@ -67,7 +67,7 @@ export function useFocusTrap(containerRef: Ref<HTMLElement | null>, active: Ref<
         document.addEventListener("keydown", onKeyDown, true);
         queueMicrotask(() => {
           const root = containerRef.value;
-          if (!root) return;
+          if (!active.value || !root) return;
           const focusables = getFocusable(root);
           (focusables[0] ?? root).focus?.();
         });

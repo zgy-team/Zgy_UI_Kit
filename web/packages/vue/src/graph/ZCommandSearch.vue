@@ -206,7 +206,7 @@ defineExpose({ focus, query });
 </script>
 
 <template>
-  <div class="zgy-cmd zgy-overlay-surface">
+  <div class="zgy-cmd zgy-overlay-surface" @keydown="onKeyDown">
     <div class="zgy-cmd__header">
       <ZIcon name="search" :size="14" class="zgy-cmd__icon" />
       <input
@@ -217,7 +217,6 @@ defineExpose({ focus, query });
         role="combobox"
         aria-expanded="true"
         :placeholder="placeholder"
-        @keydown="onKeyDown"
       />
       <button
         v-if="query"
@@ -238,6 +237,7 @@ defineExpose({ focus, query });
           :data-cmd-idx="row.flatIdx"
           type="button"
           role="option"
+          tabindex="-1"
           class="zgy-cmd__item"
           :class="{
             'zgy-cmd__item--active': row.flatIdx === activeIndex,

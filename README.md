@@ -9,7 +9,7 @@
 为独立桌面软件（优先 **Vue 3 + TypeScript / Tauri**）与传统 Python/DCC 工具（**PySide2 / PySide6**）提供统一设计令牌、克制磨砂玻璃与精致扁平主题。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.13.11-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
+[![Version](https://img.shields.io/badge/version-1.13.12-2E5A6F)](https://github.com/zgy-team/Zgy_UI_Kit/releases)
 [![Web](https://img.shields.io/badge/Web-Vue%203%20%7C%20TypeScript-4D78A8)](docs/web-guide.md)
 [![Qt](https://img.shields.io/badge/Qt-PySide2%20%7C%20PySide6-134155)](#python--pyside-快速开始)
 
@@ -68,7 +68,7 @@ import { ZThemeProvider, ZCard, ZButton } from "@zgy-ui/vue";
 在已有 PySide2 或 PySide6 的 Python 环境安装固定版本（无 Node / Web 依赖）：
 
 ```bash
-python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.13.11"
+python -m pip install --no-deps "git+https://github.com/zgy-team/Zgy_UI_Kit.git@v1.13.12"
 ```
 
 ```python
@@ -89,6 +89,7 @@ window.show()
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **1.13.12** | `poteto-mode` 全量审计先复现后修复 23 项真实缺陷：修复退场 Teleport 弹层残留 `data-zgy-refract="on"`、自属性 `.zgy-overlay-surface`（`ZSelect`/`ZMenu`/`ZPopover`/`ZTooltip`）漏配玻璃态、`quality="minimal"` 漏关模糊、CSS 打包顺序覆盖与 `ZInput` 校验色丢失、`.zgy-specular:active` 扁平主题漏光、`ZTable`/`ZGraphNode`/`ZCommandSearch`/`ZTree` 键盘与 `pointercancel`、`ZDialog` LIFO 叠层、`ZSlider`/`ZNumberInput` 拖曳提交、`ZSidebar` 横滚截断、`ZTabs` 首帧跳滚、`ZLogView` 自动置底、`ZList` 锚点重置及 SSR `useId`；修复 Python `MotionValue` 冷却误消耗、`LiquidSegments` 不等宽偏移、`SearchField` 只读 Escape、`GlassMenu` 已删源防护与主题保持、`CompactItemDelegate` 非 `QWidget` 父对象、`_draw_frosted_bg`/`minimal` 泄漏、`MotionSlider` 方向/反转/隐藏、`LensCache` 切扁平清理、`sync_tokens.py` `liquid-light` 别名与 `build_release.py` 校验对齐 |
 | **1.13.11** | `liquid-dark` 全量升级为通透高光液态玻璃（Apple iOS 26 / visionOS 风格）：升级 `glass_blur: 18px`、`glass_saturate: 195%`、`glass_brightness: 1.12`、暖金暮色与深青光场、`22px` 大圆角卡片与 `999px` 全圆胶囊按钮（真实 `backdrop-filter` + 柔光乳白内厚度 + 亮白外棱，移除暗黑外框）；提升 `[data-zgy-quality]` 选择器权重击败 `<style scoped>` 覆盖；修复暖金光场上禁用态文字对比度并升级 `ZEmptyState`、`ZLiquidGlass` 与演示光学舞台 |
 | **1.13.10** | 消除 Liquid Glass 按钮与胶囊的廉价均匀白边/顶白线：用暗色物理接触外框 + `mask-composite: exclude` 方向性菲涅耳斜边 + 柔和内体积光替代均匀白描边；移除 `ZLiquidGlass` 双层均匀白环；修复嵌套 `ZTabs` 时外层 `line` 变体 `height: 2px` 压扁内层 `segment` 滑块的 Bug |
 | **1.13.9** | 收口剩余审计缺口：`ZButton` 禁用/加载态复位高光、`ZTabs` rAF `ResizeObserver` 滑块同步、`ZSlider`/`ZCommandSearch` 去硬编码色、`ZTooltip` 精确视口钳位/模态层级/滚动隐藏、`ZToastContainer` 常驻 live 区域与精确暂停续计、`ZSplitPane`/`ZSidebar` 防 `ResizeObserver` 抖动、`ZTree` 过滤折展与键盘滚入、`ZGraphNode` 拖曳事件配对、Python `auto/minimal` 冷却探测恢复、`FlowLayout.__del__` 防护及 `build_release.py` Py3.8/保留名校验 |

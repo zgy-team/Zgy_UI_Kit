@@ -176,7 +176,7 @@ class PerformanceAndHostTests(unittest.TestCase):
         code = (
             "import sys, zgy_ui; "
             "assert 'PySide6' not in sys.modules and 'PySide2' not in sys.modules; "
-            "assert zgy_ui.__version__ == '1.13.11'; "
+            "assert zgy_ui.__version__ == '1.13.12'; "
             "assert 'liquid-dark' in zgy_ui.THEME_IDS; "
             "assert zgy_ui.TOKENS['schema'] == 1; "
             "print('NO_QT_IMPORT_OK')"
@@ -213,7 +213,7 @@ class PerformanceAndHostTests(unittest.TestCase):
         from examples.blender_companion import run_demo_pipe
         result = run_demo_pipe(sys.executable)
         self.assertEqual(result["ready"]["event"], "ready")
-        self.assertEqual(result["pong"]["version"], "1.13.11")
+        self.assertEqual(result["pong"]["version"], "1.13.12")
         self.assertEqual(result["updated"]["count"], 3)
         self.assertEqual(result["themed"]["theme"], "heritage")
         self.assertEqual(result["selected"]["name"], "Camera")

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useZgyId } from "../composables/useId";
-import { useOverlayZIndex, usePortalAttrs } from "../composables/useZgyTheme";
+import { syncPortalElementAttrs, useOverlayZIndex, usePortalAttrs } from "../composables/useZgyTheme";
 
 export interface ZTooltipProps {
   text: string;
@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
     <slot />
   </span>
   <Teleport to="body">
-    <Transition name="zgy-fade">
+    <Transition name="zgy-fade" @before-leave="(el) => syncPortalElementAttrs(el, portalAttrs)">
       <div
         v-if="visible"
         :id="id"

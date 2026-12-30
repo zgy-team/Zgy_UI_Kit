@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useDismiss } from "../composables/useDismiss";
 import { useZgyId } from "../composables/useId";
-import { useOverlayZIndex, usePortalAttrs } from "../composables/useZgyTheme";
+import { syncPortalElementAttrs, useOverlayZIndex, usePortalAttrs } from "../composables/useZgyTheme";
 import ZIcon from "./ZIcon.vue";
 
 export interface ZSelectOption {
@@ -279,7 +279,7 @@ useDismiss(open, () => [triggerRef.value, popoverRef.value], close);
     </button>
   </div>
   <Teleport to="body">
-    <Transition name="zgy-pop">
+    <Transition name="zgy-pop" @before-leave="(el) => syncPortalElementAttrs(el, portalAttrs)">
       <div
         v-if="open"
         ref="popoverRef"

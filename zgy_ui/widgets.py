@@ -82,7 +82,7 @@ class MotionButton(w.QPushButton):
         primary=role_name=="primary"
         hover=max(0.,min(1.,self._hover.value));press=max(0.,min(1.,self._press.value))
         ghost=role_name=="ghost"
-        has_img=bool(backdrop and backdrop._content_image is not None)
+        has_img=bool(quality_tier(self)!="minimal" and backdrop and backdrop._content_image is not None)
         if not ghost or hover>.01 or press>.01:
             opacity=(hover*.9+press) if ghost else 1.
             p.save();p.setOpacity(min(1.,opacity))
@@ -220,7 +220,9 @@ class GlassCheckBox(w.QCheckBox):
         task=self.property("dqRole")=="task"
         backdrop=backdrop_for(self)
         custom=task and backdrop and backdrop.identifier.startswith("liquid-")
-        if not custom:super().paintEvent(event)
+        if not custom:
+            self._task_optics.clear()
+            super().paintEvent(event)
         if not custom and not self.isEnabled():return
         p=g.QPainter(self);p.setRenderHint(g.QPainter.Antialiasing,True)
         p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)

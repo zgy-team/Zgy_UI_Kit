@@ -1,5 +1,19 @@
 # 更新记录
 
+## 1.13.12 · `poteto-mode` 全量缺陷审计、先复现后修复（23 项 Web / CSS / Python / 工具链修复）
+- **Web 叠层、CSS 与画质隔离**：
+  - `useZgyTheme.ts` 新增 `syncPortalElementAttrs()` 并在 `applyWebTheme()` 同步写入 `data-zgy-refract`；`ZSelect`/`ZDialog`/`ZMenu`/`ZPopover`/`ZTooltip` 在 `<Transition @before-leave>` 同步退场属性，彻底消除切扁平主题后遗留的 `[data-zgy-refract="on"]` 节点。
+  - `materials.css` 补全自属性 `.zgy-overlay-surface` 选择器与 `reduced`/`minimal` 自匹配过渡清零规则；将 `import "./styles/materials.css"` 移至 `index.ts` 组件导出末尾，并统一用 `:not([data-zgy-quality="minimal"])` 严格隔离 `minimal` 档零模糊；排除 `ZInput` 校验/只读边框覆写；补齐 `.zgy-btn:active` 玻璃按压底色；为 `.zgy-specular:active::after` 加上主题/画质/动效守卫；移除 `ZGraphNode.vue` 旧 scoped `[data-zgy-theme="liquid-dark"]` 规则。
+- **Web 交互、键盘、虚拟化与 SSR**：
+  - `ZTable.vue` 表头排序按钮与单元格内控件按 `Enter` 不再被视口键盘监听劫持；`ZGraphNode.vue` 忽略子控件键盘事件，并在 `pointercancel` 与超时回退下清理 `suppressNextClick`；`ZDialog.vue` 维护 LIFO 叠层栈使 `Escape` 仅关闭顶层弹窗；`useFocusTrap.ts` 在 microtask 内复查 `active.value`。
+  - `ZSlider.vue` 与 `ZNumberInput.vue` 在 `pointerup` 发射实时拖曳值（非过期 `props.modelValue`），`ZNumberInput` 消除 `Enter+blur` 重复 `change`，`ZSlider` 禁用时中止拖曳；`ZSidebar.vue` 横向列表补齐 `min-width: 0`（防止滚出玻璃底板）并监听标签/徽章变化；`ZTabs.vue` 不再于挂载或缩放时调用 `scrollIntoView` 跳滚外层页面。
+  - `ZLogView.vue` 在 `autoScroll=true` 时首帧置底并同步 `pendingScrollTop`；`ZList.vue` 在 `scrollToIndex` 同步 `pendingScrollTop` 并在 `items` 变更时重置 `lastAnchorIndex`；`ZCommandSearch.vue` 将 `@keydown` 移至根容器并为选项设置 `tabindex="-1"`；`ZTree.vue` 安全回退 `CSS.escape` 并拦截禁用节点展开；`useId.ts` 在 setup 内复用 Vue `useId()`。
+- **Python、令牌生成器与发版脚本**：
+  - `zgy_ui/motion.py` 先做无操作/即时/隐藏/禁用早退再执行 `should_probe_recovery()`，防止 `minimal` 8s 冷却被空调用不断刷新；`zgy_ui/liquid.py` 新增 `_segment_rect()` 对不等宽 `LiquidSegments` 精确插值 `x`/`width`，修复 `_draw_frosted_bg()` 在 `ensure()` 前误判空值，补齐 `import math`，并在 `LiquidButton`/`MotionButton`/`LiquidComboBox` 隔离 `minimal` 档底图且在非液态主题清理 `LensCache` 与 `GlassCheckBox` 缓存。
+  - `zgy_ui/controls.py` 与 `zgy_ui/theme.py`：只读 `SearchField` 忽略 `Escape`；`CompactItemDelegate.paint()` 与 `theme_for()` 防御非 `QWidget` 父对象；`MotionSlider` 支持动态 `setOrientation()`、`invertedAppearance()` 及隐藏/禁用清理 `_dragging`。
+  - `zgy_ui/overlays.py`：`GlassMenu.sync_theme()` 防御已销毁 C++ `_theme_source` 并保持显式主题来源优先。
+  - `design-tokens/sync_tokens.py` 动态展开液态主题别名，补齐 `liquid-light` 的 `[data-zgy-quality="reduced"]` 降级 CSS；`tools/build_release.py` 对齐 `zgy_ui/update.py` 的逐级前缀 `.casefold()`、安全字符与尾点校验，并支持规范化 `refs/tags/vX.Y.Z`。
+
 ## 1.13.11 · 通透高光 Liquid Glass（大圆角晶面卡片、全圆胶囊按钮、暖金暮色光场）
 - **液态玻璃令牌与光学材质升级**（`design-tokens/tokens.json`、`materials.css`、`ZLiquidGlass.vue`、`web/apps/demo/src/style.css`）：
   - `liquid-dark.web` 升级为 `glass_blur: 18px`、`glass_saturate: 195%`、`glass_brightness: 1.12`、`glass_surface: rgba(255,255,255,0.10)`、`overlay_bg: rgba(18,24,34,0.72)`；`daiqing-dark`、`heritage` 与 Python `colors` 零改动。

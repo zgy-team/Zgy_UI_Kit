@@ -113,7 +113,7 @@ onBeforeUnmount(() => {
 });
 
 watch(
-  () => [props.modelValue, props.items.length, horizontal.value],
+  () => [props.modelValue, props.items.map((i) => `${i.id}:${i.label}:${i.badge ?? ""}`).join("|"), horizontal.value],
   () => nextTick(() => updateIndicator(false)),
 );
 
@@ -236,6 +236,7 @@ const onKeyDown = (e: KeyboardEvent, idx: number) => {
 .zgy-sidebar--horizontal .zgy-sidebar__list {
   flex-direction: row;
   align-items: center;
+  min-width: 0;
   gap: var(--zgy-sp-xs);
   overflow-x: auto;
   overflow-y: hidden;

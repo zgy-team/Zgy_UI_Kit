@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { useDismiss } from "../composables/useDismiss";
-import { useOverlayZIndex, usePortalAttrs } from "../composables/useZgyTheme";
+import { syncPortalElementAttrs, useOverlayZIndex, usePortalAttrs } from "../composables/useZgyTheme";
 
 export interface ZPopoverProps {
   open?: boolean;
@@ -106,7 +106,7 @@ useDismiss(isOpen, () => [triggerRef.value, panelRef.value], () => setOpen(false
     <slot :open="isOpen" />
   </span>
   <Teleport to="body">
-    <Transition name="zgy-pop">
+    <Transition name="zgy-pop" @before-leave="(el) => syncPortalElementAttrs(el, portalAttrs)">
       <div
         v-if="isOpen"
         ref="panelRef"

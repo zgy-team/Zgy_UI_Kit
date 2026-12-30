@@ -328,6 +328,7 @@
 
 /* Quality tiers: graceful degradation without touching layout metrics or flat themes. */
 [data-zgy-theme="liquid-dark"][data-zgy-quality="reduced"],
+[data-zgy-theme="liquid-light"][data-zgy-quality="reduced"],
 [data-zgy-theme="frosted-dark"][data-zgy-quality="reduced"] {
   --zgy-glass-blur: 10px;
   --zgy-glass-saturate: 112%;

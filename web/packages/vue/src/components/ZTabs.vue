@@ -64,8 +64,8 @@ const updateThumb = (immediate = false) => {
   } else {
     springX.set(el.offsetLeft);
     springW.set(el.offsetWidth);
+    el.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }
-  el.scrollIntoView?.({ block: "nearest", inline: "nearest" });
 };
 
 onMounted(() => {

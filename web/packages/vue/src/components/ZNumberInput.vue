@@ -41,8 +41,10 @@ const focused = ref(false);
 const scrubbing = ref(false);
 let scrubStartX = 0;
 let scrubStartVal = 0;
+let scrubLastVal = 0;
 let scrubChanged = false;
 let canceling = false;
+let lastCommittedVal: number | null = null;
 
 const clamp = (val: number) => {
   const clamped = Math.min(props.max, Math.max(props.min, val));
@@ -68,7 +70,10 @@ const commit = (raw: number, emitChange = true) => {
   const next = clamp(raw);
   draft.value = next.toFixed(props.precision);
   emit("update:modelValue", next);
-  if (emitChange) emit("change", next);
+  if (emitChange && next !== lastCommittedVal) {
+    lastCommittedVal = next;
+    emit("change", next);
+  }
 };
 
 const bump = (direction: 1 | -1, multiplier = 1) => {
@@ -84,6 +89,7 @@ const bump = (direction: 1 | -1, multiplier = 1) => {
 const onFocus = () => {
   focused.value = true;
   canceling = false;
+  lastCommittedVal = props.modelValue;
   draft.value = formatted.value;
 };
 
@@ -133,6 +139,7 @@ const onScrubDown = (e: PointerEvent) => {
   scrubbing.value = true;
   scrubStartX = e.clientX;
   scrubStartVal = props.modelValue;
+  scrubLastVal = props.modelValue;
   scrubChanged = false;
   (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
 };
@@ -143,7 +150,8 @@ const onScrubMove = (e: PointerEvent) => {
   const dx = e.clientX - scrubStartX;
   const deltaSteps = Math.round(dx / 3);
   const next = clamp(scrubStartVal + deltaSteps * props.step * mult);
-  if (next !== props.modelValue) {
+  if (next !== scrubLastVal) {
+    scrubLastVal = next;
     scrubChanged = true;
     commit(next, false);
   }
@@ -153,7 +161,10 @@ const onScrubUp = (e: PointerEvent) => {
   if (!scrubbing.value) return;
   scrubbing.value = false;
   (e.currentTarget as HTMLElement)?.releasePointerCapture?.(e.pointerId);
-  if (scrubChanged) emit("change", props.modelValue);
+  if (scrubChanged) {
+    lastCommittedVal = scrubLastVal;
+    emit("change", scrubLastVal);
+  }
 };
 </script>
 

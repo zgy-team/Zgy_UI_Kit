@@ -62,6 +62,7 @@ let lastX = 0;
 let lastY = 0;
 let dragEmitted = false;
 let suppressNextClick = false;
+let suppressClickTimer = 0;
 
 const style = computed(() => ({
   width: `${props.width}px`,
@@ -99,20 +100,32 @@ const onHeaderPointerMove = (e: PointerEvent) => {
   emit("drag", props.id, { dx, dy }, e);
 };
 
+const clearSuppressClick = () => {
+  suppressNextClick = false;
+  if (suppressClickTimer) {
+    clearTimeout(suppressClickTimer);
+    suppressClickTimer = 0;
+  }
+};
+
 const onHeaderPointerUp = (e: PointerEvent) => {
   if (!dragging.value) return;
   dragging.value = false;
   (e.currentTarget as HTMLElement)?.releasePointerCapture?.(e.pointerId);
   if (dragEmitted) {
     dragEmitted = false;
-    suppressNextClick = true;
+    if (e.type !== "pointercancel") {
+      suppressNextClick = true;
+      if (suppressClickTimer) clearTimeout(suppressClickTimer);
+      suppressClickTimer = window.setTimeout(clearSuppressClick, 0);
+    }
     emit("drag-end", props.id, e);
   }
 };
 
 const onNodeClick = (e: MouseEvent) => {
   if (suppressNextClick) {
-    suppressNextClick = false;
+    clearSuppressClick();
     return;
   }
   if (props.disabled) return;
@@ -120,7 +133,7 @@ const onNodeClick = (e: MouseEvent) => {
 };
 
 const onKeyDown = (e: KeyboardEvent) => {
-  if (props.disabled) return;
+  if (e.target !== e.currentTarget || props.disabled) return;
   if (e.key === "Enter" || e.key === " ") {
     e.preventDefault();
     emit("select", props.id, e);
@@ -215,14 +228,6 @@ const onKeyDown = (e: KeyboardEvent) => {
   transition:
     border-color var(--zgy-dur-hover) var(--zgy-ease-standard),
     opacity var(--zgy-dur-hover) var(--zgy-ease-standard);
-}
-
-[data-zgy-theme="liquid-dark"] .zgy-gnode,
-[data-zgy-theme="frosted-dark"] .zgy-gnode {
-  border-top-color: var(--zgy-glass-border-top);
-  box-shadow:
-    inset 0 1px 0 var(--zgy-glass-specular),
-    var(--zgy-shadow-surface);
 }
 
 .zgy-gnode:hover:not(.zgy-gnode--disabled) {

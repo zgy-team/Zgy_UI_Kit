@@ -93,6 +93,13 @@ watch(totalHeight, (nextTotal) => {
   }
 });
 
+watch(
+  () => props.items,
+  () => {
+    lastAnchorIndex = -1;
+  },
+);
+
 const resolveKey = (item: T, index: number): string | number => {
   if (typeof props.itemKey === "function") return props.itemKey(item, index);
   const value = item?.[props.itemKey as string];
@@ -175,10 +182,13 @@ const scrollToIndex = (index: number) => {
   const bottom = top + props.itemHeight;
   if (top < el.scrollTop) {
     el.scrollTop = top;
+    pendingScrollTop = top;
     scrollTop.value = top;
   } else if (bottom > el.scrollTop + numericHeight.value) {
-    el.scrollTop = bottom - numericHeight.value;
-    scrollTop.value = el.scrollTop;
+    const next = bottom - numericHeight.value;
+    el.scrollTop = next;
+    pendingScrollTop = next;
+    scrollTop.value = next;
   }
 };
 

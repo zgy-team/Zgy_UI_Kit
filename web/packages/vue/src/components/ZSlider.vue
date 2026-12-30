@@ -110,11 +110,14 @@ const valueFromPointer = (e: PointerEvent) => {
   return snap(props.min + Math.max(0, Math.min(1, t)) * (props.max - props.min));
 };
 
+let lastDragVal = props.modelValue;
+
 const onPointerDown = (e: PointerEvent) => {
   if (props.disabled || e.button !== 0) return;
   e.preventDefault();
   dragging.value = true;
   dragStartVal = valueFromPointer(e);
+  lastDragVal = dragStartVal;
   dragStartPos = props.orientation === "vertical" ? e.clientY : e.clientX;
   (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
   emit("update:modelValue", dragStartVal);
@@ -136,7 +139,8 @@ const onPointerMove = (e: PointerEvent) => {
     dragStartVal = next;
     dragStartPos = props.orientation === "vertical" ? e.clientY : e.clientX;
   }
-  if (next !== props.modelValue) {
+  if (next !== lastDragVal) {
+    lastDragVal = next;
     emit("update:modelValue", next);
   }
 };
@@ -154,11 +158,20 @@ const markPercent = (val: number) => {
   return Math.max(0, Math.min(100, ((val - props.min) / span) * 100));
 };
 
+watch(
+  () => props.disabled,
+  (isDisabled) => {
+    if (isDisabled && dragging.value) {
+      dragging.value = false;
+    }
+  },
+);
+
 const onPointerUp = (e: PointerEvent) => {
   if (!dragging.value) return;
   dragging.value = false;
   (e.currentTarget as HTMLElement)?.releasePointerCapture?.(e.pointerId);
-  emit("change", props.modelValue);
+  if (!props.disabled) emit("change", lastDragVal);
 };
 
 const onKeyDown = (e: KeyboardEvent) => {

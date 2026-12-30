@@ -16,25 +16,30 @@ MAX_EXPANDED = 32 * 1024 * 1024
 MAX_FILES = 512
 ALLOWED_EXTENSIONS = {".py", ".qss", ".json", ".txt", ".svg", ".png"}
 _RESERVED_STEMS = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1, 10)} | {f"LPT{i}" for i in range(1, 10)}
+_COMPONENT = re.compile(r"^[A-Za-z0-9_.-]+$")
 
 
 def validate_archive_members(members):
     """Validate release archive membership, Windows-safe names, and Python 3.8 syntax."""
     if not members or len(members) > MAX_FILES:
         raise ValueError("archive file count exceeds schema 1 limit")
-    seen_lower = set()
+    seen_prefixes = {}
     for path, data in members.items():
-        lower = path.lower()
-        if lower in seen_lower:
-            raise ValueError("case-folding path collision: " + path)
-        seen_lower.add(lower)
         pure = PurePosixPath(path)
         if pure.suffix.lower() not in ALLOWED_EXTENSIONS:
             raise ValueError("disallowed archive extension: " + path)
+        prefix = ""
         for part in pure.parts:
+            if not _COMPONENT.fullmatch(part) or part in (".", "..") or part.endswith("."):
+                raise ValueError("unsafe path component in archive: " + path)
             stem = part.split(".", 1)[0].upper()
             if stem in _RESERVED_STEMS:
                 raise ValueError("Windows reserved filename in archive: " + path)
+            prefix = f"{prefix}/{part}" if prefix else part
+            folded = prefix.casefold()
+            if folded in seen_prefixes and seen_prefixes[folded] != prefix:
+                raise ValueError("case-folding path collision: " + path)
+            seen_prefixes[folded] = prefix
         if pure.suffix.lower() == ".py":
             try:
                 ast.parse(data.decode("utf-8"), filename=path, feature_version=(3, 8))
@@ -61,7 +66,8 @@ def build(repo, output, ref="HEAD"):
     parts = tuple(int(p) for p in version.split("."))
     if parts < (1, 5, 0):
         raise ValueError("release schema 1 requires version >= 1.5.0")
-    if re.fullmatch(r"v1\.[0-9]+\.[0-9]+", ref) and ref != "v" + version:
+    tag_name = ref[len("refs/tags/"):] if ref.startswith("refs/tags/") else ref
+    if re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag_name) and tag_name != "v" + version:
         raise ValueError("tag ref does not match zgy_ui.__version__")
     tree = git(repo, "ls-tree", "-rz", revision, "--", "zgy_ui").split(b"\0")
     expected = set()

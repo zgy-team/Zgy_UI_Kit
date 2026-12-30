@@ -20,10 +20,13 @@ def _resolve_theme_id(widget=None, theme_id=None):
         return normalize_theme(theme_id)
     node = widget
     while node is not None:
-        identifier = node.property("dqTheme")
-        if identifier in THEMES:
-            return identifier
-        node = node.parentWidget()
+        try:
+            identifier = node.property("dqTheme")
+            if identifier in THEMES:
+                return identifier
+            node = node.parentWidget()
+        except RuntimeError:
+            break
     return THEME_IDS[0]
 
 
@@ -80,7 +83,13 @@ class GlassMenu(w.QMenu):
             import weakref
             self._theme_source = weakref.ref(source)
         remembered = self._theme_source() if self._theme_source is not None else None
-        resolved = _resolve_theme_id(source or self.parentWidget() or remembered, self._theme_override)
+        if remembered is not None:
+            try:
+                remembered.property("dqTheme")
+            except RuntimeError:
+                remembered = None
+                self._theme_source = None
+        resolved = _resolve_theme_id(source or remembered or self.parentWidget(), self._theme_override)
         if resolved != self._applied_theme or not self.styleSheet():
             tokens = THEMES[resolved]
             self.setProperty("dqTheme", resolved)

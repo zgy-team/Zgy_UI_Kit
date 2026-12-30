@@ -114,7 +114,11 @@ const selectNode = (node: ZTreeNode, scroll = false) => {
   emit("select", node);
   if (scroll) {
     nextTick(() => {
-      const target = treeRef.value?.querySelector(`[data-tree-id="${CSS?.escape ? CSS.escape(node.id) : node.id}"]`) as HTMLElement | null;
+      const escaped =
+        typeof CSS !== "undefined" && typeof CSS.escape === "function"
+          ? CSS.escape(node.id)
+          : node.id.replace(/["\\]/g, "\\$&");
+      const target = treeRef.value?.querySelector(`[data-tree-id="${escaped}"]`) as HTMLElement | null;
       target?.scrollIntoView?.({ block: "nearest" });
     });
   }
@@ -158,6 +162,7 @@ const onKeyDown = (e: KeyboardEvent) => {
     e.preventDefault();
     jumpToEnabled(rows.length - 1, -1);
   } else if (e.key === "ArrowRight" && current) {
+    if (current.node.disabled) return;
     e.preventDefault();
     if (current.hasChildren && !current.expanded) {
       setExpanded(current.node, true);
@@ -165,6 +170,7 @@ const onKeyDown = (e: KeyboardEvent) => {
       jumpToEnabled(idx + 1, 1);
     }
   } else if (e.key === "ArrowLeft" && current) {
+    if (current.node.disabled) return;
     e.preventDefault();
     if (current.hasChildren && current.expanded) {
       setExpanded(current.node, false);
@@ -173,6 +179,7 @@ const onKeyDown = (e: KeyboardEvent) => {
       if (parent && !parent.node.disabled) selectNode(parent.node, true);
     }
   } else if (e.key === "Enter" && current && current.hasChildren) {
+    if (current.node.disabled) return;
     e.preventDefault();
     setExpanded(current.node, !current.expanded);
   }

@@ -2,7 +2,7 @@
 import { nextTick, ref } from "vue";
 import type { ZgyIconName } from "@zgy-ui/tokens";
 import { useDismiss } from "../composables/useDismiss";
-import { useOverlayZIndex, usePortalAttrs } from "../composables/useZgyTheme";
+import { syncPortalElementAttrs, useOverlayZIndex, usePortalAttrs } from "../composables/useZgyTheme";
 import ZIcon from "./ZIcon.vue";
 
 export interface ZMenuItem {
@@ -235,7 +235,7 @@ defineExpose({ openAt, close });
     <slot :open="open" />
   </span>
   <Teleport to="body">
-    <Transition name="zgy-pop">
+    <Transition name="zgy-pop" @before-leave="(el) => syncPortalElementAttrs(el, portalAttrs)">
       <div
         v-if="open"
         ref="menuRef"
@@ -282,7 +282,7 @@ defineExpose({ openAt, close });
         </template>
       </div>
     </Transition>
-    <Transition name="zgy-pop">
+    <Transition name="zgy-pop" @before-leave="(el) => syncPortalElementAttrs(el, portalAttrs)">
       <div
         v-if="open && openSubmenuIdx >= 0 && activeSubmenuItems().length > 0"
         ref="submenuRef"

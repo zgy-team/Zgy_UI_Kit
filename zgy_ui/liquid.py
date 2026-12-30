@@ -6,6 +6,7 @@ only on the app-owned backdrop image. NumPy is optional (Maya commonly ships
 it); when absent callers gracefully retain Frost. No desktop capture, QML GL
 context or continuous full-window shader redraw is required.
 """
+import math
 try:
     import numpy as np
 except ImportError:
@@ -229,7 +230,8 @@ class LensCache:
     def sample(self,rect,radius,readable=False,force=False):
         backdrop=backdrop_for(self.widget)
         if backdrop is None or not available():return None
-        if not force and not backdrop.identifier.startswith("liquid-"):return None
+        if not force and not backdrop.identifier.startswith("liquid-"):
+            self.clear();return None
         tier=quality_tier(self.widget)
         if tier=="minimal":
             self.clear();return None
@@ -300,8 +302,9 @@ def ambient_backdrop(width=960,height=720):
 
 def _draw_frosted_bg(painter,widget,rect,radius,backdrop):
     """Draw coordinate-aligned blurred backdrop clipped to a rounded rect."""
-    if not backdrop or backdrop.blurred is None:return False
+    if not backdrop:return False
     backdrop.ensure()
+    if backdrop.blurred is None:return False
     pos=widget.mapTo(backdrop.root,c.QPoint(0,0))
     sx=backdrop.blurred.width()/max(1,backdrop.root.width())
     sy=backdrop.blurred.height()/max(1,backdrop.root.height())
@@ -372,7 +375,7 @@ class LiquidButton(w.QAbstractButton):
         p.setPen(c.Qt.NoPen)
         from .theme import is_liquid
         backdrop=backdrop_for(self)
-        has_img=bool(backdrop and backdrop._content_image is not None)
+        has_img=bool(quality_tier(self)!="minimal" and backdrop and backdrop._content_image is not None)
         if is_liquid(self):
             p.setBrush(g.QColor(0,0,0,46 if self.isEnabled() else 18))
             p.drawRoundedRect(surface.translated(0,1.2),srad,srad)
@@ -551,6 +554,32 @@ class LiquidSegments(w.QWidget):
         for cache in self._endpoint_caches:cache.clear()
         super().hideEvent(event)
 
+    def _segment_rect(self,offset):
+        n=len(self._buttons)
+        if n==0:
+            return c.QRectF()
+        rects=[c.QRectF(b.geometry()).adjusted(1,1,-1,-1) for b in self._buttons]
+        if n==1:
+            return c.QRectF(rects[0])
+        if offset<=0.:
+            out=c.QRectF(rects[0])
+            out.moveLeft(rects[0].x()+offset*max(1.,rects[0].width()*0.25))
+            return out
+        if offset>=n-1:
+            out=c.QRectF(rects[-1])
+            out.moveLeft(rects[-1].x()+(offset-(n-1))*max(1.,rects[-1].width()*0.25))
+            return out
+        lo=int(math.floor(offset))
+        hi=min(n-1,lo+1)
+        frac=offset-lo
+        a,b=rects[lo],rects[hi]
+        return c.QRectF(
+            a.x()+(b.x()-a.x())*frac,
+            a.y()+(b.y()-a.y())*frac,
+            a.width()+(b.width()-a.width())*frac,
+            a.height()+(b.height()-a.height())*frac,
+        )
+
     def paintEvent(self,event):
         t=theme_for(self);p=g.QPainter(self)
         p.setRenderHint(g.QPainter.Antialiasing,True);p.setRenderHint(g.QPainter.SmoothPixmapTransform,True)
@@ -579,13 +608,8 @@ class LiquidSegments(w.QWidget):
             for button,cache in zip(self._buttons,self._endpoint_caches):
                 bounds=c.QRectF(button.geometry()).adjusted(1,1,-1,-1)
                 cache.sample(bounds,seg_rad,readable=False)
-        target=c.QRectF(self._buttons[self._index].geometry()).adjusted(1,1,-1,-1)
-        segment=c.QRectF(target)
-        first=c.QRectF(self._buttons[0].geometry()).adjusted(1,1,-1,-1)
-        last=c.QRectF(self._buttons[-1].geometry()).adjusted(1,1,-1,-1)
-        step=(last.x()-first.x())/max(1,len(self._buttons)-1)
         offset=max(-.08,min(len(self._buttons)-1+.08,self._offset.value))
-        segment.moveLeft(first.x()+step*offset)
+        segment=self._segment_rect(offset)
         total=abs(self._index-self._start_offset)
         transit=max(0.,min(1.,abs(offset-self._start_offset)/max(.01,total)))
         stretch=6.*4.*transit*(1.-transit) if self._offset.running else 0.
@@ -885,7 +909,7 @@ class LiquidComboBox(w.QComboBox):
         p.setPen(c.Qt.NoPen)
         visual=surface_rect(r,self._interaction)
         backdrop=backdrop_for(self)
-        has_img=bool(backdrop and backdrop._content_image is not None)
+        has_img=bool(quality_tier(self)!="minimal" and backdrop and backdrop._content_image is not None)
         if self.isEnabled() and has_img:
             _draw_frosted_bg(p,self,visual,radius,backdrop)
             p.setBrush(g.QColor(16,18,22,138))

@@ -683,9 +683,9 @@ describe("Audited bug regressions (Web)", () => {
 
   it("W2/W3/W4/W7: self-attributed overlays, minimal isolation, CSS import order, ZInput validation, ZGraphNode legacy rule, and specular guard", () => {
     const materialsCss = readFileSync(resolve(__dirname, "../styles/materials.css"), "utf-8");
-    expect(materialsCss).toContain('[data-zgy-theme="liquid-dark"].zgy-overlay-surface');
-    expect(materialsCss).toContain('[data-zgy-theme="liquid-dark"].zgy-overlay-surface::before');
-    expect(materialsCss).toContain('[data-zgy-theme="liquid-dark"].zgy-overlay-surface::after');
+    expect(materialsCss).toContain('[data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"]).zgy-overlay-surface');
+    expect(materialsCss).toContain('[data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"]).zgy-overlay-surface::before');
+    expect(materialsCss).toContain('[data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"]).zgy-overlay-surface::after');
     expect(materialsCss).toContain('[data-zgy-theme="liquid-dark"][data-zgy-refract="on"].zgy-overlay-surface::before');
     expect(materialsCss).not.toContain('[data-zgy-theme="liquid-dark"][data-zgy-quality] .zgy-card--stat');
     expect(materialsCss).toContain(":not(.zgy-field--error)");
@@ -850,6 +850,7 @@ describe("Audited bug regressions (Web)", () => {
   it("W11: ZLogView autoScroll scrolls to bottom on mount and ZList resets lastAnchorIndex on items change", async () => {
     const entries = Array.from({ length: 100 }, (_, i) => ({
       id: i,
+      timestamp: "00:00:00",
       level: "info" as const,
       message: `Line ${i}`,
     }));

@@ -152,10 +152,17 @@ def build_web_css(data: dict) -> str:
         lines.append("}")
         lines.append("")
 
+    liquid_selectors = []
+    for tid in data["theme_ids"]:
+        if data["themes"][tid]["material"] == "liquid":
+            liquid_selectors.append(f'[data-zgy-theme="{tid}"][data-zgy-quality="reduced"]')
+            for alias, target in data["theme_aliases"].items():
+                if target == tid:
+                    liquid_selectors.append(f'[data-zgy-theme="{alias}"][data-zgy-quality="reduced"]')
+
     lines.extend([
         "/* Quality tiers: graceful degradation without touching layout metrics or flat themes. */",
-        '[data-zgy-theme="liquid-dark"][data-zgy-quality="reduced"],',
-        '[data-zgy-theme="frosted-dark"][data-zgy-quality="reduced"] {',
+        ",\n".join(liquid_selectors) + " {",
         "  --zgy-glass-blur: 10px;",
         "  --zgy-glass-saturate: 112%;",
         "  --zgy-glass-grain-opacity: 0;",

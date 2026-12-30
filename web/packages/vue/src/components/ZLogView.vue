@@ -56,6 +56,12 @@ onMounted(() => {
     });
     ro.observe(viewportRef.value);
   }
+  if (props.autoScroll && filtered.value.length > 0) {
+    const target = Math.max(0, totalHeight.value - measuredHeight.value);
+    pendingScrollTop = target;
+    scrollTop.value = target;
+    if (viewportRef.value) viewportRef.value.scrollTop = target;
+  }
 });
 
 onBeforeUnmount(() => {
@@ -171,9 +177,11 @@ const onScroll = (e: Event) => {
 const jumpToLatest = () => {
   const el = viewportRef.value;
   pinnedBottom.value = true;
+  pendingPinned = true;
   if (!el) return;
   const target = Math.max(0, totalHeight.value - measuredHeight.value);
   el.scrollTop = target;
+  pendingScrollTop = target;
   scrollTop.value = target;
 };
 

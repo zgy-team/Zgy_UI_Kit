@@ -118,9 +118,18 @@ class MotionValue(c.QObject):
         tier=quality_tier(self._widget)
         duration_ms = DURATION.get(duration, 155) if isinstance(duration,str) else int(duration)
         duration_ms=max(1,round(min(500,max(0,duration_ms))*scale))
-        allow_minimal = tier == "minimal" and should_probe_recovery(self._widget)
-        if (immediate or scale==0 or (tier=="minimal" and not allow_minimal) or self.value==target or
-                not self._widget.isVisible() or not self._widget.isEnabled() or not _has_budget(self._widget, allow_minimal=allow_minimal)):
+        allow_minimal = False
+        if (immediate or scale==0 or self.value==target or
+                not self._widget.isVisible() or not self._widget.isEnabled()):
+            self._finish()
+            return
+        if tier == "minimal":
+            if active_motion_count(self._widget) < 1 and should_probe_recovery(self._widget):
+                allow_minimal = True
+            else:
+                self._finish()
+                return
+        if not _has_budget(self._widget, allow_minimal=allow_minimal):
             self._finish()
             return
         self._anim.setStartValue(self.value)

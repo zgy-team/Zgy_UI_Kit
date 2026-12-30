@@ -24,6 +24,13 @@ export function useOverlayZIndex(): ComputedRef<number> {
   );
 }
 
+export function syncPortalElementAttrs(el: Element | null, attrs: Record<string, string>) {
+  if (!el) return;
+  for (const [key, value] of Object.entries(attrs)) {
+    el.setAttribute(key, value);
+  }
+}
+
 export function applyWebTheme(
   el: HTMLElement,
   theme: ZgyThemeInput,
@@ -33,6 +40,10 @@ export function applyWebTheme(
   const normalized = normalizeThemeId(theme);
   el.setAttribute("data-zgy-theme", normalized);
   el.setAttribute("data-zgy-quality", quality);
+  el.setAttribute(
+    "data-zgy-refract",
+    normalized === "liquid-dark" && quality === "full" && supportsSvgBackdropRefraction() ? "on" : "off",
+  );
   if (reducedMotion === true) {
     el.setAttribute("data-zgy-motion", "reduced");
   } else if (reducedMotion === false) {

@@ -117,7 +117,7 @@ class SearchField(w.QLineEdit):
             self._sync_clear()
 
     def keyPressEvent(self, event):
-        if event.key() == c.Qt.Key_Escape and self.text():
+        if event.key() == c.Qt.Key_Escape and self.text() and not self.isReadOnly():
             self.clear_text()
             event.accept()
             return
@@ -161,16 +161,28 @@ class MotionSlider(w.QSlider):
         self._keyboard_focus = False
         self._dragging = False
         self._horizontal = orientation == c.Qt.Horizontal
-        if self._horizontal:
-            self.setMinimumHeight(CONTROL["height"]["sm"])
-            self.setSizePolicy(w.QSizePolicy.Expanding, w.QSizePolicy.Fixed)
-        else:
-            self.setMinimumWidth(CONTROL["height"]["sm"])
-            self.setSizePolicy(w.QSizePolicy.Fixed, w.QSizePolicy.Expanding)
+        self._apply_orientation_policy()
         self.valueChanged.connect(self._on_value)
         self.rangeChanged.connect(self._on_range)
         self.sliderPressed.connect(self._snap_visual)
         self.sliderReleased.connect(self._snap_visual)
+
+    def _apply_orientation_policy(self):
+        self._horizontal = self.orientation() == c.Qt.Horizontal
+        if self._horizontal:
+            self.setMinimumWidth(0)
+            self.setMinimumHeight(CONTROL["height"]["sm"])
+            self.setSizePolicy(w.QSizePolicy.Expanding, w.QSizePolicy.Fixed)
+        else:
+            self.setMinimumHeight(0)
+            self.setMinimumWidth(CONTROL["height"]["sm"])
+            self.setSizePolicy(w.QSizePolicy.Fixed, w.QSizePolicy.Expanding)
+
+    def setOrientation(self, orientation):
+        super().setOrientation(orientation)
+        self._apply_orientation_policy()
+        self.updateGeometry()
+        self.update()
 
     def sizeHint(self):
         return c.QSize(180, CONTROL["height"]["sm"]) if self._horizontal else c.QSize(CONTROL["height"]["sm"], 180)
@@ -215,6 +227,15 @@ class MotionSlider(w.QSlider):
             self._dragging = False
         super().mouseReleaseEvent(event)
 
+    def hideEvent(self, event):
+        self._dragging = False
+        super().hideEvent(event)
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() == c.QEvent.EnabledChange and not self.isEnabled():
+            self._dragging = False
+
     def paintEvent(self, event):
         painter = g.QPainter(self)
         painter.setRenderHint(g.QPainter.Antialiasing, True)
@@ -225,7 +246,8 @@ class MotionSlider(w.QSlider):
         rect = c.QRectF(self.rect())
         margin = 10.0
         thickness = 4.0
-        if self._horizontal:
+        horizontal = self.orientation() == c.Qt.Horizontal
+        if horizontal:
             length = max(1.0, rect.width() - 2.0 * margin)
             start = c.QPointF(margin, rect.center().y())
             end = c.QPointF(rect.width() - margin, rect.center().y())
@@ -234,16 +256,26 @@ class MotionSlider(w.QSlider):
             start = c.QPointF(rect.center().x(), rect.height() - margin)
             end = c.QPointF(rect.center().x(), margin)
         fraction = _clamp(self._visual.value)
+        if self.invertedAppearance():
+            fraction = 1.0 - fraction
         pos = c.QPointF(start.x() + (end.x() - start.x()) * fraction,
                         start.y() + (end.y() - start.y()) * fraction)
-        if self._horizontal:
+        if horizontal:
             groove = c.QRectF(start.x(), start.y() - thickness / 2.0, length, thickness)
-            filled = c.QRectF(start.x(), start.y() - thickness / 2.0,
-                              max(0.0, pos.x() - start.x()), thickness)
+            if self.invertedAppearance():
+                filled = c.QRectF(pos.x(), start.y() - thickness / 2.0,
+                                  max(0.0, end.x() - pos.x()), thickness)
+            else:
+                filled = c.QRectF(start.x(), start.y() - thickness / 2.0,
+                                  max(0.0, pos.x() - start.x()), thickness)
         else:
             groove = c.QRectF(start.x() - thickness / 2.0, end.y(), thickness, length)
-            filled = c.QRectF(start.x() - thickness / 2.0, pos.y(),
-                              thickness, max(0.0, start.y() - pos.y()))
+            if self.invertedAppearance():
+                filled = c.QRectF(start.x() - thickness / 2.0, end.y(),
+                                  thickness, max(0.0, pos.y() - end.y()))
+            else:
+                filled = c.QRectF(start.x() - thickness / 2.0, pos.y(),
+                                  thickness, max(0.0, start.y() - pos.y()))
 
         groove_color = g.QColor(tokens["input"] if enabled else tokens["surface"])
         edge = g.QColor(tokens["border"] if enabled else tokens["disabled"])
@@ -731,7 +763,8 @@ class CompactItemDelegate(w.QStyledItemDelegate):
         return rect
 
     def paint(self, painter, option, index):
-        widget = option.widget or self.parent()
+        parent = self.parent()
+        widget = option.widget or (parent if isinstance(parent, w.QWidget) else None)
         selected_bg, inactive_bg, hover_bg, text_color, disabled_color = self._palette(widget)
         state = option.state
         enabled = bool(state & w.QStyle.State_Enabled)

@@ -65,10 +65,14 @@ def is_liquid(widget):
 
 def theme_for(widget):
     while widget is not None:
-        identifier = widget.property("dqTheme")
-        if identifier in THEMES:
-            return THEMES[identifier]
-        widget = widget.parentWidget()
+        try:
+            identifier = widget.property("dqTheme")
+            if identifier in THEMES:
+                return THEMES[identifier]
+            parent_fn = getattr(widget, "parentWidget", None)
+            widget = parent_fn() if callable(parent_fn) else None
+        except RuntimeError:
+            break
     return theme()
 
 

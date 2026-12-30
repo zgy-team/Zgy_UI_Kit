@@ -1,6 +1,5 @@
 import "@zgy-ui/tokens/tokens.css";
 import "@zgy-ui/tokens/base.css";
-import "./styles/materials.css";
 
 // Re-export tokens & helpers for consumer convenience.
 export {
@@ -95,6 +94,9 @@ export {
   ZBreadcrumb,
   ZCommandSearch,
 } from "./graph/index";
+
+// Import materials after component exports so Vite emits Liquid Glass overrides after scoped CSS.
+import "./styles/materials.css";
 export type {
   ZGraphNodeProps,
   ZGraphNodeStatus,

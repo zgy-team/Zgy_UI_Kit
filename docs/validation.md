@@ -1,3 +1,34 @@
+# 1.13.12 `poteto-mode` 全量缺陷审计、先复现后根因修复验证（23 项）
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。
+
+## 先复现后修复证据（两阶段提交）
+
+- 提交 1 `cf343dc`（仅新增复现测试，未改源码）：
+  - `web/packages/vue/src/__tests__/regressions.spec.ts`：**9 failed | 16 passed (25)**（`W1` 退场 Teleport `data-zgy-refract` 与 `applyWebTheme`、`W2/W3/W4/W7` 自属性 `.zgy-overlay-surface` / `minimal` 隔离 / CSS 导入顺序 / `ZInput` 校验色 / `ZGraphNode` 旧规则 / `.zgy-specular:active`、`W5` `ZTable` 表头回车排序、`W6/W13a` `ZGraphNode` 子控件键盘与 `pointercancel`、`W8` `ZDialog` LIFO `Escape` 与 `useFocusTrap` microtask、`W9` `ZSlider`/`ZNumberInput` 拖曳提交与 `Enter+blur` 去重、`W10/W12` `ZSidebar` 横滚 `min-width: 0` 与 `ZTabs` 首帧跳滚、`W11` `ZLogView` 首帧置底与 `ZList` 锚点重置、`W13b` `ZCommandSearch`/`ZTree`/`useId`）。
+  - `tests/test_bugfix_regressions.py`：**Ran 23 tests in 0.431s — FAILED (failures=7, errors=3)**（`MotionValue` 冷却误消耗、`LiquidSegments` 不等宽偏移、`SearchField` 只读 Escape、`GlassMenu` 已删源防护与显式主题保持、`CompactItemDelegate` 非 `QWidget` 父对象、`_draw_frosted_bg` 与 `minimal` 泄漏、`MotionSlider` 方向/反转/隐藏清理、`LensCache`/`GlassCheckBox` 切扁平清理、`sync_tokens.py` `liquid-light` 别名与 `build_release.py` 校验对齐）。
+- 提交 2（23 项根因修复与升版 `1.13.12`）：
+  - `regressions.spec.ts`：**25 / 25 PASS**（326ms）；`test_bugfix_regressions.py`：**23 / 23 OK**（0.661s）。
+
+## 全量自动化验证、基准与 Chromium 实机巡检
+
+- `design-tokens/sync_tokens.py && --check`：**PASS**（补齐 `[data-zgy-theme="liquid-light"][data-zgy-quality="reduced"]`）。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `136.61 kB` / `dist/zgy-ui.css` `115.17 kB` / graph chunk `41.95 kB`；`@zgy-ui/demo` `236.66 kB` / CSS `121.84 kB`）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**59 / 59 PASS**（5 个测试文件，1.28s）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `124.42 ms` / 切主题 `28.93 ms`；20k `ZList` 挂载 `12.51 ms` / 滚动 p95 `0.08 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `42.4 ms` / 过滤 p95 `12.71 ms`（`domRows=21`）；`ZSlider` + `ZSplitPane` p95 `0.51 ms`；100n/150e 挂载 `136.35 ms` / 拖拽 p95 `1.53 ms`；10k `ZTable` 挂载 `8.45 ms` / 排序 `7.8 ms` / 滚动 p95 `0.05 ms`（`maxDomRows=20`）。
+- 真实 Chromium 实机巡检（`1200×860`，`index-r5iHr0Ak.css`，**0 控制台错误与警告**）：
+  - 自属性弹层：`ZSelect`、`ZPopover`、`Actions Menu`（含 `Export Preset` 子菜单）均呈真实磨砂液态玻璃厚度与亮棱，文字清晰可读。
+  - 退场清理：通过 `ZSelect` 从 `Liquid Glass` 切换至 `Daiqing Flat`，`[data-zgy-refract="on"]` 立即为 `0`（300ms 后仍为 `0`）。
+  - `Minimal` 零模糊：`Overview` 与 `Layout & Overlays`（`Clean Pane Separation`）彻底降级为纯扁平零模糊卡片与按钮。
+  - `380` 窄屏横滚：横向侧边栏滚至 `Node Graph` 时外层玻璃框（`380×47`）连续完整无截断。
+  - `Data & Console`：`Studio Log Console` 首帧置底显示 `#4999`；聚焦 `ZTable` 的 `Component` 列头按 `Enter` 两次，排序按 `none -> ascending -> descending`（`998 / ZTree_998`）正常切换。
+- Python 回归（顺序执行）：`unittest` **137 / 137 PASS**（47.552s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**（`PySide6`, `Python 3.13`, `rendering_supported: true`）。
+- 未实测边界与暂缓项：
+  - 未实测环境：真实 Tauri 原生桌面打包窗口、长时间 GPU 帧率采样、Firefox / Safari 实际渲染回退、交互式 `maya.exe` GUI 停靠窗口、`mayapy`（Maya 2024–2027）复跑及物理多屏高 DPI。
+  - 按兼容性原则继续暂缓 3 项 API 1 发现：Python `normalize_theme()` 回退保留 `"daiqing-dark"`；`zgy_ui/tokens.py` `TOKENS` 导出键不变；启用态 `LensCache.sample()` 保留。
+
+---
+
 # 1.13.11 通透高光 Liquid Glass（大圆角晶面卡片、全圆胶囊按钮、暖金暮色光场）验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。

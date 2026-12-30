@@ -338,11 +338,13 @@ class BugfixRegressionTests(unittest.TestCase):
     def test_frosted_bg_ensures_blur_and_minimal_disables_button_backdrop(self):
         import zgy_ui.liquid as liquid_mod
         from zgy_ui.liquid import LiquidComboBox, _draw_frosted_bg
+        from zgy_ui.material import backdrop_for
         from zgy_ui.widgets import MotionButton
 
         red = g.QImage(200, 120, g.QImage.Format_ARGB32_Premultiplied)
         red.fill(g.QColor(255, 0, 0))
-        backdrop = set_liquid_backdrop(self.root, red)
+        set_liquid_backdrop(self.root, red)
+        backdrop = backdrop_for(self.root)
         orig_np = liquid_mod.np
         try:
             liquid_mod.np = None
@@ -405,7 +407,8 @@ class BugfixRegressionTests(unittest.TestCase):
         set_liquid_backdrop(self.root, ambient_backdrop())
         btn = LiquidButton("Go", self.root)
         btn.setGeometry(10, 10, 100, 34)
-        chk = GlassCheckBox("Task", self.root, variant="task")
+        chk = GlassCheckBox("Task", self.root)
+        chk.setProperty("dqRole", "task")
         chk.setGeometry(10, 56, 160, 34)
         btn.show()
         chk.show()

@@ -212,6 +212,14 @@ const activateIndex = (index: number) => {
 };
 
 const onKeyDown = (e: KeyboardEvent) => {
+  const target = e.target as HTMLElement | null;
+  if (
+    target &&
+    target !== viewportRef.value &&
+    target.closest?.("button, input, select, textarea, a, [contenteditable]")
+  ) {
+    return;
+  }
   const count = sortedRows.value.length;
   if (count === 0) return;
   const current = sortedRows.value.findIndex((r, i) => resolveKey(r, i) === props.selectedKey);
