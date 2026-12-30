@@ -1,5 +1,15 @@
 # 更新记录
 
+## 1.13.11 · 通透高光 Liquid Glass（大圆角晶面卡片、全圆胶囊按钮、暖金暮色光场）
+- **液态玻璃令牌与光学材质升级**（`design-tokens/tokens.json`、`materials.css`、`ZLiquidGlass.vue`、`web/apps/demo/src/style.css`）：
+  - `liquid-dark.web` 升级为 `glass_blur: 18px`、`glass_saturate: 195%`、`glass_brightness: 1.12`、`glass_surface: rgba(255,255,255,0.10)`、`overlay_bg: rgba(18,24,34,0.72)`；`daiqing-dark`、`heritage` 与 Python `colors` 零改动。
+  - `.zgy-root--ambient[data-zgy-theme="liquid-dark"]` 与演示光学舞台升级为离线纯 CSS 暖金黄昏与深青高反差光场，使玻璃真正透出暖/冷色差与光感；`App.vue` 透镜默认模糊调整为 `12px`。
+  - `.zgy-surface`（`22px`）、`.zgy-card--stat` / `--inset` / `.zgy-empty`（`20px`）、`.zgy-overlay-surface`（`18px`）与 `.zgy-btn` / `.zgy-statusbar` / 侧边栏及分段滑块（`999px` 全圆胶囊）移除全部暗黑外框与 `mix-blend-mode: overlay`，改为真实 `backdrop-filter` 透底提亮 + 柔光乳白内厚度阴影 + 清晰发光外棱。
+  - `ZLiquidGlass.vue` 移除暗色外环，补充 `.zgy-liquid__shell` 柔光乳白内厚度与高亮透光外缘。
+- **修复 scoped CSS 权重覆盖与禁用对比度**（`materials.css`）：
+  - 为 `liquid-dark` / `frosted-dark` 覆盖规则增加 `[data-zgy-quality]` 属性权重（兼容 Teleport 弹层），避免 `ZCard`、`ZButton`、`ZSidebar`、`ZTabs`、`ZRadioGroup` 与 `ZEmptyState` 的 `<style scoped>` 将玻璃样式回覆盖为深灰实心底。
+  - 局部覆盖 `--zgy-disabled: rgba(255,255,255,0.56)` 与微弱 `text-shadow`，修复暖金光场上的 `Locked`、`Disabled checked`、`System Native` 及 `Disabled` 标签可读性；增强 `Danger` 为通透宝石红晶面，`Disabled` / `Loading` 按钮改为磨砂半透明玻璃。
+
 ## 1.13.10 · Liquid Glass 按钮与胶囊方向性菲涅耳斜边精修 & 嵌套 `ZTabs` 滑块修复
 - **消除廉价白边与平直白顶线**（`materials.css`、`ZLiquidGlass.vue`）：
   - `.zgy-btn`（`secondary` / `primary` / `accent-outline` / `ghost:hover` / `danger` / `active`）、`.zgy-sidebar__indicator`、`.zgy-tabs--segment .zgy-tabs__thumb` 与 `.zgy-radio--card.zgy-radio--checked` 移除均匀白色描边与 `inset 0 1px 0` 硬白线，改为暗色物理接触外框 + `::before` `mask-composite: exclude` 方向性 1px 菲涅耳渐变斜边 + 柔和内体积阴影（`daiqing-dark`、`heritage` 与 `quality="minimal"` 零泄漏）。

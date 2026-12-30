@@ -609,16 +609,19 @@ describe("Audited bug regressions (Web)", () => {
     expect(gnode.emitted("drag-end")).toHaveLength(1);
   });
 
-  it("Liquid Glass buttons and ZLiquidGlass rims use directional Fresnel bevels without uniform chalky white rings", () => {
+  it("Liquid Glass uses luminous crystal pill buttons, soft inner bloom, and direct-child ZTabs selectors", () => {
     const materialsCss = readFileSync(resolve(__dirname, "../styles/materials.css"), "utf-8");
     expect(materialsCss).toContain(".zgy-btn:not(:disabled)::before");
     expect(materialsCss).toContain("mask-composite: exclude");
-    expect(materialsCss).not.toContain("border-color: rgba(255, 255, 255, 0.28)");
-    expect(materialsCss).not.toContain("inset 0 1.5px 0 rgba(255, 255, 255, 0.42)");
-    expect(materialsCss).not.toContain("inset 0 0 0 0.5px rgba(255, 255, 255, 0.34)");
+    expect(materialsCss).toContain("border-radius: 999px;");
+    expect(materialsCss).toContain("inset 0 0 8px rgba(255, 255, 255, 0.22)");
+    expect(materialsCss).toContain("backdrop-filter: blur(14px) saturate(195%) brightness(1.14)");
+    expect(materialsCss).not.toContain("border-color: rgba(5, 8, 15, 0.44)");
+    expect(materialsCss).not.toContain("0 0 0 1px rgba(4, 8, 16, 0.44)");
 
     const liquidSrc = readFileSync(resolve(__dirname, "../components/ZLiquidGlass.vue"), "utf-8");
     expect(liquidSrc).not.toContain("inset 0 0 0 0.5px rgba(255, 255, 255, 0.42)");
+    expect(liquidSrc).not.toContain("0 0 0 1px rgba(4, 8, 16, 0.42)");
 
     const tabsSrc = readFileSync(resolve(__dirname, "../components/ZTabs.vue"), "utf-8");
     expect(tabsSrc).toContain(".zgy-tabs--line > .zgy-tabs__list > .zgy-tabs__thumb");

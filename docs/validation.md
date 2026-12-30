@@ -1,3 +1,28 @@
+# 1.13.11 通透高光 Liquid Glass（大圆角晶面卡片、全圆胶囊按钮、暖金暮色光场）验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。
+
+## 视觉升级与根因修复
+
+- 令牌与材质（`design-tokens/tokens.json`、`materials.css`、`ZLiquidGlass.vue`、`web/apps/demo/src/style.css`）：`liquid-dark.web` 升级为 `glass_blur: 18px`、`glass_saturate: 195%`、`glass_brightness: 1.12`、`glass_surface: rgba(255,255,255,0.10)`、`overlay_bg: rgba(18,24,34,0.72)`；离线暖金暮色与深青光场替换原暗灰底板；卡片（`20–22px`）与按钮/状态栏/滑块（`999px`）改为真实 `backdrop-filter` 透底提亮 + 柔光乳白内厚度 + 清晰发光外棱，移除全部暗黑外框与 `mix-blend-mode: overlay`；`daiqing-dark`、`heritage` 与 Python `colors` 零改动。
+- 实机排查修复（`materials.css`）：首轮截图发现 Vue `<style scoped>`（含 `[data-v-xxx]`）晚于 `materials.css` 输出，导致 `ZCard`、`ZButton`、`ZSidebar`、`ZTabs`、`ZRadioGroup` 与 `ZEmptyState` 回落至深灰实心底；通过增加 `[data-zgy-quality]` 属性权重（兼容 Teleport 弹层）彻底修复，并局部覆盖 `--zgy-disabled: rgba(255,255,255,0.56)` 修复暖金光场下的禁用文字对比度，强化 `Danger` 宝石红晶面与 `Disabled`/`Loading` 磨砂玻璃。
+
+## 自动化验证、基准与 Chromium 实机巡检
+
+- `design-tokens/sync_tokens.py && --check`：**PASS**。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `134.99 kB` / `dist/zgy-ui.css` `109.59 kB` / graph chunk `41.35 kB`；`@zgy-ui/demo` `235.33 kB` / CSS `116.26 kB`）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**50 / 50 PASS**（5 个测试文件，1.17s）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `168.8 ms` / 切主题 `38.64 ms`；20k `ZList` 挂载 `13.28 ms` / 滚动 p95 `0.09 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `49.21 ms` / 过滤 p95 `19.8 ms`；`ZSlider` + `ZSplitPane` p95 `0.53 ms`；100n/150e 挂载 `148.53 ms` / 拖拽 p95 `2.36 ms`；10k `ZTable` 挂载 `10.48 ms` / 排序 `8.6 ms` / 滚动 p95 `0.04 ms`（`maxDomRows=20`）。
+- 真实 Chromium 实机截图巡检（`1200×860`，`index-BnPZEldw.css`，**0 控制台错误与警告**）：
+  - `Overview`：`Active Renderer`、`Material Mode`、`Virtual List` 统计卡、`Overview` 侧边栏胶囊、`Full` 与 `Shader` 激活胶囊均为通透高光磨砂晶面；`Refractive Lens`、`Elastic Pill`、`Center Lens` 无黑边裁切（注：`Refractive Lens` 副标题位于极亮奶油金天空处时对比度略柔和）。
+  - `Controls`：`Primary`、`Secondary`、`Outline`、`Danger`（宝石红）、`Disabled` / `Loading`（半透明磨砂）与所有禁用标签（`Locked`、`Disabled checked`、`System Native`）均清晰可读；`Daiqing Flat` 与 `Heritage Flat` 保持锐利扁平零泄漏。
+  - `Layout & Overlays`：`Day` 分段滑块（`47×26`）、`Clean Pane Separation` 空状态卡、`Target Host` 面板、`Popover`/`Trigger Toast`/`Actions Menu` 与 `Disabled` 标签均通透清晰。
+  - `Data & Console`：烟晶半透明数据槽内 `20k ZList`、`5k ZLogView`、`1k ZTable` 与 `ZTree` 清晰易读，行内零逐行模糊。
+- Python 回归（顺序执行）：`unittest` **127 / 127 PASS**（49.567s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**（`PySide6`, `Python 3.13`, `rendering_supported: true`）。
+- 未实测边界：真实 Tauri 原生桌面打包窗口、长时间 GPU 帧率采样、Firefox / Safari 实际渲染回退、交互式 `maya.exe` GUI 停靠窗口、`mayapy`（Maya 2024–2027）复跑及物理多屏高 DPI。
+
+---
+
 # 1.13.10 Liquid Glass 按钮与胶囊方向性菲涅耳斜边精修及嵌套 `ZTabs` 修复验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · 内置 Chromium 实时预览（`http://localhost:4173`）。

@@ -128,9 +128,12 @@ body {
 
 [data-zgy-theme="liquid-dark"] .demo-swatch,
 [data-zgy-theme="frosted-dark"] .demo-swatch {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(18, 24, 38, 0.28));
-  border-color: rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  background: linear-gradient(148deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.08));
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 0 8px rgba(255, 255, 255, 0.12),
+    inset 0 1px 2px rgba(255, 255, 255, 0.34);
 }
 
 .demo-swatch__chip {
@@ -189,8 +192,8 @@ body {
 /* Optical Liquid Glass interactive stage */
 .demo-glass-stage {
   position: relative;
-  min-height: 224px;
-  border-radius: var(--zgy-r-panel);
+  min-height: 236px;
+  border-radius: 18px;
   border: 1px solid var(--zgy-soft-border);
   overflow: hidden;
   background-color: #0b1019;
@@ -203,6 +206,38 @@ body {
   background-size: auto, auto, auto, 28px 28px, 28px 28px;
   user-select: none;
   touch-action: none;
+}
+
+/* Painterly golden-sky + alpine-teal silhouette backdrop for Liquid Glass stage. */
+[data-zgy-theme="liquid-dark"] .demo-glass-stage,
+[data-zgy-theme="frosted-dark"] .demo-glass-stage {
+  border-color: rgba(255, 255, 255, 0.26);
+  background-color: #163042;
+  background-image:
+    linear-gradient(163deg, transparent 54%, rgba(18, 56, 74, 0.88) 54.4%, rgba(12, 36, 52, 0.94) 100%),
+    linear-gradient(196deg, transparent 62%, rgba(28, 76, 94, 0.62) 62.5%, rgba(14, 44, 62, 0.88) 100%),
+    radial-gradient(ellipse 56% 52% at 66% 14%, rgba(255, 234, 186, 0.92), rgba(246, 198, 118, 0.56) 46%, transparent 74%),
+    radial-gradient(ellipse 54% 48% at 14% 18%, rgba(142, 196, 234, 0.78), rgba(92, 152, 200, 0.34) 52%, transparent 76%),
+    radial-gradient(ellipse 68% 42% at 48% 54%, rgba(242, 210, 166, 0.54), transparent 68%),
+    linear-gradient(180deg, #8ab6d4 0%, #eadbc2 36%, #efc988 54%, #2f657e 76%, #133246 100%);
+  background-size: auto;
+}
+
+[data-zgy-theme="liquid-dark"] .demo-glass-stage__kicker,
+[data-zgy-theme="frosted-dark"] .demo-glass-stage__kicker {
+  color: rgba(255, 255, 255, 0.86);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.34);
+}
+
+[data-zgy-theme="liquid-dark"] .demo-glass-stage__headline,
+[data-zgy-theme="frosted-dark"] .demo-glass-stage__headline {
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.32);
+}
+
+[data-zgy-theme="liquid-dark"] .demo-glass-stage__sub,
+[data-zgy-theme="frosted-dark"] .demo-glass-stage__sub {
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.36);
 }
 
 .demo-glass-stage__rings {
@@ -291,6 +326,7 @@ body {
   align-items: center;
   gap: 12px;
   padding: 15px 18px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.28);
 }
 
 .demo-glass-lens__badge {
