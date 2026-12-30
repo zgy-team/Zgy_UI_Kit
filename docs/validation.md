@@ -1,3 +1,30 @@
+# 1.17.0 修复 Tauri v2 CI（双平台）、WebKit 三引擎 E2E、WCAG AA 门禁与桌面组件补完（M5）验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chromium `161.0.8219.4` + Firefox `162.0.1` + WebKit `27.2`）。
+
+## 根因修复与交付内容（里程碑 M5）
+
+- **修复 `v1.16.0` GitHub Actions `tauri-starter` 双平台失败**：
+  - Ubuntu 失败根因：`tauri::generate_context!()` 找不到 `examples/tauri-starter/src-tauri/icons/icon.png` → 已生成 `icon.png`（128×128）与 `icon.ico`（32×32 PNG-in-ICO）并写入 `tauri.conf.json` `bundle.icon`。
+  - Windows 失败根因：GNU `tar -xzf D:\...` 将盘符冒号误解析为远程主机 → 已在 `web/scripts/build-web-release.mjs` 与 `web/scripts/check-pack.mjs` 改为 `cwd: dirname(tgzPath)` + `basename(tgzPath)`。
+- **新增 3 个纯 UI 桌面组件（`@zgy-ui/vue`，共 53 个组件）**：`ZCodeBlock`（行号、安全文本渲染、一键复制）、`ZStepper`（步骤状态推导、可点击与禁用跳过）、`ZPagination`（页码窗口、省略号、边界禁用与范围文案）。
+- **三浏览器引擎 E2E 与 WCAG AA 对比度门禁**：新增 Playwright WebKit `27.2` 项目，`cross-engine.spec.ts` 兼容 `-webkit-backdrop-filter`；`m5-polish.spec.ts` 自动校验全部 5 套主题 `text` vs `canvas/surface/panel >= 4.5:1`。
+- **双端发布资产校验器**：新增 `tools/verify_release_assets.py`（一次校验 Python + Web 全部 5 个资产的版本/提交一致、字节数与小写 SHA256），`tests/test_release_updater.py` 补齐单测。
+
+## 自动化验证结果
+
+- `design-tokens/sync_tokens.py && --check`：**PASS**。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `195.26 kB` / `dist/zgy-ui.css` `189.25 kB` / `dist/graph/index.js` `0.44 kB`；`@zgy-ui/demo` `304.83 kB` / `index-EXv56XrT.js` / `index-BBVy8puy.css` `198.92 kB`）。
+- `pnpm --dir web check:budgets`：**3 / 3 PASS**（`index.js` `43.37 / 60.00 kB` gzip、`zgy-ui.css` `25.98 / 35.00 kB` gzip、`graph/index.js` `0.26 / 25.00 kB` gzip）。
+- `pnpm --dir web check:pack`：**5 / 5 PASS**（含 `ZCodeBlock`、`ZStepper`、`ZPagination` 及 `examples/tauri-starter/src/App.vue` 离线 `vue-tsc`）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**89 / 89 PASS**（9 个测试文件，3.78s，含 5 套主题 WCAG AA >= 4.5:1）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `175.65 ms` / 切主题 `39.31 ms`；20k `ZList` 挂载 `14.09 ms` / 滚动 p95 `0.08 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `61.08 ms` / 过滤 p95 `25.81 ms`（`domRows=21`）；`ZSlider` + `ZSplitPane` p95 `1.03 ms`；100n/150e 挂载 `248.35 ms` / 拖拽 p95 `3.38 ms`；10k `ZTable` 挂载 `14.92 ms` / 排序 `10.9 ms` / 滚动 p95 `0.1 ms`（`maxDomRows=20`）；20k `ZVirtualGrid` 挂载 `6.19 ms` / 滚动 p95 `0.07 ms`（`maxDomCards=21`）。
+- **Playwright 三引擎 E2E（`pnpm --dir web e2e`）**：**9 / 9 PASS（31.5s，0 错误）** — Chromium `161`（7/7）、Firefox `162.0.1`（1/1）、WebKit `27.2`（1/1）。
+- Python 回归（顺序执行）：`unittest` **140 / 140 PASS**（47.794s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**，`tools/maya_gui_verify.py --standalone-check` **PASS**（9/9 组合，零全局 QSS 污染）。
+- 未实测边界：本机无 Rust/MSVC 与 Maya 2024–2027（Tauri 原生 `cargo check` 见 GitHub Actions `tauri-starter` 任务；Maya 实机与物理多屏 DPI 待目标机执行 `tools/maya_gui_verify.py` 回填）；长时间 GPU 帧率采样未实测。
+
+---
+
 # 1.16.0 双端发布包链路、可编译 Tauri v2 模板、桌面原语、Firefox 跨引擎 E2E 与 Maya 自检脚本（M4）验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chromium `161.0.8219.4` + Firefox `162.0.1`）。

@@ -81,6 +81,36 @@ class UpdateTests(unittest.TestCase):
             return {u.API:json.dumps(release).encode(),prefix+"zgy-ui-manifest.json":meta}[url]
         self.assertEqual(u.check_release("PySide2",getter)["manifest"],self.m)
 
+    def test_verify_release_assets_script(self):
+        from tools import verify_release_assets
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d)
+            commit = "b" * 40
+            py_bytes = b"py-zip-payload"
+            tok_bytes = b"tokens-tgz-payload"
+            vue_bytes = b"vue-tgz-payload"
+            (out / "zgy_ui-1.17.0.zip").write_bytes(py_bytes)
+            (out / "zgy-ui-tokens-1.17.0.tgz").write_bytes(tok_bytes)
+            (out / "zgy-ui-vue-1.17.0.tgz").write_bytes(vue_bytes)
+            (out / "zgy-ui-manifest.json").write_text(json.dumps({
+                "schema": 1, "version": "1.17.0", "commit": commit,
+                "archive": "zgy_ui-1.17.0.zip", "size": len(py_bytes),
+                "sha256": hashlib.sha256(py_bytes).hexdigest(),
+            }), encoding="utf-8")
+            (out / "zgy-ui-web-manifest.json").write_text(json.dumps({
+                "schema": 1, "version": "1.17.0", "commit": commit,
+                "packages": {
+                    "@zgy-ui/tokens": {"archive": "zgy-ui-tokens-1.17.0.tgz", "size": len(tok_bytes), "sha256": hashlib.sha256(tok_bytes).hexdigest()},
+                    "@zgy-ui/vue": {"archive": "zgy-ui-vue-1.17.0.tgz", "size": len(vue_bytes), "sha256": hashlib.sha256(vue_bytes).hexdigest()},
+                },
+            }), encoding="utf-8")
+            res = verify_release_assets.verify_dir(out)
+            self.assertEqual(res["version"], "1.17.0")
+            self.assertEqual(len(res["verified"]), 3)
+            (out / "zgy-ui-vue-1.17.0.tgz").write_bytes(b"tampered")
+            with self.assertRaisesRegex(ValueError, "integrity mismatch"):
+                verify_release_assets.verify_dir(out)
+
     def test_release_digest_when_available_must_match(self):
         release,meta,prefix=release_fixture(self.raw,self.m)
         release["assets"][0]["digest"]="sha256:"+hashlib.sha256(meta).hexdigest()

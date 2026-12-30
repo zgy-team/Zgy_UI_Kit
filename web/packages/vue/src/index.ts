@@ -78,6 +78,9 @@ export { default as ZSidebar } from "./components/ZSidebar.vue";
 export { default as ZToolbar } from "./components/ZToolbar.vue";
 export { default as ZStatusBar } from "./components/ZStatusBar.vue";
 export { default as ZTabs } from "./components/ZTabs.vue";
+export { default as ZStepper } from "./components/ZStepper.vue";
+export { default as ZPagination } from "./components/ZPagination.vue";
+export { default as ZCodeBlock } from "./components/ZCodeBlock.vue";
 export { default as ZSplitPane } from "./components/ZSplitPane.vue";
 
 // Overlays & feedback components.
@@ -173,6 +176,9 @@ export type { ZSidebarItem, ZSidebarProps } from "./components/ZSidebar.vue";
 export type { ZToolbarProps } from "./components/ZToolbar.vue";
 export type { ZStatusBarProps, ZStatusTone } from "./components/ZStatusBar.vue";
 export type { ZTabItem, ZTabsProps } from "./components/ZTabs.vue";
+export type { ZStepItem, ZStepperProps } from "./components/ZStepper.vue";
+export type { ZPaginationProps } from "./components/ZPagination.vue";
+export type { ZCodeBlockProps } from "./components/ZCodeBlock.vue";
 export type { ZSplitPaneProps } from "./components/ZSplitPane.vue";
 export type { ZSelectOption, ZSelectProps } from "./components/ZSelect.vue";
 export type { ZMenuItem, ZMenuProps } from "./components/ZMenu.vue";

@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 const webRoot = resolve(import.meta.dirname, "..");
 const repoRoot = resolve(webRoot, "..");
@@ -132,7 +132,8 @@ function main() {
       }
       const extractDir = join(inspectRoot, archiveName.replace(/\.tgz$/, ""));
       mkdirSync(extractDir, { recursive: true });
-      execFileSync("tar", ["-xzf", tgzPath, "-C", extractDir, "--strip-components=1"], {
+      execFileSync("tar", ["-xzf", basename(tgzPath), "-C", extractDir, "--strip-components=1"], {
+        cwd: dirname(tgzPath),
         stdio: ["ignore", "pipe", "pipe"],
       });
 

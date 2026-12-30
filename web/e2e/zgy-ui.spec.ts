@@ -276,4 +276,30 @@ test.describe("Zgy UI Kit real-browser regressions", () => {
     }
     expect(errors).toEqual([]);
   });
+
+  test("M5 desktop polish: ZStepper, ZPagination, and ZCodeBlock copy feedback", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.goto("/");
+
+    // ZStepper click advances active step marker.
+    await page.locator(".zgy-step__btn", { hasText: "Verify" }).click();
+    await expect(page.locator(".zgy-step--active")).toContainText("Verify");
+
+    // ZPagination switches pages cleanly.
+    await page.getByRole("button", { name: "2", exact: true }).click();
+    await expect(page.locator(".zgy-pagination__meta")).toHaveText("21–40 of 240");
+
+    // ZCodeBlock copy button toggles confirmation feedback.
+    await page.getByRole("button", { name: "Copy code" }).click();
+    await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+
+    expect(errors).toEqual([]);
+  });
 });

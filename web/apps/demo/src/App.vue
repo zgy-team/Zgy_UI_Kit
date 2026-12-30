@@ -9,6 +9,7 @@ import {
   ZButton,
   ZCard,
   ZCheckbox,
+  ZCodeBlock,
   ZColorPicker,
   ZCommandSearch,
   ZConfirmPopover,
@@ -33,6 +34,7 @@ import {
   ZLogView,
   ZMenu,
   ZNumberInput,
+  ZPagination,
   ZPopover,
   ZProgress,
   ZPropertyRow,
@@ -45,6 +47,7 @@ import {
   ZSplitPane,
   ZSidebar,
   ZStatusBar,
+  ZStepper,
   ZSwitch,
   ZTable,
   ZTagInput,
@@ -307,6 +310,21 @@ const onDemoFiles = (files: File[]) => {
 const workspaceShowLogs = ref(false);
 const selectedGridKey = ref<string | number | null>(0);
 const selectedGridKeys = ref<Array<string | number>>([0]);
+const demoStep = ref(1);
+const demoPage = ref(1);
+const demoSteps = [
+  { id: "tokens", title: "Tokens", description: "Sync JSON" },
+  { id: "build", title: "Build", description: "Vue + CSS" },
+  { id: "verify", title: "Verify", description: "3 Engines" },
+  { id: "release", title: "Release", description: "5 Assets" },
+];
+const demoSnippet = `import { ZThemeProvider, ZButton } from "@zgy-ui/vue";
+import "@zgy-ui/vue/styles.css";
+
+// Scoped theme — zero global CSS pollution
+<ZThemeProvider theme="liquid-dark" follow-system>
+  <ZButton variant="primary">Run</ZButton>
+</ZThemeProvider>`;
 const checkA = ref(true);
 const checkB = ref(false);
 const taskA = ref(true);
@@ -950,6 +968,14 @@ const swatches = computed(() => {
                 @close="showBanner = false"
               />
               <ZSkeleton variant="text" :lines="2" />
+            </ZCard>
+
+            <ZCard title="Release Flow & Quick Integration" subtitle="ZStepper, ZPagination & ZCodeBlock">
+              <ZStepper v-model:current="demoStep" :steps="demoSteps" clickable />
+              <ZDivider />
+              <ZCodeBlock title="Quick Start" language="ts" :code="demoSnippet" />
+              <ZDivider />
+              <ZPagination v-model:page="demoPage" :page-size="20" :total="240" />
             </ZCard>
           </div>
 

@@ -1,5 +1,13 @@
 # 更新记录
 
+## 1.17.0 · 修复 Tauri v2 CI（双平台）、WebKit 三引擎 E2E、WCAG AA 门禁与桌面组件补完（M5）
+- **修复 GitHub Actions `tauri-starter` 双平台失败**：
+  - 生成 `examples/tauri-starter/src-tauri/icons/icon.png`（128×128）与 `icon.ico`（32×32 PNG-in-ICO）并写入 `tauri.conf.json` `bundle.icon`，解决 Linux/Windows `tauri::generate_context!()` 缺图标失败。
+  - 修复 `web/scripts/build-web-release.mjs` 与 `web/scripts/check-pack.mjs` 在 Windows 上将 `D:\...` 传给 GNU `tar -xzf` 导致误解析为远程主机的缺陷（改为 `cwd: dirname(tgzPath)` + `basename(tgzPath)`）。
+- **新增 3 个纯 UI 桌面组件（`@zgy-ui/vue`，共 53 个组件）**：`ZCodeBlock`（行号/安全渲染/一键复制）、`ZStepper`（步骤条/状态推导/可点击与禁用跳过）及 `ZPagination`（页码窗口/省略号/范围提示）。
+- **三浏览器引擎 E2E 与 WCAG AA 对比度门禁**：新增 Playwright WebKit 项目（Chromium + Firefox + WebKit），`cross-engine.spec.ts` 兼容 `-webkit-backdrop-filter`；`m5-polish.spec.ts` 自动校验全部 5 套主题的 `text` vs `canvas/surface/panel >= 4.5:1`。
+- **双端发布资产校验器**：新增标准库脚本 `tools/verify_release_assets.py`（一次核验全部 5 个发布资产的版本/提交一致、字节数与小写 SHA256），并在 `test_release_updater.py` 补齐单测。
+
 ## 1.16.0 · 双端发布包链路、可编译 Tauri v2 模板、桌面原语、Firefox 跨引擎 E2E 与 Maya 自检脚本（M4）
 - **双端发布包链路（`AGENTS.md` + `docs/release-contract.md`）**：新增 `web/scripts/build-web-release.mjs`（`pnpm --dir web pack:release`），每次正式 Release 同时发布并回校验 Python（`zgy_ui-X.Y.Z.zip` + `zgy-ui-manifest.json`）与 Web（`zgy-ui-tokens-X.Y.Z.tgz`、`zgy-ui-vue-X.Y.Z.tgz`、`zgy-ui-web-manifest.json`）全部 5 个正式资产；`test_release_updater.py` 验证 Python 更新器安全忽略同 Release 的 Web 包。
 - **可编译 Tauri v2 参考模板（`examples/tauri-starter/`）与 CI 门禁**：补齐 `index.html`、`vite.config.ts`、`src/main.ts`、`src-tauri/Cargo.toml`、`build.rs`、`src/lib.rs`、`src/main.rs` 与 `capabilities/default.json`；在 `.github/workflows/ci.yml` 增加 `ubuntu-latest` / `windows-latest` `tauri-starter` 任务（消费打包 `.tgz` 执行前端构建与 `cargo check`）。

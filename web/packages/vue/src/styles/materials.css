@@ -1372,6 +1372,32 @@
   color: rgba(242, 248, 255, 0.88);
 }
 
+[data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"]) .zgy-code,
+[data-zgy-theme="frosted-dark"]:not([data-zgy-quality="minimal"]) .zgy-code {
+  border-radius: 14px;
+  background: rgba(12, 20, 32, 0.56);
+  border-color: rgba(255, 255, 255, 0.20);
+}
+
+[data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"]) .zgy-code__header,
+[data-zgy-theme="frosted-dark"]:not([data-zgy-quality="minimal"]) .zgy-code__header {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.06));
+  border-bottom-color: rgba(255, 255, 255, 0.14);
+}
+
+[data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"]) .zgy-pagination__btn,
+[data-zgy-theme="frosted-dark"]:not([data-zgy-quality="minimal"]) .zgy-pagination__btn {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+[data-zgy-theme="liquid-dark"]:not([data-zgy-quality="minimal"]) .zgy-pagination__btn--active,
+[data-zgy-theme="frosted-dark"]:not([data-zgy-quality="minimal"]) .zgy-pagination__btn--active {
+  background: rgba(102, 174, 248, 0.26);
+  border-color: rgba(154, 212, 255, 0.72);
+}
+
 /* --- Liquid Light: daylight frosted crystal glass with crisp deep-slate ink --- */
 [data-zgy-theme="liquid-light"] {
   --zgy-text: #122030;
@@ -1931,6 +1957,28 @@
   background: rgba(18, 38, 62, 0.07);
   border-color: rgba(18, 38, 62, 0.16);
   color: rgba(18, 38, 62, 0.78);
+}
+
+[data-zgy-theme="liquid-light"]:not([data-zgy-quality="minimal"]) .zgy-code {
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.56);
+  border-color: rgba(18, 38, 62, 0.14);
+}
+
+[data-zgy-theme="liquid-light"]:not([data-zgy-quality="minimal"]) .zgy-code__header {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(242, 248, 255, 0.58));
+  border-bottom-color: rgba(18, 38, 62, 0.12);
+}
+
+[data-zgy-theme="liquid-light"]:not([data-zgy-quality="minimal"]) .zgy-pagination__btn {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(18, 38, 62, 0.16);
+}
+
+[data-zgy-theme="liquid-light"]:not([data-zgy-quality="minimal"]) .zgy-pagination__btn--active {
+  background: rgba(42, 109, 176, 0.16);
+  border-color: rgba(42, 109, 176, 0.52);
 }
 
 /* --- Unified cascade-proof quality overrides (MUST remain after all liquid-dark & liquid-light rules) --- */

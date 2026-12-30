@@ -20,6 +20,11 @@ export default defineConfig({
       testMatch: /cross-engine\.spec\.ts/,
       use: { browserName: "firefox" },
     },
+    {
+      name: "webkit",
+      testMatch: /cross-engine\.spec\.ts/,
+      use: { browserName: "webkit" },
+    },
   ],
   webServer: {
     command: "pnpm --filter @zgy-ui/demo preview --host 127.0.0.1 --port 4174 --strictPort",

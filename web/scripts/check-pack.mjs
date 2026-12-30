@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const webRoot = resolve(import.meta.dirname, "..");
@@ -55,7 +55,8 @@ function collectExportPaths(exportsObj) {
 
 function extractTarball(tgzPath, targetDir) {
   mkdirSync(targetDir, { recursive: true });
-  execFileSync("tar", ["-xzf", tgzPath, "-C", targetDir, "--strip-components=1"], {
+  execFileSync("tar", ["-xzf", basename(tgzPath), "-C", targetDir, "--strip-components=1"], {
+    cwd: dirname(tgzPath),
     stdio: ["ignore", "pipe", "pipe"],
   });
 }
@@ -150,6 +151,9 @@ try {
       '  ZKbd,',
       '  ZSplitButton,',
       '  ZConfirmPopover,',
+      '  ZCodeBlock,',
+      '  ZStepper,',
+      '  ZPagination,',
       '  matchesShortcut,',
       '  useShortcuts,',
       '  isLiquidTheme,',
@@ -164,7 +168,7 @@ try {
       '  computeItemsBounds,',
       '} from "@zgy-ui/vue/graph";',
       'const t: ZgyThemeId = normalizeThemeId("liquid-light");',
-      'void [THEME_IDS, t, isLiquidTheme(t), ZThemeProvider, ZTitleBar, ZContextMenu, ZDrawer, ZInspector, ZPropertyRow, ZLiquidGlass, ZVirtualGrid, ZColorPicker, ZTagInput, ZDropZone, ZKbd, ZSplitButton, ZConfirmPopover, matchesShortcut, useShortcuts, ZGraphCanvas, ZGraphGroup, ZGraphMarquee, ZGraphMinimap, ZGraphEdge, selectIdsInRect, computeItemsBounds];',
+      'void [THEME_IDS, t, isLiquidTheme(t), ZThemeProvider, ZTitleBar, ZContextMenu, ZDrawer, ZInspector, ZPropertyRow, ZLiquidGlass, ZVirtualGrid, ZColorPicker, ZTagInput, ZDropZone, ZKbd, ZSplitButton, ZConfirmPopover, ZCodeBlock, ZStepper, ZPagination, matchesShortcut, useShortcuts, ZGraphCanvas, ZGraphGroup, ZGraphMarquee, ZGraphMinimap, ZGraphEdge, selectIdsInRect, computeItemsBounds];',
       "",
     ].join("\n"),
   );

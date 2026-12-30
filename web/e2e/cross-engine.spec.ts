@@ -9,7 +9,7 @@ async function selectHeaderOption(page: Page, ariaLabel: string, optionText: str
   await expect(pop).toBeHidden();
 }
 
-test.describe("Zgy UI Kit cross-engine smoke (Firefox)", () => {
+test.describe("Zgy UI Kit cross-engine smoke", () => {
   test("switches all 5 themes cleanly with graceful Liquid Glass fallback and quality tiers", async ({
     page,
   }) => {
@@ -37,15 +37,17 @@ test.describe("Zgy UI Kit cross-engine smoke (Firefox)", () => {
     await expect(page.locator(".zgy-table__header")).toBeVisible();
 
     await selectHeaderOption(page, "Quality tier", "Reduced");
-    const reducedBlur = await page.evaluate(
-      () => getComputedStyle(document.querySelector(".zgy-table__header")!).backdropFilter,
-    );
+    const reducedBlur = await page.evaluate(() => {
+      const style = getComputedStyle(document.querySelector(".zgy-table__header")!);
+      return style.backdropFilter || style.getPropertyValue("-webkit-backdrop-filter");
+    });
     expect(reducedBlur).toContain("blur(8px)");
 
     await selectHeaderOption(page, "Quality tier", "Minimal");
-    const minimalBlur = await page.evaluate(
-      () => getComputedStyle(document.querySelector(".zgy-table__header")!).backdropFilter,
-    );
+    const minimalBlur = await page.evaluate(() => {
+      const style = getComputedStyle(document.querySelector(".zgy-table__header")!);
+      return style.backdropFilter || style.getPropertyValue("-webkit-backdrop-filter");
+    });
     expect(minimalBlur).toBe("none");
 
     expect(errors).toEqual([]);
