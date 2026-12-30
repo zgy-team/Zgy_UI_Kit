@@ -1,0 +1,153 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function selectHeaderOption(page: Page, ariaLabel: string, optionText: string) {
+  const combo = page.locator(`[role="combobox"][aria-label="${ariaLabel}"]`);
+  await combo.click();
+  const pop = page.locator(".zgy-select__popover:not(.zgy-pop-leave-active)");
+  await expect(pop).toBeVisible();
+  await pop.getByRole("option", { name: optionText, exact: true }).click();
+  await expect(pop).toBeHidden();
+}
+
+test.describe("Zgy UI Kit real-browser regressions", () => {
+  test("reduced quality lowers blur to 8px across dark & light themes, minimal zeroes blur, rows stay zero-blur", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.goto("/");
+    await page.getByRole("tab", { name: /Data & Console/i }).click();
+    await expect(page.locator(".zgy-table__header")).toBeVisible();
+
+    // Scroll log viewport upward so the floating jump-to-latest pill mounts.
+    await page.locator(".zgy-log__viewport").evaluate((el) => {
+      el.scrollTop = 0;
+      el.dispatchEvent(new Event("scroll"));
+    });
+    await expect(page.locator(".zgy-log__jump")).toBeVisible();
+
+    // Verify Reduced quality enforces 8px blur on liquid-dark.
+    await selectHeaderOption(page, "Quality tier", "Reduced");
+    const darkReduced = await page.evaluate(() => ({
+      tableHeader: getComputedStyle(document.querySelector(".zgy-table__header")!).backdropFilter,
+      logJump: getComputedStyle(document.querySelector(".zgy-log__jump")!).backdropFilter,
+      statusBar: getComputedStyle(document.querySelector(".zgy-statusbar")!).backdropFilter,
+    }));
+    expect(darkReduced.tableHeader).toContain("blur(8px)");
+    expect(darkReduced.logJump).toContain("blur(8px)");
+    expect(darkReduced.statusBar).toContain("blur(8px)");
+
+    // Verify Reduced quality enforces 8px blur on liquid-light as well.
+    await selectHeaderOption(page, "Theme", "Liquid Light");
+    const lightReduced = await page.evaluate(() => ({
+      tableHeader: getComputedStyle(document.querySelector(".zgy-table__header")!).backdropFilter,
+      logJump: getComputedStyle(document.querySelector(".zgy-log__jump")!).backdropFilter,
+      statusBar: getComputedStyle(document.querySelector(".zgy-statusbar")!).backdropFilter,
+    }));
+    expect(lightReduced.tableHeader).toContain("blur(8px)");
+    expect(lightReduced.logJump).toContain("blur(8px)");
+    expect(lightReduced.statusBar).toContain("blur(8px)");
+
+    // Verify Minimal quality removes backdrop-filter completely.
+    await selectHeaderOption(page, "Quality tier", "Minimal");
+    const minimal = await page.evaluate(() => ({
+      tableHeader: getComputedStyle(document.querySelector(".zgy-table__header")!).backdropFilter,
+      logJump: getComputedStyle(document.querySelector(".zgy-log__jump")!).backdropFilter,
+      statusBar: getComputedStyle(document.querySelector(".zgy-statusbar")!).backdropFilter,
+    }));
+    expect(minimal.tableHeader).toBe("none");
+    expect(minimal.logJump).toBe("none");
+    expect(minimal.statusBar).toBe("none");
+
+    // Verify high-density data rows stay strictly zero-blur even in Full quality.
+    await selectHeaderOption(page, "Quality tier", "Full");
+    const rowBlurs = await page.evaluate(() =>
+      [".zgy-list__row", ".zgy-table__row", ".zgy-tree__row", ".zgy-log__row"].map((sel) => {
+        const el = document.querySelector(sel);
+        return el ? getComputedStyle(el).backdropFilter : "missing";
+      }),
+    );
+    expect(rowBlurs).toEqual(["none", "none", "none", "none"]);
+    expect(errors).toEqual([]);
+  });
+
+  test("5 themes switch cleanly, Liquid Light avoids SVG displacement greying, and flat themes drop refraction", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.goto("/");
+    const root = page.locator(".zgy-root");
+
+    await selectHeaderOption(page, "Theme", "Liquid Light");
+    await expect(root).toHaveAttribute("data-zgy-theme", "liquid-light");
+    const lensClasses = await page.locator(".zgy-liquid").first().getAttribute("class");
+    expect(lensClasses).toContain("zgy-liquid--active");
+    expect(lensClasses).toContain("zgy-liquid--light");
+    expect(lensClasses).not.toContain("zgy-liquid--flat");
+    expect(lensClasses).not.toContain("zgy-liquid--refracting");
+    const surfaceBeforeFilter = await page.evaluate(() => {
+      const surface = document.querySelector(".zgy-card.zgy-surface")!;
+      return getComputedStyle(surface, "::before").filter;
+    });
+    expect(surfaceBeforeFilter).toBe("none");
+
+    for (const [label, expected] of [
+      ["Daiqing Dark", "daiqing-dark"],
+      ["Daiqing Light", "daiqing-light"],
+      ["Heritage Flat", "heritage"],
+      ["Liquid Glass", "liquid-dark"],
+    ] as const) {
+      await selectHeaderOption(page, "Theme", label);
+      await expect(root).toHaveAttribute("data-zgy-theme", expected);
+      if (expected !== "liquid-dark") {
+        const refractCount = await page.locator('[data-zgy-refract="on"]').count();
+        expect(refractCount).toBe(0);
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test("desktop drawer, context menu Escape handling, and adaptive performance guard transitions", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.goto("/");
+
+    // Adaptive Performance Guard hysteresis transitions.
+    await page.getByRole("button", { name: "Simulate 5× Slow (48ms)" }).click();
+    await expect(page.getByText("tier: reduced", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Simulate 5× Slow (48ms)" }).click();
+    await expect(page.getByText("tier: minimal", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Simulate 8× Fast (8ms)" }).click();
+    await expect(page.getByText("tier: reduced", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Reset Guard" }).click();
+    await expect(page.getByText("tier: full", { exact: true })).toBeVisible();
+
+    // Drawer open + Escape close, and Context Menu open + Escape close.
+    await page.getByRole("tab", { name: /Layout & Overlays/i }).click();
+    await page.getByRole("button", { name: "Open Drawer" }).click();
+    await expect(page.locator(".zgy-drawer")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".zgy-drawer")).toBeHidden();
+
+    await page.locator(".zgy-context-target").first().click({ button: "right" });
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+});

@@ -920,5 +920,12 @@ describe("Audited bug regressions (Web)", () => {
     expect(materialsCss).toContain('[data-zgy-theme][data-zgy-quality="minimal"] .zgy-table__header');
     expect(materialsCss).toContain('[data-zgy-theme][data-zgy-quality="minimal"] .zgy-log__jump');
     expect(materialsCss).not.toMatch(/\.zgy-(?:list|table|tree|log)__row[^{]*\{[^}]*backdrop-filter/s);
+
+    // Unified reduced-quality 8px override must appear AFTER all 12px/18px theme rules.
+    const reducedTableIdx = materialsCss.indexOf('[data-zgy-theme][data-zgy-quality="reduced"] .zgy-table__header');
+    const reducedJumpIdx = materialsCss.indexOf('[data-zgy-theme][data-zgy-quality="reduced"] .zgy-log__jump');
+    const last12pxTable = materialsCss.lastIndexOf('blur(12px) saturate(170%)');
+    expect(reducedTableIdx).toBeGreaterThan(last12pxTable);
+    expect(reducedJumpIdx).toBeGreaterThan(last12pxTable);
   });
 });

@@ -1,13 +1,14 @@
 {
   "name": "zgy-ui-web-workspace",
   "private": true,
-  "version": "1.14.2",
+  "version": "1.14.3",
   "packageManager": "pnpm@11.7.0",
   "scripts": {
     "tokens:sync": "python ../design-tokens/sync_tokens.py",
     "tokens:check": "python ../design-tokens/sync_tokens.py --check",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @zgy-ui/vue test",
+    "e2e": "playwright test",
     "bench": "pnpm --filter @zgy-ui/vue bench",
     "build": "pnpm --filter @zgy-ui/tokens build && pnpm --filter @zgy-ui/vue build && pnpm --filter @zgy-ui/demo build",
     "check:budgets": "node scripts/check-budgets.mjs",
@@ -15,6 +16,7 @@
     "dev": "pnpm --filter @zgy-ui/demo dev"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "typescript": "^5.7.3"
   }
 }

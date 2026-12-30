@@ -1,5 +1,11 @@
 # 更新记录
 
+## 1.14.3 · 修复 `Reduced` 画质 `blur(12px)` 层叠覆盖 & 接入 Playwright 真机自动回归
+- **修复 `Reduced` 画质下表头、日志悬浮按钮等模糊未降至 `8px` 的 CSS 层叠缺陷**（`materials.css`）：将分散在文件中部的 `[data-zgy-quality="reduced"]` 与 `[data-zgy-quality="minimal"]` 模糊覆写合并并移至全部 `liquid-dark` / `liquid-light` 规则之后，确保 `reduced` 档下 `.zgy-table__header`、`.zgy-log__jump`、`.zgy-statusbar`、`.zgy-gnode`、`.zgy-gcanvas__hud`、`.zgy-gminimap`、`.zgy-ggroup`、`.zgy-slider__bubble` 及按钮在暗色与亮色玻璃主题下均稳定降至 `blur(8px)`，`.zgy-overlay-surface::before` 降至 `blur(12px)`，`minimal` 档彻底归零。
+- **接入 Playwright 真 Chromium 自动回归套件（里程碑 M2）**：新增 `web/playwright.config.ts` 与 `web/e2e/zgy-ui.spec.ts`，自动断言 `Reduced` `8px` / `Minimal` `none` / 数据行零模糊、5 主题切换、0 控制台错误、`Liquid Light` 防灰底、`ZDrawer` & `ZContextMenu` `Escape` 行为与 `Adaptive Performance Guard` 迟滞升降级。
+- **`tauri-starter` 离线类型门禁与 CI 升级**：在 `web/scripts/check-pack.mjs` 新增对 `examples/tauri-starter/src/App.vue` 的离线 `vue-tsc` 校验（基于打包 `.tgz` 与 Tauri stub），并在 `.github/workflows/ci.yml` 接入 Playwright E2E。
+- **回归测试**：在 `regressions.spec.ts` 增加 `reduced` `8px` 规则位于所有 `12px` 规则之后的顺序断言。
+
 ## 1.14.2 · Web 文档与预览图同步、CI 体积预算与外部消费端打包冒烟
 - **文档与真实预览图**：将 `v1.14.1` Chromium 实机截图（`docs/web-liquid-dark.png`、`docs/web-liquid-light.png`、`docs/web-node-graph.png`）纳入仓库并接入 `README.md`；将 `docs/web-guide.md` 同步至 5 套 Web 主题、43 个组件、9 个画布原语、`followSystem` 与 `examples/tauri-starter/`；在 `docs/components.md` 增加双端交叉链接。
 - **工程门禁与分发校验**：新增离线外部消费端打包冒烟脚本 `web/scripts/check-pack.mjs`（校验 `pnpm pack` 产物无 `workspace:` 协议残留、`sideEffects` 声明、`exports` 文件完整性、TypeScript 类型解析及 `@zgy-ui/tokens` ESM 导入），并在 `.github/workflows/ci.yml` 的 `web` 任务接入 `check:budgets` 与 `check:pack`。

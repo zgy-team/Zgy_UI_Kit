@@ -164,6 +164,43 @@ try {
   });
   console.log("PASS  Consumer TypeScript type-check (@zgy-ui/tokens, @zgy-ui/vue, @zgy-ui/vue/graph)");
 
+  // Offline vue-tsc check of examples/tauri-starter/src/App.vue against packed tarballs.
+  const tauriApp = resolve(webRoot, "../examples/tauri-starter/src/App.vue");
+  const vueTscJs = join(webRoot, "apps/demo/node_modules/vue-tsc/bin/vue-tsc.js");
+  if (existsSync(tauriApp) && existsSync(vueTscJs)) {
+    const tauriDir = join(tmpRoot, "tauri-check");
+    mkdirSync(tauriDir, { recursive: true });
+    symlinkSync(consumerNm, join(tauriDir, "node_modules"), isWin ? "junction" : "dir");
+    writeFileSync(join(tauriDir, "App.vue"), readFileSync(tauriApp, "utf8"));
+    writeFileSync(
+      join(tauriDir, "tauri-stub.d.ts"),
+      'declare module "@tauri-apps/api/window" { export function getCurrentWindow(): { minimize(): Promise<void>; toggleMaximize(): Promise<void>; close(): Promise<void>; }; }\n',
+    );
+    writeFileSync(
+      join(tauriDir, "tsconfig.json"),
+      JSON.stringify(
+        {
+          compilerOptions: {
+            target: "ES2022",
+            module: "ESNext",
+            moduleResolution: "bundler",
+            strict: true,
+            skipLibCheck: true,
+            noEmit: true,
+          },
+          include: ["App.vue", "tauri-stub.d.ts"],
+        },
+        null,
+        2,
+      ),
+    );
+    execFileSync(process.execPath, [vueTscJs, "--noEmit", "-p", join(tauriDir, "tsconfig.json")], {
+      cwd: tauriDir,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    console.log("PASS  examples/tauri-starter/src/App.vue vue-tsc check (against packed tarballs)");
+  }
+
   // Runtime ESM import check for @zgy-ui/tokens.
   const tokensEntryUrl = pathToFileURL(join(extractedTokens, "dist/index.js")).href;
   const tokensMod = await import(tokensEntryUrl);

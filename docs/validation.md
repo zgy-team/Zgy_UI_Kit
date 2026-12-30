@@ -1,3 +1,30 @@
+# 1.14.3 修复 `Reduced` 画质 `blur(12px)` 层叠覆盖 & 接入 Playwright 真 Chromium E2E（M2）验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chrome for Testing `161.0.8219.4`）。
+
+## 根因与交付
+
+- **修复 `Reduced` 画质模糊未降至 `8px` 的 CSS 层叠缺陷**（`materials.css`）：原早期 `[data-zgy-quality="reduced"]` 规则被文件后部同权重的 `:not([data-zgy-quality="minimal"])` `12px`/`14px`/`18px` 规则覆盖；现将 `reduced` 与 `minimal` 覆写统一合并并置于全部 `liquid-dark` 与 `liquid-light` 规则之后，`regressions.spec.ts` 增加顺序回归断言。
+- **Playwright 真 Chromium E2E（M2）**：新增 `web/playwright.config.ts` 与 `web/e2e/zgy-ui.spec.ts`，实测计算样式 `getComputedStyle(...).backdropFilter`。
+- **`examples/tauri-starter/` 离线类型检查与 CI 升级**：`web/scripts/check-pack.mjs` 新增对 `examples/tauri-starter/src/App.vue` 的离线 `vue-tsc` 校验（基于打包 `.tgz` 与 Tauri stub）；`.github/workflows/ci.yml` 增加 Playwright Chromium 安装与 `pnpm --dir web e2e`；`.gitignore` 忽略 `web/test-results/` 与 `web/playwright-report/`。
+
+## 自动化验证结果
+
+- `design-tokens/sync_tokens.py && --check`：**PASS**。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `152.64 kB` / `dist/zgy-ui.css` `167.87 kB`；`@zgy-ui/demo` `269.01 kB` / `index-CSTcoWBe.css` `176.38 kB`）。
+- `pnpm --dir web check:budgets`：**3 / 3 PASS**（`index.js` `33.58 / 60.00 kB` gzip、`zgy-ui.css` `23.35 / 35.00 kB` gzip、`graph/index.js` `0.20 / 25.00 kB` gzip）。
+- `pnpm --dir web check:pack`：**5 / 5 PASS**（含 `examples/tauri-starter/src/App.vue` 离线 `vue-tsc` 校验）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**68 / 68 PASS**（6 个测试文件，5.29s）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `220.65 ms` / 切主题 `51.56 ms`；20k `ZList` 挂载 `18.91 ms` / 滚动 p95 `0.17 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `67.63 ms` / 过滤 p95 `25.2 ms`（`domRows=21`）；`ZSlider` + `ZSplitPane` p95 `1.42 ms`；100n/150e 挂载 `267.85 ms` / 拖拽 p95 `4.96 ms`；10k `ZTable` 挂载 `18.33 ms` / 排序 `13.7 ms` / 滚动 p95 `0.09 ms`（`maxDomRows=20`）。
+- **Playwright 真 Chromium E2E（`pnpm --dir web e2e`）**：**3 / 3 PASS（16.7s，0 控制台/页面错误）**：
+  - `Reduced` 档下 `liquid-dark` 与 `liquid-light` 的 `.zgy-table__header`、`.zgy-log__jump`、`.zgy-statusbar` 计算样式均为 `blur(8px)`；`Minimal` 档均为 `none`；`Full` 档数据行（`.zgy-list__row`/`.zgy-table__row`/`.zgy-tree__row`/`.zgy-log__row`）均为 `none`。
+  - 5 套主题切换正常，`Liquid Light` 下 `ZLiquidGlass` 激活且 `::before` `filter === "none"`，扁平主题 `[data-zgy-refract="on"]` 为 `0`。
+  - `Adaptive Performance Guard` 迟滞升降级与 `ZDrawer` / `ZContextMenu` `Escape` 关闭正常。
+- Python 回归（单独顺序执行）：`unittest` **137 / 137 PASS**（52.337s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**（`PySide6`, `Python 3.13`, `rendering_supported: true`）。（注：上一轮与 Chromium 下载解压并发时 `test_cache_install.py` 出现瞬时 WinError 5，单独顺序重跑即通过。）
+- 未实测边界：真实 Tauri 原生 Rust 编译/打包窗口（本机未安装 Rust/`cargo` 与 MSVC `cl`/`cmake`）、长时间 GPU 帧率采样、Firefox / Safari 实际渲染回退、交互式 `maya.exe` GUI 停靠窗口（本机未安装 Maya 2024–2027）及物理多屏高 DPI。
+
+---
+
 # 1.14.2 Web 文档与预览图同步、CI 体积预算与外部消费端打包冒烟验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom`。
