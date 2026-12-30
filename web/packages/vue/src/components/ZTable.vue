@@ -1,14 +1,19 @@
 <script setup lang="ts" generic="T extends Record<string, any>">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import ZCheckbox from "./ZCheckbox.vue";
 import ZEmptyState from "./ZEmptyState.vue";
 import ZIcon from "./ZIcon.vue";
+import ZPopover from "./ZPopover.vue";
 
 export interface ZTableColumn {
   key: string;
   label: string;
   width?: string;
+  minWidth?: number;
   align?: "left" | "center" | "right";
   sortable?: boolean;
+  resizable?: boolean;
+  hideable?: boolean;
 }
 
 export interface ZTableProps<Row extends Record<string, any> = Record<string, any>> {
@@ -20,6 +25,9 @@ export interface ZTableProps<Row extends Record<string, any> = Record<string, an
   overscan?: number;
   striped?: boolean;
   selectedKey?: string | number | null;
+  resizableColumns?: boolean;
+  columnToggle?: boolean;
+  hiddenColumns?: string[];
   emptyTitle?: string;
   emptyDescription?: string;
   ariaLabel?: string;
@@ -32,6 +40,9 @@ const props = withDefaults(defineProps<ZTableProps<T>>(), {
   overscan: 6,
   striped: true,
   selectedKey: null,
+  resizableColumns: false,
+  columnToggle: false,
+  hiddenColumns: undefined,
   emptyTitle: "No rows",
   emptyDescription: undefined,
   ariaLabel: "Data table",
@@ -39,6 +50,8 @@ const props = withDefaults(defineProps<ZTableProps<T>>(), {
 
 const emit = defineEmits<{
   "update:selectedKey": [key: string | number];
+  "update:hiddenColumns": [keys: string[]];
+  "column-resize": [payload: { key: string; width: number }];
   select: [row: T, index: number];
   activate: [row: T, index: number];
   sort: [payload: { key: string | null; direction: "asc" | "desc" | "none" }];
@@ -51,6 +64,9 @@ const measuredHeight = ref<number>(typeof props.height === "number" ? props.heig
 const headerHeight = ref<number>(32);
 const sortKey = ref<string | null>(null);
 const sortDir = ref<"asc" | "desc" | "none">("none");
+const internalHidden = ref<string[]>([]);
+const columnWidths = ref<Record<string, number>>({});
+let resizingState: { key: string; pid: number; startX: number; startW: number; minW: number } | null = null;
 let ro: ResizeObserver | null = null;
 let scrollRaf = 0;
 let pendingScrollTop = 0;
@@ -86,6 +102,31 @@ onBeforeUnmount(() => {
   }
 });
 
+const activeHidden = computed(() => props.hiddenColumns ?? internalHidden.value);
+
+const visibleColumns = computed(() => {
+  const list = props.columns.filter((c) => !activeHidden.value.includes(c.key));
+  return list.length > 0 ? list : props.columns.slice(0, 1);
+});
+
+const isColumnHidden = (key: string) => activeHidden.value.includes(key);
+
+const canHideColumn = (col: ZTableColumn) => {
+  if (col.hideable === false) return false;
+  if (isColumnHidden(col.key)) return true;
+  return visibleColumns.value.length > 1;
+};
+
+const setColumnVisible = (col: ZTableColumn, visible: boolean) => {
+  if (!visible && !canHideColumn(col)) return;
+  const set = new Set(activeHidden.value);
+  if (visible) set.delete(col.key);
+  else set.add(col.key);
+  const next = [...set];
+  if (props.hiddenColumns === undefined) internalHidden.value = next;
+  emit("update:hiddenColumns", next);
+};
+
 const parseMinColumnWidth = (width?: string): number => {
   if (!width) return 120;
   const minmax = width.match(/minmax\(\s*([\d.]+)px/i);
@@ -96,12 +137,56 @@ const parseMinColumnWidth = (width?: string): number => {
 };
 
 const gridTemplate = computed(() =>
-  props.columns.map((c) => c.width || "minmax(120px, 1fr)").join(" "),
+  visibleColumns.value
+    .map((c) => {
+      const override = columnWidths.value[c.key];
+      if (override !== undefined) return `${override}px`;
+      return c.width || "minmax(120px, 1fr)";
+    })
+    .join(" "),
 );
 
 const minTableWidth = computed(() =>
-  props.columns.reduce((sum, col) => sum + parseMinColumnWidth(col.width), 0),
+  visibleColumns.value.reduce((sum, col) => {
+    const override = columnWidths.value[col.key];
+    return sum + (override !== undefined ? override : parseMinColumnWidth(col.width));
+  }, 0),
 );
+
+const isColumnResizable = (col: ZTableColumn) => col.resizable ?? props.resizableColumns;
+
+const onResizePointerDown = (col: ZTableColumn, e: PointerEvent) => {
+  if (!isColumnResizable(col)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const handle = e.currentTarget as HTMLElement;
+  const headerCell = handle.closest(".zgy-table__th-wrap") as HTMLElement | null;
+  const fallbackW = columnWidths.value[col.key] ?? parseMinColumnWidth(col.width);
+  const rectW = headerCell?.getBoundingClientRect().width ?? 0;
+  const startW = rectW > 0 ? rectW : fallbackW;
+  resizingState = {
+    key: col.key,
+    pid: e.pointerId,
+    startX: e.clientX,
+    startW,
+    minW: col.minWidth ?? 64,
+  };
+  handle.setPointerCapture?.(e.pointerId);
+};
+
+const onResizePointerMove = (e: PointerEvent) => {
+  if (!resizingState || resizingState.pid !== e.pointerId) return;
+  e.stopPropagation();
+  const nextW = Math.max(resizingState.minW, Math.round(resizingState.startW + (e.clientX - resizingState.startX)));
+  columnWidths.value = { ...columnWidths.value, [resizingState.key]: nextW };
+  emit("column-resize", { key: resizingState.key, width: nextW });
+};
+
+const onResizePointerUp = (e: PointerEvent) => {
+  if (!resizingState || resizingState.pid !== e.pointerId) return;
+  e.stopPropagation();
+  resizingState = null;
+};
 
 const innerStyle = computed(() => ({
   minWidth: `${minTableWidth.value}px`,
@@ -261,6 +346,27 @@ const viewportStyle = computed(() => ({
 
 <template>
   <div class="zgy-table" role="table" :aria-label="ariaLabel">
+    <div v-if="columnToggle" class="zgy-table__toolbar">
+      <span class="zgy-table__toolbar-meta">{{ visibleColumns.length }} / {{ columns.length }} columns</span>
+      <ZPopover title="Columns" placement="bottom" :width="210">
+        <button type="button" class="zgy-table__col-btn" aria-label="Toggle columns">
+          <ZIcon name="sliders" :size="12" />
+          <span>Columns</span>
+        </button>
+        <template #content>
+          <div class="zgy-table__col-menu">
+            <ZCheckbox
+              v-for="col in columns"
+              :key="col.key"
+              :model-value="!isColumnHidden(col.key)"
+              :label="col.label"
+              :disabled="!isColumnHidden(col.key) && !canHideColumn(col)"
+              @update:model-value="(val) => setColumnVisible(col, val)"
+            />
+          </div>
+        </template>
+      </ZPopover>
+    </div>
     <div
       ref="viewportRef"
       class="zgy-table__viewport"
@@ -276,34 +382,51 @@ const viewportStyle = computed(() => ({
           role="row"
           :style="{ gridTemplateColumns: gridTemplate }"
         >
-          <button
-            v-for="col in columns"
+          <div
+            v-for="col in visibleColumns"
             :key="col.key"
-            type="button"
-            role="columnheader"
-            class="zgy-table__th"
-            :class="[
-              `zgy-table__align--${col.align || 'left'}`,
-              { 'zgy-table__th--sortable': col.sortable },
-            ]"
-            :aria-sort="ariaSortFor(col)"
-            :disabled="!col.sortable"
-            @click="toggleSort(col)"
+            class="zgy-table__th-wrap"
+            role="presentation"
           >
-            <span class="zgy-table__th-label">{{ col.label }}</span>
-            <ZIcon
-              v-if="col.sortable && sortKey === col.key && sortDir === 'asc'"
-              name="chevron-up"
-              :size="11"
-              class="zgy-table__sort-icon"
+            <button
+              type="button"
+              role="columnheader"
+              class="zgy-table__th"
+              :class="[
+                `zgy-table__align--${col.align || 'left'}`,
+                { 'zgy-table__th--sortable': col.sortable },
+              ]"
+              :aria-sort="ariaSortFor(col)"
+              :disabled="!col.sortable"
+              @click="toggleSort(col)"
+            >
+              <span class="zgy-table__th-label">{{ col.label }}</span>
+              <ZIcon
+                v-if="col.sortable && sortKey === col.key && sortDir === 'asc'"
+                name="chevron-up"
+                :size="11"
+                class="zgy-table__sort-icon"
+              />
+              <ZIcon
+                v-else-if="col.sortable && sortKey === col.key && sortDir === 'desc'"
+                name="chevron-down"
+                :size="11"
+                class="zgy-table__sort-icon"
+              />
+            </button>
+            <span
+              v-if="isColumnResizable(col)"
+              class="zgy-table__resizer"
+              :aria-label="`Resize ${col.label} column`"
+              role="separator"
+              aria-orientation="vertical"
+              @pointerdown="onResizePointerDown(col, $event)"
+              @pointermove="onResizePointerMove"
+              @pointerup="onResizePointerUp"
+              @pointercancel="onResizePointerUp"
+              @click.stop
             />
-            <ZIcon
-              v-else-if="col.sortable && sortKey === col.key && sortDir === 'desc'"
-              name="chevron-down"
-              :size="11"
-              class="zgy-table__sort-icon"
-            />
-          </button>
+          </div>
         </div>
 
         <div class="zgy-table__body" role="rowgroup">
@@ -329,7 +452,7 @@ const viewportStyle = computed(() => ({
                 @dblclick="activateIndex(entry.index)"
               >
                 <div
-                  v-for="col in columns"
+                  v-for="col in visibleColumns"
                   :key="col.key"
                   role="cell"
                   class="zgy-table__cell"
@@ -386,14 +509,67 @@ const viewportStyle = computed(() => ({
   width: 100%;
 }
 
+.zgy-table__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zgy-sp-sm);
+  padding: 5px var(--zgy-sp-md);
+  border-bottom: 1px solid var(--zgy-hairline);
+  background: var(--zgy-surface);
+  font-size: var(--zgy-fs-caption);
+  color: var(--zgy-subtle);
+}
+
+.zgy-table__toolbar-meta {
+  font-variant-numeric: tabular-nums;
+}
+
+.zgy-table__col-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--zgy-r-control);
+  border: 1px solid var(--zgy-soft-border);
+  background: var(--zgy-control-bg);
+  color: var(--zgy-text);
+  font-family: inherit;
+  font-size: var(--zgy-fs-caption);
+  cursor: pointer;
+}
+
+.zgy-table__col-btn:hover {
+  background: var(--zgy-control-hover);
+}
+
+.zgy-table__col-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.zgy-table__th-wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  border-right: 1px solid var(--zgy-hairline);
+}
+
+.zgy-table__th-wrap:last-child {
+  border-right: 0;
+}
+
 .zgy-table__th {
   display: flex;
   align-items: center;
   gap: 5px;
+  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
   padding: 6px var(--zgy-sp-md);
   border: 0;
-  border-right: 1px solid var(--zgy-hairline);
   background: transparent;
   color: var(--zgy-muted);
   font-family: inherit;
@@ -403,10 +579,6 @@ const viewportStyle = computed(() => ({
   cursor: default;
 }
 
-.zgy-table__th:last-child {
-  border-right: 0;
-}
-
 .zgy-table__th--sortable {
   cursor: pointer;
 }
@@ -414,6 +586,23 @@ const viewportStyle = computed(() => ({
 .zgy-table__th--sortable:hover {
   background: var(--zgy-control-hover);
   color: var(--zgy-text);
+}
+
+.zgy-table__resizer {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 3;
+  touch-action: none;
+}
+
+.zgy-table__resizer:hover,
+.zgy-table__resizer:active {
+  background: var(--zgy-accent);
+  opacity: 0.45;
 }
 
 .zgy-table__th-label {

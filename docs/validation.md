@@ -1,3 +1,28 @@
+# 1.15.0 虚拟网格 `ZVirtualGrid`、工具参数控件、表格列工具与节点画布交互升级（M3）验证
+
+环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chrome for Testing `161.0.8219.4`）。
+
+## 交付内容（里程碑 M3）
+
+- **高密度资产与表格工具**：新增 `ZVirtualGrid`（20k 项二维虚拟化网格、rAF 合并 `ResizeObserver`、单选/Ctrl/Shift 多选、方向键/Home/End/Enter 导航，严格保证 `.zgy-vgrid__card` 零 `backdrop-filter`）；增强 `ZTable` 支持 `resizableColumns` 列宽拖拽与 `columnToggle` / `v-model:hiddenColumns` 列显隐（保持 `<button role="columnheader">` 原生语义并阻止隐藏最后一列）。
+- **纯 UI 工具参数控件**：新增 `ZColorPicker`（HSV 色盘/色相滑杆/HEX/RGB/预设色板）、`ZTagInput`（`Enter`/分隔符添加、去重、`maxTags`、`Backspace`/`×` 移除）与 `ZDropZone`（拖放计数防闪烁、键盘 `Enter`/`Space` 选择，零文件读写）。
+- **节点画布纯几何与交互**：新增 `web/packages/vue/src/graph/geometry.ts`（`normalizeRect`、`rectsIntersect`、`selectIdsInRect`、`computeItemsBounds`）；`ZGraphCanvas` 新增 `fitToBounds()`、`F` / `Ctrl+0` 快捷键与 HUD `Fit` 按钮；`ZGraphPort` 新增 `hover-start`/`hover-end`；`ZGraphEdge` 新增 `highlighted`。
+- **演示站与样式**：`web/apps/demo/` 接入全部 M3 新组件、多栏工作区示范、`Fit`/框选多选与端口悬停高亮；`materials.css` 补充 `liquid-dark` 与 `liquid-light` 样式且严格保持在统一 `reduced` (`blur(8px)`) / `minimal` (`none`) 层叠块之前。
+
+## 自动化验证结果
+
+- `design-tokens/sync_tokens.py && --check`：**PASS**。
+- `pnpm --dir web build`：**PASS**（`@zgy-ui/vue` `dist/index.js` `180.71 kB` / `dist/zgy-ui.css` `180.63 kB` / `dist/graph/index.js` `0.44 kB`；`@zgy-ui/demo` `293.80 kB` / `index-Ccq7-j9t.css` `190.24 kB`）。
+- `pnpm --dir web check:budgets`：**3 / 3 PASS**（`index.js` `40.18 / 60.00 kB` gzip、`zgy-ui.css` `24.85 / 35.00 kB` gzip、`graph/index.js` `0.26 / 25.00 kB` gzip）。
+- `pnpm --dir web check:pack`：**5 / 5 PASS**（含 4 个新组件、图几何辅助函数与 `examples/tauri-starter/src/App.vue` 离线 `vue-tsc` 校验）。
+- `pnpm --dir web typecheck`：**3 / 3 PASS**；Vitest：**80 / 80 PASS**（7 个测试文件，4.17s，含新增 `m3-primitives.spec.ts` 12 条）。
+- Web DOM 基准（`happy-dom`）：500 `ZButton` 挂载 `211.38 ms` / 切主题 `49.52 ms`；20k `ZList` 挂载 `17.81 ms` / 滚动 p95 `0.13 ms`（`maxDomRows=22`）；10k `ZLogView` 挂载 `64.89 ms` / 过滤 p95 `21.03 ms`（`domRows=21`）；`ZSlider` + `ZSplitPane` p95 `1.06 ms`；100n/150e 挂载 `177.25 ms` / 拖拽 p95 `3.01 ms`；10k `ZTable` 挂载 `10.93 ms` / 排序 `11.8 ms` / 滚动 p95 `0.08 ms`（`maxDomRows=20`）。
+- **Playwright 真 Chromium E2E（`pnpm --dir web e2e`）**：**4 / 4 PASS（18.2s，0 控制台/页面错误）** — 新增用例实测 `ZColorPicker` 选色、`ZTagInput` 添加/退格删除、`ZVirtualGrid`（20k 项仅渲染 35 张卡片且 `backdropFilter === "none"`）、`ZTable` `Columns` 显隐切换与 `ZGraphCanvas` `Fit view` 按钮。
+- Python 回归（单独顺序执行）：`unittest` **137 / 137 PASS**（51.806s），`smoke.py` **PASS**，`zgy_ui/update.py host` **PASS**（`PySide6`, `Python 3.13`, `rendering_supported: true`）。
+- 未实测边界：真实 Tauri 原生 Rust 编译/打包窗口（本机未安装 Rust/`cargo` 与 MSVC `cl`/`cmake`）、长时间 GPU 帧率采样、Firefox / Safari 实际渲染回退、交互式 `maya.exe` GUI 停靠窗口（本机未安装 Maya 2024–2027）及物理多屏高 DPI。
+
+---
+
 # 1.14.3 修复 `Reduced` 画质 `blur(12px)` 层叠覆盖 & 接入 Playwright 真 Chromium E2E（M2）验证
 
 环境：Windows（win32）· Python 3.13.15（PySide6 6.8.3，`QT_QPA_PLATFORM=offscreen`）· Node.js v24.21.0 · pnpm 11.7.0 · Vite 6.4.6 · Vitest 3.2.7 · `happy-dom` · Playwright `1.66.1`（Chrome for Testing `161.0.8219.4`）。

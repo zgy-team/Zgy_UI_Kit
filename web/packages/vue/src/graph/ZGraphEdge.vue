@@ -10,6 +10,7 @@ export interface ZGraphEdgeProps {
   routing?: "bezier" | "step";
   color?: string;
   selected?: boolean;
+  highlighted?: boolean;
   active?: boolean;
   animated?: boolean;
   draft?: boolean;
@@ -23,6 +24,7 @@ const props = withDefaults(defineProps<ZGraphEdgeProps>(), {
   routing: "bezier",
   color: undefined,
   selected: false,
+  highlighted: false,
   active: false,
   animated: false,
   draft: false,
@@ -70,7 +72,7 @@ const arrowPoints = computed(() => {
 const strokeColor = computed(() => {
   if (props.invalid) return "var(--zgy-danger)";
   if (props.draft) return "var(--zgy-accent-hover)";
-  if (props.selected) return "var(--zgy-accent-hover)";
+  if (props.selected || props.highlighted) return "var(--zgy-accent-hover)";
   if (props.color) return props.color;
   return "var(--zgy-edge-default)";
 });
@@ -83,6 +85,7 @@ const showDelete = computed(() => props.deletable && !props.draft && (props.sele
     class="zgy-gedge"
     :class="{
       'zgy-gedge--selected': selected,
+      'zgy-gedge--highlighted': highlighted,
       'zgy-gedge--hovered': hovered,
       'zgy-gedge--active': active || animated,
       'zgy-gedge--draft': draft,
@@ -106,7 +109,7 @@ const showDelete = computed(() => props.deletable && !props.draft && (props.sele
       :d="pathD"
       fill="none"
       :stroke="strokeColor"
-      :stroke-width="selected || hovered || draft ? 2.4 : 1.75"
+      :stroke-width="selected || highlighted || hovered || draft ? 2.4 : 1.75"
       stroke-linecap="round"
     />
     <polygon

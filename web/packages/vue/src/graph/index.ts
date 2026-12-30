@@ -8,6 +8,12 @@ export { default as ZGraphPort } from "./ZGraphPort.vue";
 export { default as ZGraphEdge } from "./ZGraphEdge.vue";
 export { default as ZBreadcrumb } from "./ZBreadcrumb.vue";
 export { default as ZCommandSearch } from "./ZCommandSearch.vue";
+export {
+  normalizeRect,
+  rectsIntersect,
+  selectIdsInRect,
+  computeItemsBounds,
+} from "./geometry";
 
 export type { ZGraphCanvasProps, ZGraphViewport } from "./ZGraphCanvas.vue";
 export type { ZGraphGroupProps, ZGraphGroupTone } from "./ZGraphGroup.vue";
@@ -18,3 +24,4 @@ export type { ZGraphPortProps, ZGraphPortShape, ZGraphPortTone } from "./ZGraphP
 export type { ZGraphEdgeProps } from "./ZGraphEdge.vue";
 export type { ZBreadcrumbItem, ZBreadcrumbProps } from "./ZBreadcrumb.vue";
 export type { ZCommandSearchItem, ZCommandSearchProps } from "./ZCommandSearch.vue";
+export type { ZGraphRect, ZGraphBounds, ZGraphBoundableItem } from "./geometry";

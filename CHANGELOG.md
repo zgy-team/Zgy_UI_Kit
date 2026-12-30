@@ -1,5 +1,18 @@
 # 更新记录
 
+## 1.15.0 · 虚拟网格 `ZVirtualGrid`、工具参数控件、表格列工具与节点画布交互升级（M3）
+- **高密度资产与表格能力**：
+  - 新增 `ZVirtualGrid`（二维虚拟化缩略图/卡片网格，支持 20,000 项恒定 DOM 窗口、rAF 合并 `ResizeObserver` 自动列数计算、单选/Ctrl/Shift 多选与方向键/Home/End/Enter 导航，严格保证 `.zgy-vgrid__card` 零 `backdrop-filter`）。
+  - 增强 `ZTable`：新增 `resizableColumns`（列宽右边缘拖拽调整、`column-resize` 事件，不误触排序）与 `columnToggle` / `v-model:hiddenColumns`（`Columns` 显隐浮层，禁止隐藏最后一列）。
+- **纯 UI 工具参数控件（零文件 IO / DCC 逻辑）**：
+  - 新增 `ZColorPicker`（HSV 二维色盘、色相滑杆、HEX/RGB 输入校验与预设色板）、`ZTagInput`（`Enter`/分隔符添加、去重、`maxTags`、`Backspace` 与 `×` 移除）及 `ZDropZone`（拖放计数防闪烁、键盘 `Enter`/`Space` 唤起文件选择，仅抛事件不做读写）。
+- **节点画布交互与纯几何辅助（`@zgy-ui/vue/graph`）**：
+  - 新增 `geometry.ts` 导出 `normalizeRect`、`rectsIntersect`、`selectIdsInRect`、`computeItemsBounds`。
+  - `ZGraphCanvas` 新增暴露 `fitToBounds(bounds, padding)`、画布聚焦下 `F`（触发 `fit-request`）与 `Ctrl/Cmd+0`（重置视图）快捷键，以及 HUD `Fit` 按钮。
+  - `ZGraphPort` 新增 `hover-start` / `hover-end` 悬停事件；`ZGraphEdge` 新增 `highlighted` 关联连线高亮。
+- **演示站与验证门禁**：
+  - `web/apps/demo/` 接入 `ZColorPicker`、`ZTagInput`、`ZDropZone`、`ZVirtualGrid`（20k）、`ZTable` 列工具、多栏工作区组合示范、`Fit` / 框选多选与端口悬停高亮；同步扩充 Vitest 单元测试、Playwright 真 Chromium E2E 与 `check-pack.mjs`。
+
 ## 1.14.3 · 修复 `Reduced` 画质 `blur(12px)` 层叠覆盖 & 接入 Playwright 真机自动回归
 - **修复 `Reduced` 画质下表头、日志悬浮按钮等模糊未降至 `8px` 的 CSS 层叠缺陷**（`materials.css`）：将分散在文件中部的 `[data-zgy-quality="reduced"]` 与 `[data-zgy-quality="minimal"]` 模糊覆写合并并移至全部 `liquid-dark` / `liquid-light` 规则之后，确保 `reduced` 档下 `.zgy-table__header`、`.zgy-log__jump`、`.zgy-statusbar`、`.zgy-gnode`、`.zgy-gcanvas__hud`、`.zgy-gminimap`、`.zgy-ggroup`、`.zgy-slider__bubble` 及按钮在暗色与亮色玻璃主题下均稳定降至 `blur(8px)`，`.zgy-overlay-surface::before` 降至 `blur(12px)`，`minimal` 档彻底归零。
 - **接入 Playwright 真 Chromium 自动回归套件（里程碑 M2）**：新增 `web/playwright.config.ts` 与 `web/e2e/zgy-ui.spec.ts`，自动断言 `Reduced` `8px` / `Minimal` `none` / 数据行零模糊、5 主题切换、0 控制台错误、`Liquid Light` 防灰底、`ZDrawer` & `ZContextMenu` `Escape` 行为与 `Adaptive Performance Guard` 迟滞升降级。

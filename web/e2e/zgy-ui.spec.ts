@@ -150,4 +150,59 @@ test.describe("Zgy UI Kit real-browser regressions", () => {
     await expect(page.getByRole("menu")).toBeHidden();
     expect(errors).toEqual([]);
   });
+
+  test("M3 controls, 20k virtual grid zero-blur, table column toggle, and graph Fit button", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.goto("/");
+
+    // Controls tab: ZColorPicker swatch selection + ZTagInput add/remove.
+    await page.getByRole("tab", { name: /Controls/i }).click();
+    await page.locator(".zgy-color-trigger").click();
+    await page.getByRole("option", { name: "Select color #6FA88E" }).click();
+    await expect(page.locator(".zgy-color-trigger__hex")).toHaveText("#6FA88E");
+    await page.keyboard.press("Escape");
+
+    const tagInput = page.locator(".zgy-taginput__input");
+    await tagInput.fill("vfx");
+    await tagInput.press("Enter");
+    await expect(page.locator(".zgy-taginput__chip", { hasText: "vfx" })).toBeVisible();
+    await tagInput.press("Backspace");
+    await expect(page.locator(".zgy-taginput__chip", { hasText: "vfx" })).toHaveCount(0);
+
+    // Data & Console tab: ZVirtualGrid window bound + zero blur + ZTable column toggle.
+    await page.getByRole("tab", { name: /Data & Console/i }).click();
+    await expect(page.locator(".zgy-vgrid__card").first()).toBeVisible();
+    const gridStats = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll(".zgy-vgrid__card")];
+      return {
+        count: cards.length,
+        blurs: cards.slice(0, 6).map((el) => getComputedStyle(el).backdropFilter),
+      };
+    });
+    expect(gridStats.count).toBeGreaterThan(0);
+    expect(gridStats.count).toBeLessThan(80);
+    expect(gridStats.blurs.every((b) => b === "none")).toBe(true);
+
+    await page.getByRole("button", { name: "Toggle columns" }).click();
+    const categoryLabel = page.locator(".zgy-table__col-menu label", { hasText: "Category" });
+    await categoryLabel.click();
+    await expect(page.locator(".zgy-table__toolbar-meta")).toContainText("3 / 4 columns");
+    await categoryLabel.click();
+    await expect(page.locator(".zgy-table__toolbar-meta")).toContainText("4 / 4 columns");
+    await page.keyboard.press("Escape");
+
+    // Node Graph tab: Fit view HUD button adjusts viewport cleanly.
+    await page.getByRole("tab", { name: /Node Graph/i }).click();
+    await page.getByRole("button", { name: "Fit view" }).click();
+    await expect(page.locator(".zgy-gcanvas__hud-readout")).toBeVisible();
+
+    expect(errors).toEqual([]);
+  });
 });

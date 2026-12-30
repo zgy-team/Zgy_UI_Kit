@@ -9,11 +9,13 @@ import {
   ZButton,
   ZCard,
   ZCheckbox,
+  ZColorPicker,
   ZCommandSearch,
   ZContextMenu,
   ZDialog,
   ZDivider,
   ZDrawer,
+  ZDropZone,
   ZEmptyState,
   ZGraphCanvas,
   ZGraphEdge,
@@ -42,6 +44,7 @@ import {
   ZStatusBar,
   ZSwitch,
   ZTable,
+  ZTagInput,
   ZTabs,
   ZTextarea,
   ZThemeProvider,
@@ -50,7 +53,11 @@ import {
   ZToolbar,
   ZTooltip,
   ZTree,
+  ZVirtualGrid,
+  computeItemsBounds,
+  normalizeRect,
   pushToast,
+  selectIdsInRect,
   usePerformanceGuard,
   type ZBreadcrumbItem,
   type ZCommandSearchItem,
@@ -147,12 +154,15 @@ const onDemoContextSelect = (item: ZMenuItem) => {
 };
 
 // Graph Canvas, Group, Marquee & Minimap state
+const graphCanvasRef = ref<InstanceType<typeof ZGraphCanvas> | null>(null);
 const graphPanX = ref(0);
 const graphPanY = ref(0);
 const graphZoom = ref(1);
 const groupBox = ref({ x: 14, y: 18, width: 544, height: 226 });
 const marquee = ref({ active: false, x1: 0, y1: 0, x2: 0, y2: 0 });
 let marqueePid: number | null = null;
+const hoveredPortNodeId = ref<string | null>(null);
+const selectedNodeIds = ref<string[]>(["fx"]);
 const minimapNodes = computed(() =>
   graphNodes.value.map((n) => ({
     id: n.id,
@@ -160,7 +170,7 @@ const minimapNodes = computed(() =>
     y: n.y,
     width: 220,
     height: n.collapsed ? 42 : 112,
-    selected: selectedNodeId.value === n.id,
+    selected: selectedNodeIds.value.includes(n.id),
     color: n.accent,
   })),
 );
@@ -174,6 +184,17 @@ const minimapViewport = computed(() => ({
 const onMinimapNavigate = (cx: number, cy: number) => {
   graphPanX.value = Math.round(380 - cx * graphZoom.value);
   graphPanY.value = Math.round(215 - cy * graphZoom.value);
+};
+const fitGraphView = () => {
+  const bounds = computeItemsBounds(
+    graphNodes.value.map((n) => ({
+      x: n.x,
+      y: n.y,
+      width: 220,
+      height: n.collapsed ? 42 : 112,
+    })),
+  );
+  if (bounds) graphCanvasRef.value?.fitToBounds(bounds, 44);
 };
 const onGraphStageDown = (e: PointerEvent) => {
   if (!e.shiftKey || e.button !== 0) return;
@@ -268,6 +289,20 @@ const noteVal = ref("Unified design tokens drive both Python/PySide and Vue/Taur
 const numVal = ref(24.0);
 const sliderVal = ref(68);
 const searchVal = ref("");
+const accentColor = ref("#4D78A8");
+const assetTags = ref<string[]>(["hero", "usd", "lookdev"]);
+const lastPickedFiles = ref<string[]>([]);
+const onDemoFiles = (files: File[]) => {
+  lastPickedFiles.value = files.map((f) => f.name);
+  pushToast({
+    title: `${files.length} file${files.length === 1 ? "" : "s"} queued`,
+    message: lastPickedFiles.value.slice(0, 3).join(", "),
+    tone: "info",
+  });
+};
+const workspaceShowLogs = ref(false);
+const selectedGridKey = ref<string | number | null>(0);
+const selectedGridKeys = ref<Array<string | number>>([0]);
 const checkA = ref(true);
 const checkB = ref(false);
 const taskA = ref(true);
@@ -494,6 +529,7 @@ const addPickerNode = (item: ZCommandSearchItem) => {
     collapsed: false,
   });
   selectedNodeId.value = id;
+  selectedNodeIds.value = [id];
   page.value = "graph";
   pickerOpen.value = false;
   pushToast({ title: `Added "${item.label}"`, message: "Visual node primitive only", tone: "info" });
@@ -531,6 +567,8 @@ const edgeCoords = computed(() => {
     if (!a || !b) continue;
     list.push({
       id: link.id,
+      from: link.from,
+      to: link.to,
       x1: a.x + 220,
       y1: a.y + (a.collapsed ? 22 : 62),
       x2: b.x,
@@ -615,6 +653,26 @@ const onCanvasMove = (e: PointerEvent) => {
 const onCanvasUp = () => {
   draftWire.value = null;
   if (marquee.value.active) {
+    const worldRect = normalizeRect(
+      (marquee.value.x1 - graphPanX.value) / graphZoom.value,
+      (marquee.value.y1 - graphPanY.value) / graphZoom.value,
+      (marquee.value.x2 - graphPanX.value) / graphZoom.value,
+      (marquee.value.y2 - graphPanY.value) / graphZoom.value,
+    );
+    if (worldRect.width > 4 || worldRect.height > 4) {
+      const hits = selectIdsInRect(
+        graphNodes.value.map((n) => ({
+          id: n.id,
+          x: n.x,
+          y: n.y,
+          width: 220,
+          height: n.collapsed ? 42 : 112,
+        })),
+        worldRect,
+      );
+      selectedNodeIds.value = hits;
+      selectedNodeId.value = hits[0] ?? null;
+    }
     marquee.value = { ...marquee.value, active: false };
     marqueePid = null;
   }
@@ -956,6 +1014,30 @@ const swatches = computed(() => {
               <ZDivider />
               <ZRadioGroup v-model="radioVal" :options="radioOptions" orientation="horizontal" variant="card" />
             </ZCard>
+
+            <ZCard title="Tool Parameter Controls" subtitle="Pure-UI color picker, multi-tag input, and visual file drop target">
+              <div class="demo-grid">
+                <div class="demo-stack">
+                  <div class="demo-row">
+                    <ZColorPicker v-model="accentColor" label="Tint" />
+                    <span class="demo-color-preview" :style="{ backgroundColor: accentColor }" />
+                  </div>
+                  <ZTagInput v-model="assetTags" placeholder="Add tag…" />
+                </div>
+                <div class="demo-stack">
+                  <ZDropZone
+                    title="Drop USD / Texture files"
+                    description="Pure visual target — zero file IO or uploads"
+                    compact
+                    @drop-files="onDemoFiles"
+                    @select-files="onDemoFiles"
+                  />
+                  <span v-if="lastPickedFiles.length" class="demo-label">
+                    Queued: {{ lastPickedFiles.join(", ") }}
+                  </span>
+                </div>
+              </div>
+            </ZCard>
           </div>
 
           <!-- LAYOUT & OVERLAYS -->
@@ -1061,6 +1143,38 @@ const swatches = computed(() => {
                 </ZContextMenu>
               </div>
             </ZCard>
+
+            <ZCard title="Multi-Pane Studio Workspace" subtitle="Tree hierarchy + preview + inspector + toggleable console strip">
+              <template #actions>
+                <ZButton size="sm" variant="ghost" :active="workspaceShowLogs" @click="workspaceShowLogs = !workspaceShowLogs">
+                  {{ workspaceShowLogs ? "Hide Logs" : "Show Logs" }}
+                </ZButton>
+              </template>
+              <div class="demo-workspace">
+                <div class="demo-workspace__pane">
+                  <ZTree
+                    v-model:selected-key="treeSelected"
+                    v-model:expanded-keys="treeExpanded"
+                    :nodes="treeNodes"
+                  />
+                </div>
+                <div class="demo-workspace__preview">
+                  <div class="demo-workspace__orb" :style="{ background: `radial-gradient(circle at 35% 30%, #ffffff, ${accentColor} 46%, #132234 100%)` }" />
+                  <span class="demo-label">Selected: {{ treeSelected || "none" }} · Tint {{ accentColor }}</span>
+                </div>
+                <ZInspector title="Inspector" badge="2">
+                  <ZPropertyRow label="Exposure" :modified="inspectorExposure !== 0" resettable @reset="inspectorExposure = 0">
+                    <ZNumberInput v-model="inspectorExposure" :step="0.1" label="EV" />
+                  </ZPropertyRow>
+                  <ZPropertyRow label="Denoise" :modified="!inspectorDenoise" resettable @reset="inspectorDenoise = true">
+                    <ZSwitch v-model="inspectorDenoise" size="sm" :label="inspectorDenoise ? 'On' : 'Off'" />
+                  </ZPropertyRow>
+                </ZInspector>
+              </div>
+              <div v-if="workspaceShowLogs" style="margin-top: 10px">
+                <ZLogView :entries="logs.slice(-60)" :height="140" />
+              </div>
+            </ZCard>
           </div>
 
           <!-- DATA & CONSOLE -->
@@ -1098,13 +1212,51 @@ const swatches = computed(() => {
               <ZLogView :entries="logs" :height="220" @clear="logs = []" />
             </ZCard>
 
-            <ZCard title="Sortable Virtual Table (1,000 rows)">
+            <ZCard title="Sortable Virtual Table (1,000 rows)" subtitle="Drag column edges to resize; toggle visibility from Columns menu">
               <ZTable
                 v-model:selected-key="tableSelected"
                 :columns="tableColumns"
                 :rows="tableRows"
                 :height="220"
+                resizable-columns
+                column-toggle
               />
+            </ZCard>
+
+            <ZCard title="Virtualized 20,000-Asset Grid" subtitle="Constant DOM row window with zero per-card backdrop-filter; Ctrl/Shift multi-select">
+              <template #actions>
+                <ZBadge tone="info">{{ selectedGridKeys.length }} selected</ZBadge>
+              </template>
+              <ZVirtualGrid
+                v-model:selected-key="selectedGridKey"
+                v-model:selected-keys="selectedGridKeys"
+                :items="allRows"
+                :min-column-width="148"
+                :item-height="112"
+                :height="252"
+                multiple
+              >
+                <template #item="{ item }">
+                  <div class="demo-thumb">
+                    <div
+                      class="demo-thumb__art"
+                      :style="{
+                        background:
+                          item.id % 4 === 0
+                            ? 'linear-gradient(135deg, #355880, #6d9bc9)'
+                            : item.id % 4 === 1
+                              ? 'linear-gradient(135deg, #2e5d4f, #6fa88e)'
+                              : item.id % 4 === 2
+                                ? 'linear-gradient(135deg, #745b2c, #c9a563)'
+                                : 'linear-gradient(135deg, #6e3942, #c4747c)',
+                      }"
+                    >
+                      <span>{{ item.category.slice(0, 3).toUpperCase() }}</span>
+                    </div>
+                    <div class="demo-thumb__meta">{{ item.label }}</div>
+                  </div>
+                </template>
+              </ZVirtualGrid>
             </ZCard>
 
             <ZCard title="Scene Hierarchy Tree">
@@ -1134,6 +1286,7 @@ const swatches = computed(() => {
               <ZBreadcrumb :items="graphPath" :max-items="3" @select="onBreadcrumbSelect" />
               <ZContextMenu :items="contextItems" @select="onDemoContextSelect">
                 <ZGraphCanvas
+                  ref="graphCanvasRef"
                   v-model:x="graphPanX"
                   v-model:y="graphPanY"
                   v-model:zoom="graphZoom"
@@ -1141,7 +1294,8 @@ const swatches = computed(() => {
                   @pointerdown="onGraphStageDown"
                   @pointermove="onCanvasMove"
                   @pointerup="onCanvasUp"
-                  @canvas-click="selectedNodeId = null; selectedEdgeId = null"
+                  @fit-request="fitGraphView"
+                  @canvas-click="selectedNodeId = null; selectedNodeIds = []; selectedEdgeId = null"
                 >
                   <ZGraphGroup
                     id="g-pre"
@@ -1166,6 +1320,7 @@ const swatches = computed(() => {
                       :y2="edge.y2"
                       :active="edge.active"
                       :animated="edge.active"
+                      :highlighted="hoveredPortNodeId === edge.from || hoveredPortNodeId === edge.to"
                       :label="edge.label"
                       arrow
                       deletable
@@ -1194,10 +1349,10 @@ const swatches = computed(() => {
                     :scale="graphZoom"
                     :accent="node.accent"
                     :status="node.status"
-                    :selected="selectedNodeId === node.id"
+                    :selected="selectedNodeIds.includes(node.id)"
                     collapsible
                     v-model:collapsed="node.collapsed"
-                    @select="selectedNodeId = $event"
+                    @select="selectedNodeId = $event; selectedNodeIds = [$event]"
                     @drag="onNodeDrag"
                   >
                     <template #inputs>
@@ -1211,10 +1366,21 @@ const swatches = computed(() => {
                         :compatible="Boolean(draftWire && draftWire.fromId !== node.id)"
                         :connected="node.id !== 'src'"
                         @connect-end="onWireEnd(node.id)"
+                        @hover-start="hoveredPortNodeId = node.id"
+                        @hover-end="hoveredPortNodeId = null"
                       />
                     </template>
                     <template #outputs>
-                      <ZGraphPort id="out" direction="output" label="Out" tone="num" :connected="node.id !== 'out'" @connect-start="onWireStart(node.id, $event)" />
+                      <ZGraphPort
+                        id="out"
+                        direction="output"
+                        label="Out"
+                        tone="num"
+                        :connected="node.id !== 'out'"
+                        @connect-start="onWireStart(node.id, $event)"
+                        @hover-start="hoveredPortNodeId = node.id"
+                        @hover-end="hoveredPortNodeId = null"
+                      />
                     </template>
                   </ZGraphNode>
 

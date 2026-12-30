@@ -52,6 +52,9 @@ export { default as ZCheckbox } from "./components/ZCheckbox.vue";
 export { default as ZRadioGroup } from "./components/ZRadioGroup.vue";
 export { default as ZSwitch } from "./components/ZSwitch.vue";
 export { default as ZSearchField } from "./components/ZSearchField.vue";
+export { default as ZColorPicker } from "./components/ZColorPicker.vue";
+export { default as ZTagInput } from "./components/ZTagInput.vue";
+export { default as ZDropZone } from "./components/ZDropZone.vue";
 export { default as ZDivider } from "./components/ZDivider.vue";
 export { default as ZBadge } from "./components/ZBadge.vue";
 export { default as ZAlert } from "./components/ZAlert.vue";
@@ -88,6 +91,7 @@ export { default as ZToastContainer } from "./components/ZToastContainer.vue";
 
 // High-density virtualized data & console components.
 export { default as ZList } from "./components/ZList.vue";
+export { default as ZVirtualGrid } from "./components/ZVirtualGrid.vue";
 export { default as ZTable } from "./components/ZTable.vue";
 export { default as ZTree } from "./components/ZTree.vue";
 export { default as ZLogView } from "./components/ZLogView.vue";
@@ -103,6 +107,10 @@ export {
   ZGraphEdge,
   ZBreadcrumb,
   ZCommandSearch,
+  normalizeRect,
+  rectsIntersect,
+  selectIdsInRect,
+  computeItemsBounds,
 } from "./graph/index";
 
 // Import materials after component exports so Vite emits Liquid Glass overrides after scoped CSS.
@@ -126,6 +134,9 @@ export type {
   ZBreadcrumbProps,
   ZCommandSearchItem,
   ZCommandSearchProps,
+  ZGraphRect,
+  ZGraphBounds,
+  ZGraphBoundableItem,
 } from "./graph/index";
 
 // Component prop types.
@@ -140,6 +151,9 @@ export type { ZCheckboxProps } from "./components/ZCheckbox.vue";
 export type { ZRadioGroupProps, ZRadioOption } from "./components/ZRadioGroup.vue";
 export type { ZSwitchProps } from "./components/ZSwitch.vue";
 export type { ZSearchFieldProps } from "./components/ZSearchField.vue";
+export type { ZColorPickerProps } from "./components/ZColorPicker.vue";
+export type { ZTagInputProps } from "./components/ZTagInput.vue";
+export type { ZDropZoneProps } from "./components/ZDropZone.vue";
 export type { ZDividerProps } from "./components/ZDivider.vue";
 export type { ZBadgeProps, ZBadgeTone } from "./components/ZBadge.vue";
 export type { ZAlertProps, ZAlertTone } from "./components/ZAlert.vue";
@@ -164,6 +178,7 @@ export type { ZInspectorProps } from "./components/ZInspector.vue";
 export type { ZPropertyRowProps } from "./components/ZPropertyRow.vue";
 export type { ZTooltipProps } from "./components/ZTooltip.vue";
 export type { ZListProps } from "./components/ZList.vue";
+export type { ZVirtualGridProps } from "./components/ZVirtualGrid.vue";
 export type { ZTableColumn, ZTableProps } from "./components/ZTable.vue";
 export type { ZTreeNode, ZTreeProps } from "./components/ZTree.vue";
 export type { ZLogEntry, ZLogLevel, ZLogViewProps } from "./components/ZLogView.vue";

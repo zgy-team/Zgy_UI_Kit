@@ -1,6 +1,6 @@
 # 组件与状态手册
 
-> 本文档覆盖 **Python / PySide（`zgy_ui`）** 组件；**Web / Vue 3 + Tauri（`@zgy-ui/vue`）** 的 5 套主题、43 个组件与 9 个节点画布原语请见 [Web 组件库指南](web-guide.md)。
+> 本文档覆盖 **Python / PySide（`zgy_ui`）** 组件；**Web / Vue 3 + Tauri（`@zgy-ui/vue`）** 的 5 套主题、47 个组件与 9 个节点画布原语请见 [Web 组件库指南](web-guide.md)。
 
 Zgy UI Kit 所有通用组件均基于原生 PySide2 / PySide6 控件构建，保留宿主原有的焦点、键盘、禁用与辅助功能语义；主题只改变颜色与材质，不改变布局尺寸或命中区域。
 

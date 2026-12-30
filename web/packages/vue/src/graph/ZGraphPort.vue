@@ -35,6 +35,8 @@ const props = withDefaults(defineProps<ZGraphPortProps>(), {
 const emit = defineEmits<{
   "connect-start": [id: string, event: PointerEvent];
   "connect-end": [id: string, event: PointerEvent];
+  "hover-start": [id: string];
+  "hover-end": [id: string];
 }>();
 
 const socketStyle = computed(() => ({
@@ -66,6 +68,8 @@ const socketStyle = computed(() => ({
       :disabled="disabled"
       @pointerdown.stop="emit('connect-start', id, $event)"
       @pointerup.stop="emit('connect-end', id, $event)"
+      @pointerenter="!disabled && emit('hover-start', id)"
+      @pointerleave="!disabled && emit('hover-end', id)"
     />
     <span v-if="label" class="zgy-gport__label">{{ label }}</span>
     <span v-if="typeLabel" class="zgy-gport__type">{{ typeLabel }}</span>

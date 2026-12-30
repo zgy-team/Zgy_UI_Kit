@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import ZIcon from "../components/ZIcon.vue";
+import type { ZGraphBounds } from "./geometry";
 
 export interface ZGraphViewport {
   x: number;
@@ -42,6 +43,7 @@ const emit = defineEmits<{
   "update:zoom": [value: number];
   "viewport-change": [viewport: ZGraphViewport];
   "canvas-click": [event: MouseEvent];
+  "fit-request": [];
 }>();
 
 const rootRef = ref<HTMLElement | null>(null);
@@ -92,6 +94,20 @@ const zoomOut = () => {
 
 const resetView = () => commitViewport(0, 0, 1);
 
+const fitToBounds = (bounds: ZGraphBounds, padding = 40) => {
+  const el = rootRef.value;
+  const cw = el?.clientWidth || 760;
+  const ch = el?.clientHeight || 420;
+  const bw = Math.max(1, bounds.maxX - bounds.minX);
+  const bh = Math.max(1, bounds.maxY - bounds.minY);
+  const availW = Math.max(40, cw - padding * 2);
+  const availH = Math.max(40, ch - padding * 2);
+  const targetZoom = clampZoom(Math.min(availW / bw, availH / bh, 1.25));
+  const cx = (bounds.minX + bounds.maxX) / 2;
+  const cy = (bounds.minY + bounds.maxY) / 2;
+  commitViewport(cw / 2 - cx * targetZoom, ch / 2 - cy * targetZoom, targetZoom);
+};
+
 const onWheel = (e: WheelEvent) => {
   if (props.disabled) return;
   e.preventDefault();
@@ -139,7 +155,6 @@ const onClick = (e: MouseEvent) => {
 };
 
 const onKeyDown = (e: KeyboardEvent) => {
-  if (e.code !== "Space") return;
   const root = rootRef.value;
   if (!root) return;
   const active = document.activeElement;
@@ -152,8 +167,16 @@ const onKeyDown = (e: KeyboardEvent) => {
   ) {
     return;
   }
-  e.preventDefault();
-  spaceHeld.value = true;
+  if (e.code === "Space") {
+    e.preventDefault();
+    spaceHeld.value = true;
+  } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "f") {
+    e.preventDefault();
+    emit("fit-request");
+  } else if ((e.ctrlKey || e.metaKey) && e.key === "0") {
+    e.preventDefault();
+    resetView();
+  }
 };
 
 const onKeyUp = (e: KeyboardEvent) => {
@@ -194,7 +217,7 @@ const stageStyle = computed(() => ({
   transform: `translate3d(${props.x}px, ${props.y}px, 0) scale(${props.zoom})`,
 }));
 
-defineExpose({ zoomIn, zoomOut, resetView, clientToCanvas });
+defineExpose({ zoomIn, zoomOut, resetView, fitToBounds, clientToCanvas });
 </script>
 
 <template>
@@ -237,6 +260,9 @@ defineExpose({ zoomIn, zoomOut, resetView, clientToCanvas });
       </button>
       <button type="button" class="zgy-gcanvas__hud-btn" aria-label="Zoom in" :disabled="disabled || zoom >= maxZoom" @click="zoomIn">
         <ZIcon name="plus" :size="12" />
+      </button>
+      <button type="button" class="zgy-gcanvas__hud-fit" aria-label="Fit view" :disabled="disabled" @click="emit('fit-request')">
+        Fit
       </button>
     </div>
   </div>
@@ -304,7 +330,8 @@ defineExpose({ zoomIn, zoomOut, resetView, clientToCanvas });
 }
 
 .zgy-gcanvas__hud-btn,
-.zgy-gcanvas__hud-readout {
+.zgy-gcanvas__hud-readout,
+.zgy-gcanvas__hud-fit {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -329,13 +356,20 @@ defineExpose({ zoomIn, zoomOut, resetView, clientToCanvas });
   padding: 0 6px;
 }
 
+.zgy-gcanvas__hud-fit {
+  padding: 0 8px;
+  border-left: 1px solid var(--zgy-hairline);
+}
+
 .zgy-gcanvas__hud-btn:hover:not(:disabled),
-.zgy-gcanvas__hud-readout:hover:not(:disabled) {
+.zgy-gcanvas__hud-readout:hover:not(:disabled),
+.zgy-gcanvas__hud-fit:hover:not(:disabled) {
   background: var(--zgy-control-hover);
 }
 
 .zgy-gcanvas__hud-btn:disabled,
-.zgy-gcanvas__hud-readout:disabled {
+.zgy-gcanvas__hud-readout:disabled,
+.zgy-gcanvas__hud-fit:disabled {
   color: var(--zgy-disabled);
   cursor: not-allowed;
 }
